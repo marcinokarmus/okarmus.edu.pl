@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systemy oceny zgodności — wykład 2</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.12vw,19px)}
+table.cmp td:first-child{font-weight:600}
+table.modmap td,table.modmap th{text-align:center;vertical-align:middle} table.modmap td:first-child{text-align:left} table.modmap .qa{background:color-mix(in srgb,var(--accent2) 14%,transparent)} table.modmap small{font-weight:400}
+table.mini td{font-size:clamp(13px,1.1vw,19px);padding:.15em .5em}
+.src{color:var(--muted);font-size:.9em}
+.res{font-size:clamp(18px,1.8vw,30px)}
+.modgrid button{min-width:3.2em;font-weight:700} .modgrid button.qa{outline:3px solid var(--accent2);outline-offset:-3px}
+ol.doc{margin:0;padding-left:1.4em} ol.doc li{cursor:pointer;padding:.25em .5em;border-radius:6px;margin:.15em 0;font-size:clamp(13px,1.15vw,19px)}
+ol.doc li:hover{background:rgba(127,127,127,.12)} ol.doc li .why{display:none;font-size:.9em;margin-top:.15em}
+ol.doc li.rev .why{display:block} ol.doc li.rev[data-ok="0"]{background:rgba(210,59,59,.15)} ol.doc li.rev[data-ok="1"]{background:rgba(31,154,90,.12)}
+#mx-c{font-size:clamp(28px,3vw,52px)!important;font-weight:800;margin:.1em 0} .small{font-size:.85em} .small li{font-size:clamp(12px,1vw,16px)!important} .hid{visibility:hidden}
+.you h3{font-size:clamp(15px,1.4vw,23px)!important}
+
+#notes .srcl li{font-size:.85em} #notes a{color:var(--accent)}</style>
+</head>
+<body>
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="title-wrap">
+    <div class="kicker">Systemy oceny zgodności, certyfikacja instalacji i urządzeń · wykład 2</div>
+    <h1>Jak wyrób zdobywa znak CE — i co ma z tym wspólnego system jakości</h1>
+    <p class="big muted">moduły oceny zgodności · normy zharmonizowane · deklaracja zgodności · nadzór rynku · ISO 9001 · certyfikacja i akredytacja · ISO 50001 · wyroby medyczne (MDR)</p>
+    <p class="muted">Energetyka · III rok · studia stacjonarne · mgr inż. M. Okarmus</p>
+  </div>
+  <aside class="notes">
+    <p><b>Wykład 2</b> pogłębia obszar wyrobu z wykładu 1: jak producent wybiera procedurę oceny zgodności, czym są normy zharmonizowane, co musi zawierać deklaracja zgodności UE i kto pilnuje rynku. Druga część dotyczy systemów zarządzania (ISO 9001, certyfikacja, akredytacja, ISO 50001), trzecia — wyrobów medycznych jako przykładu przepisów najwyższego ryzyka.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-plan" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Plan</div>
+  <h2>Trzy części</h2>
+  <div class="cols c3">
+    <div class="card"><h3>1 · Wyrób</h3><ul><li>ramy prawne UE (NLF)</li><li>moduły A–H1</li><li>normy zharmonizowane</li><li>deklaracja zgodności — znajdź błędy</li><li>CE i nadzór rynku</li></ul></div>
+    <div class="card"><h3>2 · System</h3><ul><li>wyrób / system / osoba — trzy certyfikaty</li><li>akredytacja (PCA)</li><li>ISO 9001:2026</li><li>jak przebiega certyfikacja</li><li>moduły „jakościowe” a ISO 9001</li><li>ISO 50001 — energia</li></ul></div>
+    <div class="card"><h3>3 · Wyroby medyczne</h3><ul><li>MDR: klasy ryzyka — zgadnij klasę</li><li>ISO 13485 a ISO 9001</li><li>cykl życia wyrobu</li><li>szpital oczami energetyka</li><li>trzy reżimy — porównanie</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>Plan wykładu:</b> (1) ocena zgodności wyrobów, (2) systemy zarządzania i certyfikacja, (3) wyroby medyczne jako przykład przepisów najwyższego ryzyka.</p>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-nlf" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Ramy prawne</div>
+  <h2>Trzy akty „pod spodem” każdej dyrektywy wyrobowej</h2>
+  <table class="cmp">
+    <tr><th>akt</th><th>co reguluje</th><th>po co inżynierowi</th></tr>
+    <tr><td>rozporządzenie (WE) 765/2008</td><td>akredytacja (jedna krajowa jednostka akredytująca w każdym państwie) i ogólne zasady znaku CE</td><td>kto może badać i certyfikować; kto nakłada CE</td></tr>
+    <tr><td>decyzja 768/2008/WE</td><td>wzorcowe przepisy dla dyrektyw: definicje (producent, importer, dystrybutor), <b>moduły oceny zgodności</b>, wzór deklaracji</td><td>„słownik” i procedury — powtarzają się w LVD, EMC, RED, ATEX, MID</td></tr>
+    <tr><td>rozporządzenie (UE) 2019/1020</td><td><b>nadzór rynku</b> (od 16.07.2021 zastąpiło rozdział o nadzorze z 765/2008)</td><td>kto i jak kontroluje wyroby w sklepach, hurtowniach, zakładach</td></tr>
+  </table>
+  <p class="info">W Polsce: ustawa o systemach oceny zgodności i nadzoru rynku (tekst jedn. Dz.U. 2025 poz. 568) <span class="src">[R765, NLFR, R1020, SOZT]</span></p>
+  <aside class="notes">
+    <p><b>Najważniejsze.</b> Wymagania wobec wyrobów w UE opierają się na tzw. nowych ramach prawnych:</p>
+<ul><li><b>rozporządzenie (WE) 765/2008</b> — akredytacja (każde państwo ma jedną krajową jednostkę akredytującą; w Polsce Polskie Centrum Akredytacji) i ogólne zasady oznakowania CE (nakłada je wyłącznie producent lub jego upoważniony przedstawiciel) [R765, SOZT];</li>
+<li><b>decyzja 768/2008/WE</b> — wzorcowe przepisy, które powtarzają dyrektywy wyrobowe: definicje podmiotów, moduły oceny zgodności, wzór deklaracji zgodności [NLFR];</li>
+<li><b>rozporządzenie (UE) 2019/1020</b> — nadzór rynku, od 16 lipca 2021 r. [R1020].</li></ul>
+<p>W Polsce całość uzupełnia ustawa o systemach oceny zgodności i nadzoru rynku [SOZT].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[R765]</b> Rozporządzenie (WE) nr 765/2008 (tekst skonsolidowany 16.07.2021) — art. 4 (jedna krajowa jednostka akredytująca), art. 30 (zasady CE), zał. II (wzór CE, min. 5 mm); rozdział III o nadzorze rynku uchylony przez 2019/1020 — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02008R0765-20210716" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02008R0765-20210716</a></li><li><b>[SOZT]</b> Ustawa z 13 kwietnia 2016 r. o systemach oceny zgodności i nadzoru rynku, tekst jedn. Dz.U. 2025 poz. 568 — art. 38 (PCA krajową jednostką akredytującą), art. 58 (organy kontroli: Inspekcja Handlowa, inspektorzy pracy, Prezes UKE i in.), art. 59a (Prezes UOKiK — jednolity urząd łącznikowy) — <a href="https://api.sejm.gov.pl/eli/acts/DU/2025/568/text.pdf" target="_blank">https://api.sejm.gov.pl/eli/acts/DU/2025/568/text.pdf</a></li><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[R1020]</b> Rozporządzenie (UE) 2019/1020 w sprawie nadzoru rynku i zgodności produktów — art. 39 (uchylenie rozdziału III rozp. 765/2008), art. 44 (stosowanie od 16.07.2021) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32019R1020" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32019R1020</a></li></ul>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-modmap" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Moduły oceny zgodności · z lotu ptaka</div>
+  <h2>Dwa pytania: kto sprawdza projekt — i kto pilnuje produkcji?</h2>
+  <table class="cmp modmap">
+    <tr><th>projekt ↓ &nbsp;/&nbsp; produkcja →</th><th>producent sam</th><th>jednostka bada wyroby</th><th class="qa">jednostka audytuje system jakości</th></tr>
+    <tr><td>producent sam (własna dokumentacja)</td><td><b>A</b><br><small>A1, A2 — plus badania pod nadzorem</small></td><td><b>F1</b></td><td class="qa"><b>D1</b> jakość produkcji<br><b>E1</b> jakość kontroli końcowej</td></tr>
+    <tr><td>jednostka bada typ — moduł <b>B</b></td><td><b>B + C</b><br><small>C1, C2 — plus badania pod nadzorem</small></td><td><b>B + F</b></td><td class="qa"><b>B + D</b><br><b>B + E</b></td></tr>
+    <tr><td>projekt objęty systemem jakości</td><td>—</td><td>—</td><td class="qa"><b>H</b><br><b>H1</b> = H + badanie projektu</td></tr>
+    <tr><td>jedna sztuka</td><td colspan="3"><b>G</b> — jednostka bada konkretny egzemplarz (nie ma serii, więc nie ma typu)</td></tr>
+  </table>
+  <div class="cols">
+    <p class="info">↘ im niżej i bardziej w prawo, tym więcej robi jednostka notyfikowana · <b>akt prawny podaje menu, producent wybiera z menu</b></p>
+    <p class="info">LVD: tylko A · MID (liczniki): B+D, B+F, H1 · ATEX kat. 1: B+D lub B+F · ATEX kat. 2 (elektr.): B+C1 lub B+E <span class="src">[NLFR, LVDT, MID, ATEX]</span></p>
+  </div>
+  <aside class="notes">
+    <p><b>Moduły oceny zgodności z lotu ptaka</b> [NLFR] — każdy moduł to odpowiedź na dwa pytania: <b>kto sprawdza projekt</b> (producent sam / jednostka notyfikowana przez badanie typu B / jednostka w ramach systemu jakości H, H1) i <b>kto pilnuje produkcji</b> (producent sam — A, C / jednostka bada wyroby — F, F1 / jednostka audytuje system jakości — D, D1, E, E1, H, H1). G to weryfikacja pojedynczego egzemplarza.</p>
+<p>Im więcej nadzoru jednostki notyfikowanej, tym wyższe ryzyko wyrobu. <b>Akt prawny określa, które moduły są dopuszczalne, a producent wybiera spośród nich</b>, np. LVD — tylko A [LVDT]; liczniki (MID) — B + D, B + F lub H1 [MID]; urządzenia elektryczne ATEX kategorii 2 — B + C1 lub B + E [ATEX].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[LVDT]</b> Dyrektywa 2014/35/UE (LVD) — art. 6 ust. 3 (dokumentacja i deklaracja przechowywane 10 lat), art. 12 (domniemanie zgodności), zał. III moduł A; motyw 9 (brak procedury z jednostką notyfikowaną); uchyla dyrektywę 2006/95/WE — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035</a></li><li><b>[MID]</b> Dyrektywa 2014/32/UE (przyrządy pomiarowe, MID — m.in. liczniki energii elektrycznej czynnej) — <a href="https://eur-lex.europa.eu/eli/dir/2014/32/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/32/oj</a></li><li><b>[ATEX]</b> Dyrektywa 2014/34/UE (urządzenia w atmosferach wybuchowych, ATEX) — <a href="https://eur-lex.europa.eu/eli/dir/2014/34/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/34/oj</a></li></ul>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-mod" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Moduły oceny zgodności · kliknij</div>
+  <h2>Od „producent sam” do „jednostka notyfikowana pilnuje systemu jakości”</h2>
+  <div id="md-grid" class="ctrl modgrid"></div>
+  <div class="cols c64">
+    <div class="card"><h3 id="md-t"></h3><p><b>Producent:</b> <span id="md-p"></span></p><p><b>Jednostka notyfikowana:</b> <span id="md-n"></span></p></div>
+    <div class="card"><h3>System jakości zatwierdzany przez jednostkę?</h3><p class="res" id="md-q"></p><p class="info">przykłady: <span id="md-x"></span></p></div>
+  </div>
+  <p class="info">pogrubione ramki = moduły z systemem jakości (D, D1, E, E1, H, H1) <span class="src">[NLFR]</span></p>
+  <aside class="notes">
+    <p><b>Moduły oceny zgodności</b> (decyzja 768/2008/WE, zał. II) [NLFR] opisują, kto i jak sprawdza wyrób na etapie projektu i produkcji:</p>
+<ul><li><b>A</b> — wewnętrzna kontrola produkcji: producent wszystko robi sam (np. LVD) [LVDT];</li>
+<li><b>B</b> — badanie typu: jednostka notyfikowana bada projekt; łączy się z modułem dla produkcji: <b>C</b> (wewnętrzna kontrola produkcji), <b>D</b> (zapewnienie jakości procesu produkcji), <b>E</b> (zapewnienie jakości produktu), <b>F</b> (weryfikacja produktu przez jednostkę);</li>
+<li><b>G</b> — weryfikacja jednostkowa; <b>H</b> — pełne zapewnienie jakości (projektowanie i produkcja), <b>H1</b> — dodatkowo badanie projektu.</li></ul>
+<p><b>System jakości</b> producenta, zatwierdzany i nadzorowany przez jednostkę notyfikowaną, występuje w modułach <b>D, D1, E, E1, H, H1</b>. Przykład: liczniki energii (MID) — moduły B + D, B + F albo H1 [MID].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[LVDT]</b> Dyrektywa 2014/35/UE (LVD) — art. 6 ust. 3 (dokumentacja i deklaracja przechowywane 10 lat), art. 12 (domniemanie zgodności), zał. III moduł A; motyw 9 (brak procedury z jednostką notyfikowaną); uchyla dyrektywę 2006/95/WE — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035</a></li><li><b>[MID]</b> Dyrektywa 2014/32/UE (przyrządy pomiarowe, MID — m.in. liczniki energii elektrycznej czynnej) — <a href="https://eur-lex.europa.eu/eli/dir/2014/32/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/32/oj</a></li></ul>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-typ" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Moduł B · badanie typu</div>
+  <h2>Co to jest „typ”? — projekt wyrobu, nie nazwa modelu</h2>
+  <div class="cols">
+    <div class="card"><h3>Trzy pojęcia, których nie mylimy</h3><table class="cmp">
+      <tr><th></th><th>czym jest</th><th>rola w module B</th></tr>
+      <tr><td><b>typ</b></td><td>projekt techniczny wyrobu: konstrukcja, schematy, materiały, kluczowe podzespoły, oprogramowanie, parametry</td><td>to on jest <b>zatwierdzany</b></td></tr>
+      <tr><td><b>dokumentacja techniczna</b></td><td>opis typu + dowody zgodności (analiza i ocena ryzyka, obliczenia, raporty z badań)</td><td>na jej podstawie jednostka <b>ocenia</b> projekt</td></tr>
+      <tr><td><b>próbka</b></td><td>fizyczny egzemplarz reprezentatywny dla przewidywanej produkcji</td><td>jednostka ją <b>bada</b></td></tr></table>
+      <p class="info">dwa modele o różnych nazwach i tej samej konstrukcji = jeden typ; ten sam model po wymianie kluczowego podzespołu — może już nie być „tym” typem</p></div>
+    <div class="card"><h3>Jak jednostka bada typ — trzy sposoby</h3><ul>
+      <li><b>typ produkcji</b> — badanie próbki kompletnego wyrobu</li>
+      <li><b>typ produkcji + typ projektu</b> — dokumentacja + próbki istotnych części</li>
+      <li><b>typ projektu</b> — sama dokumentacja, bez próbek</li></ul>
+      <p>Wynik: <b>certyfikat badania typu</b> — dane producenta, wnioski, warunki ważności, <b>dane do identyfikacji zatwierdzonego typu</b>.</p>
+      <p class="res">Zmiana typu, która może wpłynąć na zgodność → zgłoszenie do jednostki → <b>dodatek do certyfikatu</b></p>
+      <p class="info">B zatwierdza projekt — produkcję „pilnuje” zawsze drugi moduł: C, D, E albo F <span class="src">[NLFR]</span></p></div>
+  </div>
+  <aside class="notes">
+    <p><b>Badanie typu</b> (moduł B, decyzja 768/2008/WE, zał. II) [NLFR] to część oceny zgodności, w której jednostka notyfikowana <b>bada projekt techniczny wyrobu</b> i poświadcza, że spełnia on wymagania aktu prawnego.</p>
+<ul><li><b>Typ</b> to projekt techniczny wyrobu (konstrukcja, materiały, kluczowe podzespoły, oprogramowanie, parametry) — a nie nazwa handlowa modelu.</li>
+<li><b>Dokumentacja techniczna</b> opisuje typ i zawiera dowody zgodności, w tym analizę i ocenę ryzyka.</li>
+<li><b>Próbka</b> to egzemplarz reprezentatywny dla przewidywanej produkcji.</li></ul>
+<p>Trzy sposoby badania: próbka kompletnego wyrobu (<i>typ produkcji</i>), dokumentacja + próbki istotnych części (<i>połączenie typu produkcji i typu projektu</i>), sama dokumentacja (<i>typ projektu</i>). Wynikiem jest <b>certyfikat badania typu</b> z danymi do identyfikacji zatwierdzonego typu. Każdą zmianę typu, która może wpłynąć na zgodność, producent zgłasza jednostce — wymaga ona <b>dodatku do certyfikatu</b>. Moduł B zatwierdza tylko projekt, dlatego zawsze łączy się z modułem dla produkcji (C, D, E lub F).</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li></ul>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-norm" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Normy zharmonizowane</div>
+  <h2>Dobrowolne — a jednak „prawie obowiązkowe”</h2>
+  <div class="cols">
+    <div class="card"><h3>Jak powstają</h3><ul><li>Komisja zleca normę (mandat) europejskim organizacjom: <b>CEN, CENELEC, ETSI</b></li><li>odniesienie publikuje się w <b>Dzienniku Urzędowym UE</b></li><li>w Polsce wprowadza je PKN jako <b>PN-EN</b></li></ul></div>
+    <div class="card"><h3>Co dają</h3><ul><li>stosowanie jest <b>dobrowolne</b></li><li>ale daje <b>domniemanie zgodności</b> z wymaganiami zasadniczymi aktu</li><li>inna droga = producent sam musi udowodnić spełnienie wymagań (trudniej, drożej, ryzykowniej)</li></ul></div>
+  </div>
+  <p class="info">np. LVD art. 12: normy, do których odniesienie opublikowano w Dz.Urz. UE → domniemanie zgodności <span class="src">[R1025, LVDT, PKN]</span></p>
+  <aside class="notes">
+    <p><b>Normy zharmonizowane</b> przyjmują europejskie organizacje normalizacyjne CEN, CENELEC i ETSI na zlecenie Komisji; odniesienia do nich publikuje się w Dzienniku Urzędowym UE [R1025, PKN]. W Polsce są wprowadzane jako PN-EN.</p>
+<ul><li>Stosowanie normy jest <b>dobrowolne</b> (rozp. 1025/2012, art. 2).</li>
+<li>Zgodność z normą zharmonizowaną daje <b>domniemanie zgodności</b> z wymaganiami zasadniczymi aktu (np. LVD art. 12) [LVDT].</li>
+<li>Producent, który nie stosuje norm, musi sam wykazać spełnienie wymagań zasadniczych.</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[R1025]</b> Rozporządzenie (UE) nr 1025/2012 w sprawie normalizacji europejskiej — art. 2 (norma: zgodność nie jest obowiązkowa; norma zharmonizowana), zał. I (CEN, Cenelec, ETSI) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32012R1025" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32012R1025</a></li><li><b>[PKN]</b> PKN — ulotka „Normy zharmonizowane” (2025) — <a href="https://www.pkn.pl/sites/default/files/sites/default/files/imce/files/ULOTKA%20NORMY%20ZHARMONIZOWANE%202025-01-16.pdf" target="_blank">https://www.pkn.pl/sites/default/files/sites/default/files/imce/files/ULOTKA%20NORMY%20ZHARMONIZOWANE%202025-01-16.pdf</a></li><li><b>[LVDT]</b> Dyrektywa 2014/35/UE (LVD) — art. 6 ust. 3 (dokumentacja i deklaracja przechowywane 10 lat), art. 12 (domniemanie zgodności), zał. III moduł A; motyw 9 (brak procedury z jednostką notyfikowaną); uchyla dyrektywę 2006/95/WE — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035</a></li></ul>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-doc" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Ćwiczenie · znajdź błędy (kliknij wiersz)</div>
+  <h2>Deklaracja zgodności UE stycznika — co tu jest nie tak?</h2>
+  <div class="cols c64">
+    <ol id="doc" class="doc">
+      <li data-ok="1">Nr 2026/ST-25 — stycznik ST-25, 3-biegunowy, 400 V AC<span class="why">✔ niepowtarzalny identyfikator — w porządku</span></li>
+      <li data-ok="0">Producent: ElektroHurt sp. z o.o., Poznań — hurtownia, sprzedaje styczniki kupione od producenta<span class="why">✘ deklarację wystawia <b>producent</b> (lub upoważniony przedstawiciel), nie dystrybutor</span></li>
+      <li data-ok="1">Niniejsza deklaracja zgodności wydana zostaje na wyłączną odpowiedzialność producenta.<span class="why">✔ formuła z wzoru deklaracji</span></li>
+      <li data-ok="0">Przedmiot deklaracji jest zgodny z dyrektywą <b>2006/95/WE</b> (niskonapięciową)<span class="why">✘ dyrektywa uchylona — obowiązuje <b>2014/35/UE</b></span></li>
+      <li data-ok="1">… oraz z dyrektywą 2014/30/UE (kompatybilność elektromagnetyczna)<span class="why">✔ cewka i ewentualna elektronika — EMC</span></li>
+      <li data-ok="1">Normy zharmonizowane: PN-EN 60947-4-1 (styczniki)<span class="why">✔ odwołanie do normy</span></li>
+      <li data-ok="0">Jednostka notyfikowana nr XXXX przeprowadziła badanie typu (moduł B)<span class="why">✘ LVD przewiduje tylko <b>moduł A</b> — bez jednostki notyfikowanej</span></li>
+      <li data-ok="0">Podstawa wydania deklaracji: certyfikat ISO 9001 zakładu nr Q-123<span class="why">✘ certyfikat systemu <b>nie zastępuje</b> oceny zgodności wyrobu (dokumentacja techniczna, badania)</span></li>
+      <li data-ok="0">Podpisano w imieniu: … · miejsce i data: — · podpis: —<span class="why">✘ brak miejsca, daty, imienia, nazwiska, stanowiska i podpisu</span></li>
+    </ol>
+    <div class="card"><h3>Wzór deklaracji (decyzja 768/2008, zał. III)</h3><ol class="small"><li>numer (identyfikator produktu)</li><li>nazwa i adres producenta / upoważnionego przedstawiciela</li><li>wyłączna odpowiedzialność producenta</li><li>przedmiot deklaracji</li><li>zgodność z przepisami harmonizacyjnymi UE</li><li>normy zharmonizowane / specyfikacje</li><li>jednostka notyfikowana (jeśli dotyczy)</li><li>informacje dodatkowe</li></ol><p class="small">+ podpisano w imieniu, miejsce i data, imię i nazwisko, stanowisko, podpis</p>
+      <p class="res" id="doc-n"></p><p><button id="doc-all">pokaż wszystkie</button> <button id="doc-reset">od nowa</button></p></div>
+  </div>
+  <p class="info"><span class="src">[NLFR, LVDT]</span></p>
+  <aside class="notes">
+    <p><b>Deklaracja zgodności UE</b> — wzór w decyzji 768/2008, zał. III [NLFR]: (1) numer — identyfikator wyrobu, (2) nazwa i adres producenta lub upoważnionego przedstawiciela, (3) oświadczenie, że deklaracja jest wydana na wyłączną odpowiedzialność producenta, (4) przedmiot deklaracji, (5) zgodność z przepisami harmonizacyjnymi UE, (6) normy zharmonizowane lub inne specyfikacje, (7) jednostka notyfikowana — jeśli uczestniczyła, (8) informacje dodatkowe; dalej: w czyim imieniu podpisano, miejsce i data, imię, nazwisko, stanowisko, podpis.</p>
+<p><b>Typowe błędy:</b> deklaracja wystawiona przez dystrybutora zamiast producenta; powołanie uchylonej dyrektywy (np. 2006/95/WE zamiast 2014/35/UE); numer jednostki notyfikowanej przy wyrobie, dla którego procedura jej nie przewiduje (LVD — tylko moduł A); traktowanie certyfikatu ISO 9001 jako dowodu zgodności wyrobu; brak podpisu i daty.</p>
+<p>Producent przechowuje dokumentację techniczną i deklarację przez <b>10 lat</b> od wprowadzenia wyrobu do obrotu (LVD art. 6 ust. 3) [LVDT].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[LVDT]</b> Dyrektywa 2014/35/UE (LVD) — art. 6 ust. 3 (dokumentacja i deklaracja przechowywane 10 lat), art. 12 (domniemanie zgodności), zał. III moduł A; motyw 9 (brak procedury z jednostką notyfikowaną); uchyla dyrektywę 2006/95/WE — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035</a></li></ul>
+  </aside>
+</section>
+<!-- 9 -->
+<section class="slide" id="s-ce" data-blok="Część 1 · ocena zgodności wyrobów">
+  <div class="kicker">Znak CE i nadzór rynku</div>
+  <h2>Kto nakłada CE — i kto sprawdza, czy słusznie</h2>
+  <div class="cols">
+    <div class="card"><h3>Znak CE</h3><ul><li>nakłada <b>wyłącznie producent</b> (lub upoważniony przedstawiciel)</li><li>widoczny, czytelny, nieusuwalny — na wyrobie lub tabliczce</li><li>co najmniej <b>5 mm</b> wysokości (jeśli akt nie stanowi inaczej)</li><li>za CE <b>numer jednostki notyfikowanej</b> — gdy uczestniczy w kontroli produkcji</li></ul></div>
+    <div class="card"><h3>Nadzór rynku w Polsce</h3><ul><li><b>LVD</b> — Inspekcja Handlowa (handel) i Państwowa Inspekcja Pracy (wyroby w zakładach pracy)</li><li><b>EMC, RED</b> — Prezes UKE</li><li>koordynacja: Prezes UOKiK (jednolity urząd łącznikowy)</li><li>UE: <b>Safety Gate</b> — system ostrzegania o produktach niebezpiecznych (GPSR, od 13.12.2024)</li></ul></div>
+  </div>
+  <p class="info"><span class="src">[R765, NLFR, SOZT, UOKIK, GPSR]</span></p>
+  <aside class="notes">
+    <p><b>Znak CE</b> umieszcza wyłącznie producent lub jego upoważniony przedstawiciel [R765]. Musi być widoczny, czytelny i trwały, co najmniej 5 mm wysokości (jeśli przepisy szczególne nie stanowią inaczej). Jeśli jednostka notyfikowana uczestniczy w kontroli produkcji, za znakiem CE podaje się jej numer [NLFR].</p>
+<p><b>Nadzór rynku w Polsce</b> [SOZT, UOKIK]: sprzęt elektryczny objęty LVD kontrolują Inspekcja Handlowa (w obrocie) i Państwowa Inspekcja Pracy (wyroby w zakładach pracy); kompatybilność elektromagnetyczną i urządzenia radiowe — Prezes UKE. System nadzoru koordynuje Prezes UOKiK.</p>
+<p><b>Safety Gate</b> — unijny system wczesnego ostrzegania o produktach niebezpiecznych (rozporządzenie 2023/988 o ogólnym bezpieczeństwie produktów, stosowane od 13.12.2024) [GPSR].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[R765]</b> Rozporządzenie (WE) nr 765/2008 (tekst skonsolidowany 16.07.2021) — art. 4 (jedna krajowa jednostka akredytująca), art. 30 (zasady CE), zał. II (wzór CE, min. 5 mm); rozdział III o nadzorze rynku uchylony przez 2019/1020 — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02008R0765-20210716" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02008R0765-20210716</a></li><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[SOZT]</b> Ustawa z 13 kwietnia 2016 r. o systemach oceny zgodności i nadzoru rynku, tekst jedn. Dz.U. 2025 poz. 568 — art. 38 (PCA krajową jednostką akredytującą), art. 58 (organy kontroli: Inspekcja Handlowa, inspektorzy pracy, Prezes UKE i in.), art. 59a (Prezes UOKiK — jednolity urząd łącznikowy) — <a href="https://api.sejm.gov.pl/eli/acts/DU/2025/568/text.pdf" target="_blank">https://api.sejm.gov.pl/eli/acts/DU/2025/568/text.pdf</a></li><li><b>[UOKIK]</b> UOKiK: Raport dotyczący funkcjonowania systemu nadzoru rynku w 2024 r. (lipiec 2025) — LVD: Inspekcja Handlowa i PIP; EMC i RED: Prezes UKE — <a href="https://uokik.gov.pl/Download/1445" target="_blank">https://uokik.gov.pl/Download/1445</a></li><li><b>[GPSR]</b> Rozporządzenie (UE) 2023/988 w sprawie ogólnego bezpieczeństwa produktów (GPSR) — stosowane od 13.12.2024, uchyla dyrektywę 2001/95/WE; art. 25 Safety Gate — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R0988" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R0988</a></li></ul>
+  </aside>
+</section>
+<!-- 10 -->
+<section class="slide" id="s-cert" data-blok="Część 2 · systemy zarządzania">
+  <div class="kicker">Trzy rodzaje certyfikacji · kliknij</div>
+  <h2>Co jest certyfikowane: wyrób, system czy osoba?</h2>
+  <div id="ct-chain" class="chain"></div>
+  <div class="cols c64">
+    <div class="card"><h3 id="ct-t"></h3><p id="ct-d"></p><p id="ct-p"></p></div>
+    <div class="card"><h3>Kto pilnuje certyfikujących?</h3><p><b>Akredytacja</b> — potwierdzenie kompetencji jednostki według normy z rodziny ISO/IEC 17000.</p><p>W Polsce: <b>Polskie Centrum Akredytacji</b> — jedyna krajowa jednostka akredytująca.</p></div>
+  </div>
+  <p class="info"><span class="src">[SOZT, R765, ISO17021]</span></p>
+  <aside class="notes">
+    <p><b>Certyfikacja</b> to poświadczenie przez niezależną stronę trzecią. Rodzaje jednostek oceniających i normy, według których działają:</p>
+<ul><li>certyfikacja <b>wyrobów</b> — ISO/IEC 17065,</li><li>certyfikacja <b>systemów zarządzania</b> (np. ISO 9001, ISO 50001) — ISO/IEC 17021-1 [ISO17021],</li><li>certyfikacja <b>osób</b> — ISO/IEC 17024,</li><li><b>laboratoria</b> badawcze i wzorcujące — ISO/IEC 17025,</li><li><b>jednostki inspekcyjne</b> — ISO/IEC 17020.</li></ul>
+<p>Kompetencje tych jednostek potwierdza <b>akredytacja</b>; w Polsce jedyną krajową jednostką akredytującą jest Polskie Centrum Akredytacji (ustawa o systemach oceny zgodności, art. 38) [SOZT, R765].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO17021]</b> ISO/IEC 17021-1:2015, rozdz. 9 (cykl certyfikacji 3 lata, audyt dwuetapowy, nadzór co najmniej raz w roku kalendarzowym) — omówienie klauzul, IAS — <a href="https://cdn-v2.iasonline.org/wp-content/uploads/2021/02/17021-1-2015-Section-9-1.pdf" target="_blank">https://cdn-v2.iasonline.org/wp-content/uploads/2021/02/17021-1-2015-Section-9-1.pdf</a></li><li><b>[SOZT]</b> Ustawa z 13 kwietnia 2016 r. o systemach oceny zgodności i nadzoru rynku, tekst jedn. Dz.U. 2025 poz. 568 — art. 38 (PCA krajową jednostką akredytującą), art. 58 (organy kontroli: Inspekcja Handlowa, inspektorzy pracy, Prezes UKE i in.), art. 59a (Prezes UOKiK — jednolity urząd łącznikowy) — <a href="https://api.sejm.gov.pl/eli/acts/DU/2025/568/text.pdf" target="_blank">https://api.sejm.gov.pl/eli/acts/DU/2025/568/text.pdf</a></li><li><b>[R765]</b> Rozporządzenie (WE) nr 765/2008 (tekst skonsolidowany 16.07.2021) — art. 4 (jedna krajowa jednostka akredytująca), art. 30 (zasady CE), zał. II (wzór CE, min. 5 mm); rozdział III o nadzorze rynku uchylony przez 2019/1020 — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02008R0765-20210716" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02008R0765-20210716</a></li></ul>
+  </aside>
+</section>
+<!-- 11 -->
+<section class="slide" id="s-9001" data-blok="Część 2 · systemy zarządzania">
+  <div class="kicker">ISO 9001 · kliknij rozdział</div>
+  <h2>System zarządzania jakością — rozdziały 4–10 i cykl PDCA</h2>
+  <div id="hl-chain" class="chain"></div>
+  <div class="cols c64">
+    <div class="card"><h3 id="hl-t"></h3><p id="hl-d"></p></div>
+    <div class="card"><h3>Cykl PDCA</h3><p class="res" id="hl-p"></p><p>Plan → Do → Check → Act; podejście procesowe; myślenie oparte na ryzyku</p><p class="info"><b>nowość:</b> ISO 9001:2026 (16.09.2026); certyfikaty wg wydania 2015 — przejście do 30.09.2029</p></div>
+  </div>
+  <p class="info"><span class="src">[ISO9001]</span></p>
+  <aside class="notes">
+    <p><b>ISO 9001</b> — norma wymagań dla systemu zarządzania jakością. Aktualne wydanie: <b>ISO 9001:2026</b> (opublikowane 16.09.2026); organizacje certyfikowane według wydania 2015 mają czas na przejście do jesieni 2029 r. [ISO9001].</p>
+<p>Struktura wspólna dla norm systemów zarządzania (rozdziały 4–10): <b>4</b> kontekst organizacji, <b>5</b> przywództwo, <b>6</b> planowanie (ryzyka i szanse, cele), <b>7</b> wsparcie (zasoby, w tym wyposażenie do monitorowania i pomiarów, kompetencje, dokumentacja), <b>8</b> działania operacyjne, <b>9</b> ocena efektów (monitorowanie, audyt wewnętrzny, przegląd zarządzania), <b>10</b> doskonalenie (niezgodności, działania korygujące).</p>
+<p>Podstawowe zasady: cykl <b>PDCA</b> (planuj — wykonaj — sprawdź — działaj), <b>podejście procesowe</b>, <b>myślenie oparte na ryzyku</b>.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO9001]</b> ISO/TC 176 — informacja o publikacji ISO 9001:2026 (16.09.2026) i okresie przejściowym (certyfikaty wg wydania 2015 do 30.09.2029) — <a href="https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html" target="_blank">https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html</a></li></ul>
+  </aside>
+</section>
+<!-- 12 -->
+<section class="slide" id="s-audit" data-blok="Część 2 · systemy zarządzania">
+  <div class="kicker">Certyfikacja systemu · kliknij etap</div>
+  <h2>Jak przebiega certyfikacja — cykl trzyletni</h2>
+  <div id="au-chain" class="chain"></div>
+  <div class="card"><h3 id="au-t"></h3><p id="au-d"></p></div>
+  <p class="info">ISO/IEC 17021-1: audyt certyfikujący w dwóch etapach; nadzór co najmniej raz w roku kalendarzowym (pierwszy ≤ 12 mies. od decyzji); recertyfikacja przed wygaśnięciem <span class="src">[ISO17021]</span></p>
+  <aside class="notes">
+    <p><b>Certyfikacja systemu zarządzania</b> (ISO/IEC 17021-1) [ISO17021]:</p>
+<ol><li><b>audyt etapu 1</b> — przegląd dokumentacji i gotowości organizacji;</li>
+<li><b>audyt etapu 2</b> — ocena wdrożenia i skuteczności systemu na miejscu;</li>
+<li><b>decyzja o certyfikacji</b> — podejmuje jednostka certyfikująca; certyfikat ważny 3 lata;</li>
+<li><b>audyty nadzoru</b> — co najmniej raz w roku kalendarzowym, pierwszy nie później niż 12 miesięcy od decyzji;</li>
+<li><b>recertyfikacja</b> — przed upływem ważności certyfikatu.</li></ol><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO17021]</b> ISO/IEC 17021-1:2015, rozdz. 9 (cykl certyfikacji 3 lata, audyt dwuetapowy, nadzór co najmniej raz w roku kalendarzowym) — omówienie klauzul, IAS — <a href="https://cdn-v2.iasonline.org/wp-content/uploads/2021/02/17021-1-2015-Section-9-1.pdf" target="_blank">https://cdn-v2.iasonline.org/wp-content/uploads/2021/02/17021-1-2015-Section-9-1.pdf</a></li></ul>
+  </aside>
+</section>
+<!-- 13 -->
+<section class="slide" id="s-qa" data-blok="Część 2 · systemy zarządzania">
+  <div class="kicker">Most: wyrób ↔ system</div>
+  <h2>Moduł D a certyfikat ISO 9001 — to nie to samo</h2>
+  <table class="cmp">
+    <tr><th></th><th>certyfikat ISO 9001</th><th>zatwierdzenie systemu jakości (moduł D, E, H)</th></tr>
+    <tr><td>podstawa</td><td>dobrowolna norma</td><td>akt UE (np. MID, ATEX) — obowiązek</td></tr>
+    <tr><td>kto ocenia</td><td>jednostka certyfikująca (akredytowana wg 17021-1)</td><td><b>jednostka notyfikowana</b> dla danego aktu</td></tr>
+    <tr><td>względem czego</td><td>wymagania ISO 9001</td><td>wymagania modułu + zgodność wyrobu z typem / wymaganiami zasadniczymi</td></tr>
+    <tr><td>skutek</td><td>certyfikat organizacji</td><td>prawo do CE z numerem jednostki</td></tr>
+  </table>
+  <p class="info">W praktyce system wg ISO 9001 jest dobrą podstawą — ale jednostka notyfikowana ocenia go pod kątem wymagań konkretnego aktu <span class="src">[NLFR, MID]</span></p>
+  <aside class="notes">
+    <p><b>System jakości w ocenie zgodności wyrobu.</b> W modułach D, D1, E, E1, H, H1 akt UE wymaga zatwierdzonego systemu jakości producenta; ocenia go i nadzoruje <b>jednostka notyfikowana</b> pod kątem wymagań danego aktu [NLFR]. Certyfikat ISO 9001 wydany przez jednostkę certyfikującą jest dobrowolny i sam nie zastępuje tej oceny — choć system zbudowany według ISO 9001 jest dla niej dobrą podstawą.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li></ul>
+  </aside>
+</section>
+<!-- 14 -->
+<section class="slide" id="s-50001" data-blok="Część 2 · systemy zarządzania">
+  <div class="kicker">System zarządzania energią · kliknij</div>
+  <h2>ISO 50001 — system, który „liczy kilowatogodziny”</h2>
+  <div id="en-chain" class="chain"></div>
+  <div class="cols c64">
+    <div class="card"><h3 id="en-t"></h3><p id="en-d"></p></div>
+    <div class="card"><h3>Dlaczego dla energetyka</h3><ul><li>dziś: certyfikowany ISO 50001 zwalnia duże firmy z audytu energetycznego co 4 lata</li><li>EED 2023/1791: zużycie &gt; 85 TJ → obowiązek systemu zarządzania energią (polska ustawa — projekt w toku)</li><li>ta sama struktura 4–10 co ISO 9001</li></ul></div>
+  </div>
+  <p class="info">ISO 50001:2018 (+ Amd 1:2024) <span class="src">[ISO50001, EE, EED]</span></p>
+  <aside class="notes">
+    <p><b>ISO 50001</b> (wydanie 2018 z poprawką 2024) — system zarządzania energią o tej samej strukturze co ISO 9001 [ISO50001]. Kluczowe elementy: <b>przegląd energetyczny</b> (gdzie i ile energii zużywamy), <b>znaczące użytkowanie energii</b> (SEU), <b>bazowe zużycie energii</b> (EnB), <b>wskaźniki wyniku energetycznego</b> (EnPI, np. kWh na tonę wyrobu), cele i plany działań, monitorowanie i pomiary.</p>
+<p><b>Znaczenie prawne:</b> certyfikowany system zarządzania energią zwalnia dziś duże przedsiębiorstwa z obowiązku audytu energetycznego co 4 lata [EE]; według dyrektywy (UE) 2023/1791 firmy zużywające ponad 85 TJ rocznie będą musiały taki system wdrożyć [EED].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO50001]</b> ISO 50001:2018 Systemy zarządzania energią (z Amd 1:2024 — zmiany klimatyczne); wydanie potwierdzone w 2024 r. — <a href="https://www.iso.org/standard/69426.html" target="_blank">https://www.iso.org/standard/69426.html</a></li><li><b>[EE]</b> Ustawa z 20 maja 2016 r. o efektywności energetycznej, art. 36–37 (audyt energetyczny przedsiębiorstwa) — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20160000831" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20160000831</a></li><li><b>[EED]</b> Dyrektywa (UE) 2023/1791 w sprawie efektywności energetycznej (EED, wersja przekształcona), art. 11 — progi 10 TJ i 85 TJ — <a href="https://eur-lex.europa.eu/eli/dir/2023/1791/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2023/1791/oj</a></li></ul>
+  </aside>
+</section>
+<!-- 15 -->
+<section class="slide" id="s-mdr" data-blok="Część 3 · wyroby medyczne (MDR)">
+  <div class="kicker">Wyroby medyczne · zgadnij klasę</div>
+  <h2>MDR: im wyższe ryzyko, tym więcej oczu</h2>
+  <div class="ctrl" id="mx-ctl"></div>
+  <div class="cols c64">
+    <div class="card"><h3 id="mx-t"></h3><p class="res hid" id="mx-c"></p><p><button id="mx-show">pokaż klasę</button></p><p id="mx-r" class="small"></p></div>
+    <div class="card"><h3>Klasy I · IIa · IIb · III</h3><ul><li><b>I</b> — producent sam (deklaracja)</li><li>I sterylne, z funkcją pomiarową, narzędzia wielokrotnego użytku — jednostka ocenia te aspekty</li><li><b>IIa, IIb, III</b> — zawsze jednostka notyfikowana</li></ul><p class="info" id="mx-n"></p></div>
+  </div>
+  <p class="info">rozporządzenie (UE) 2017/745 (MDR), stosowane od 26.05.2021; reguły klasyfikacji — zał. VIII <span class="src">[MDR, MDCG]</span></p>
+  <aside class="notes">
+    <p><b>Wyroby medyczne</b> — rozporządzenie (UE) 2017/745 (MDR), stosowane od 26 maja 2021 r. [MDR]. Wyroby dzieli się na klasy <b>I, IIa, IIb, III</b> według reguł załącznika VIII (art. 51). Dla klasy I producent sam wystawia deklarację zgodności (z wyjątkiem aspektów sterylności, funkcji pomiarowej i ponownego użycia narzędzi chirurgicznych, które ocenia jednostka notyfikowana); dla klas IIa, IIb i III udział jednostki notyfikowanej jest obowiązkowy (art. 52).</p>
+<p><b>Przykłady</b> (wytyczne MDCG 2021-24) [MDCG]: stetoskop, elektryczne łóżko szpitalne — I; elektrokardiograf, zewnętrzny aparat słuchowy — IIa; pompa infuzyjna, generator elektrochirurgiczny, diagnostyczny aparat RTG, defibrylator zewnętrzny bez funkcji diagnostycznej — IIb; automatyczny defibrylator zewnętrzny (AED), wszczepialny stymulator serca, endoproteza stawu biodrowego — III.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[MDR]</b> Rozporządzenie (UE) 2017/745 w sprawie wyrobów medycznych (MDR), tekst skonsolidowany — art. 10 ust. 9 (system zarządzania jakością), art. 15 (osoba odpowiedzialna za zgodność regulacyjną), art. 27 (UDI), art. 33 (Eudamed), art. 51–52 (klasy, procedury), art. 83–87 (nadzór po wprowadzeniu, PSUR, incydenty), art. 120 (przepisy przejściowe), art. 123 (stosowanie od 26.05.2021) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110</a></li><li><b>[MDCG]</b> MDCG 2021-24 Rev.1 — Guidance on classification of medical devices (przykłady klas wg reguł załącznika VIII) — <a href="https://health.ec.europa.eu/system/files/2021-10/mdcg_2021-24_en_0.pdf" target="_blank">https://health.ec.europa.eu/system/files/2021-10/mdcg_2021-24_en_0.pdf</a></li></ul>
+  </aside>
+</section>
+<!-- 16 -->
+<section class="slide" id="s-13485" data-blok="Część 3 · wyroby medyczne (MDR)">
+  <div class="kicker">System jakości z obowiązku</div>
+  <h2>ISO 13485 a ISO 9001</h2>
+  <table class="cmp">
+    <tr><th></th><th>ISO 9001</th><th>ISO 13485</th></tr>
+    <tr><td>status</td><td>dobrowolna; wydanie 2026</td><td>MDR art. 10 ust. 9 wymaga systemu zarządzania jakością; <b>EN ISO 13485 — norma zharmonizowana</b> z MDR</td></tr>
+    <tr><td>cel</td><td>zadowolenie klienta, ciągłe doskonalenie</td><td>bezpieczeństwo i skuteczność wyrobu, spełnienie wymagań prawnych, <b>utrzymanie skuteczności</b> systemu</td></tr>
+    <tr><td>ryzyko</td><td>ryzyka i szanse organizacji</td><td>zarządzanie ryzykiem wyrobu w całym cyklu życia (ISO 14971)</td></tr>
+    <tr><td>dokumentacja</td><td>elastyczna</td><td>więcej udokumentowanych procedur, dokumentacja projektu, identyfikowalność</td></tr>
+    <tr><td>struktura</td><td>rozdziały 4–10 (wspólna struktura)</td><td>struktura starszego wydania ISO 9001 (2008)</td></tr>
+  </table>
+  <p class="info"><span class="src">[MDR, HSMD]</span></p>
+  <aside class="notes">
+    <p><b>MDR wymaga systemu zarządzania jakością</b> (art. 10 ust. 9) [MDR]. Normą zharmonizowaną dla tej części wymagań jest <b>EN ISO 13485</b>; zarządzanie ryzykiem wyrobu opisuje EN ISO 14971 [HSMD].</p>
+<p><b>Różnice wobec ISO 9001:</b> ISO 13485 kładzie nacisk na spełnienie wymagań prawnych, bezpieczeństwo i skuteczność wyrobu oraz <b>utrzymanie skuteczności</b> systemu (a nie ciągłe doskonalenie jako cel sam w sobie); wymaga zarządzania ryzykiem w całym cyklu życia wyrobu, większej liczby udokumentowanych procedur i zapisów (projektowanie, identyfikowalność, reklamacje, zgłaszanie incydentów); zachowuje strukturę starszego wydania ISO 9001.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[MDR]</b> Rozporządzenie (UE) 2017/745 w sprawie wyrobów medycznych (MDR), tekst skonsolidowany — art. 10 ust. 9 (system zarządzania jakością), art. 15 (osoba odpowiedzialna za zgodność regulacyjną), art. 27 (UDI), art. 33 (Eudamed), art. 51–52 (klasy, procedury), art. 83–87 (nadzór po wprowadzeniu, PSUR, incydenty), art. 120 (przepisy przejściowe), art. 123 (stosowanie od 26.05.2021) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110</a></li><li><b>[HSMD]</b> Decyzja wykonawcza Komisji (UE) 2021/1182 (normy zharmonizowane dla MDR; m.in. EN ISO 13485:2016/A11:2021, EN ISO 14971:2019/A11:2021) i jej zmiany; EN 60601-1 dodana decyzją (UE) 2026/1231 z 11.06.2026 — <a href="https://eur-lex.europa.eu/eli/dec_impl/2026/1231/oj/eng" target="_blank">https://eur-lex.europa.eu/eli/dec_impl/2026/1231/oj/eng</a></li></ul>
+  </aside>
+</section>
+<!-- 17 -->
+<section class="slide" id="s-life" data-blok="Część 3 · wyroby medyczne (MDR)">
+  <div class="kicker">Cykl życia wyrobu medycznego</div>
+  <h2>Ocena zgodności to dopiero początek</h2>
+  <div class="cols">
+    <div class="card"><h3>Przed wprowadzeniem</h3><ul><li>system zarządzania jakością (art. 10 ust. 9)</li><li>klasyfikacja, ocena kliniczna, dokumentacja techniczna</li><li><b>osoba odpowiedzialna za zgodność regulacyjną</b> (art. 15)</li><li>UDI — niepowtarzalny identyfikator (art. 27), baza Eudamed (art. 33)</li></ul></div>
+    <div class="card"><h3>Po wprowadzeniu</h3><ul><li>nadzór po wprowadzeniu do obrotu (art. 83)</li><li>okresowy raport o bezpieczeństwie — klasy IIa, IIb, III (art. 86)</li><li>zgłaszanie poważnych incydentów (art. 87)</li><li>informacja o przerwaniu dostaw ≥ 6 mies. wcześniej (art. 10a, od 2025)</li></ul></div>
+  </div>
+  <p class="info">okres przejściowy dla „starych” wyrobów: do 31.12.2027 (klasa III, implanty IIb) i 31.12.2028 (pozostałe) — pod warunkami; projekt uproszczenia MDR (COM(2025) 1023) — w toku <span class="src">[MDR, R1860, MDRREF]</span></p>
+  <aside class="notes">
+    <p><b>Obowiązki producenta wyrobu medycznego</b> [MDR] obejmują cały cykl życia:</p>
+<ul><li><b>przed wprowadzeniem do obrotu:</b> system zarządzania jakością (art. 10 ust. 9), klasyfikacja, ocena kliniczna, dokumentacja techniczna, osoba odpowiedzialna za zgodność regulacyjną (art. 15), niepowtarzalny identyfikator wyrobu UDI (art. 27) i rejestracja w bazie Eudamed (art. 33);</li>
+<li><b>po wprowadzeniu:</b> system nadzoru po wprowadzeniu do obrotu (art. 83), okresowy raport o bezpieczeństwie dla klas IIa, IIb, III (art. 86), zgłaszanie poważnych incydentów (art. 87), informacja o przerwaniu dostaw co najmniej 6 miesięcy wcześniej (art. 10a, od 2025 r.) [R1860].</li></ul>
+<p><b>Okres przejściowy</b> dla wyrobów certyfikowanych według dawnych dyrektyw: do 31.12.2027 (klasa III i wyroby implantowane klasy IIb) i 31.12.2028 (pozostałe) — pod warunkami. Komisja zaproponowała w grudniu 2025 r. uproszczenie przepisów — procedura jest w toku [MDRREF].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[MDR]</b> Rozporządzenie (UE) 2017/745 w sprawie wyrobów medycznych (MDR), tekst skonsolidowany — art. 10 ust. 9 (system zarządzania jakością), art. 15 (osoba odpowiedzialna za zgodność regulacyjną), art. 27 (UDI), art. 33 (Eudamed), art. 51–52 (klasy, procedury), art. 83–87 (nadzór po wprowadzeniu, PSUR, incydenty), art. 120 (przepisy przejściowe), art. 123 (stosowanie od 26.05.2021) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110</a></li><li><b>[R1860]</b> Rozporządzenie (UE) 2024/1860 — zmiana MDR: stopniowe uruchamianie Eudamed, art. 10a (informacja o przerwaniu dostaw co najmniej 6 miesięcy wcześniej, od 10.01.2025) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32024R1860" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:32024R1860</a></li><li><b>[MDRREF]</b> Parlament Europejski, procedura 2025/0404(COD) — wniosek Komisji COM(2025) 1023 z 16.12.2025 (uproszczenie przepisów o wyrobach medycznych); stan: w toku — <a href="https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0404(COD)" target="_blank">https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0404(COD)</a></li></ul>
+  </aside>
+</section>
+<!-- 18 -->
+<section class="slide" id="s-hosp" data-blok="Część 3 · wyroby medyczne (MDR)">
+  <div class="kicker">Szpital oczami energetyka</div>
+  <h2>Wyrób medyczny + instalacja = dwa światy naraz</h2>
+  <div class="cols">
+    <div class="card"><h3>Wyrób</h3><ul><li>aparat elektromedyczny: MDR + norma <b>EN 60601-1</b> (bezpieczeństwo podstawowe i funkcjonowanie zasadnicze)</li><li>od 06.2026 EN 60601-1 jest na liście norm zharmonizowanych z MDR</li></ul></div>
+    <div class="card"><h3>Instalacja</h3><ul><li>pomieszczenia medyczne: <b>HD 60364-7-710</b> (grupy 0, 1, 2)</li><li>grupa 2 (np. sala operacyjna): medyczny układ IT — przerwa w zasilaniu przy pierwszym doziemieniu byłaby groźna dla pacjenta</li><li>kontrola okresowa — jak dla każdego budynku (PB art. 62) + wymagania szczególne</li></ul></div>
+  </div>
+  <p class="info"><span class="src">[HSMD, HD710]</span> · temat do rozwinięcia na wykładzie 16.01</p>
+  <aside class="notes">
+    <p><b>Szpital łączy dwa obszary wymagań:</b> aparat elektromedyczny jest <b>wyrobem</b> (MDR, norma EN 60601-1 — od czerwca 2026 r. na liście norm zharmonizowanych z MDR) [HSMD], a zasilanie pomieszczeń medycznych to <b>instalacja</b> z wymaganiami szczególnymi normy HD 60364-7-710 (grupy pomieszczeń 0, 1, 2; w grupie 2 — np. sala operacyjna — medyczny układ IT, który nie wyłącza zasilania przy pierwszym doziemieniu) [HD710].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[HSMD]</b> Decyzja wykonawcza Komisji (UE) 2021/1182 (normy zharmonizowane dla MDR; m.in. EN ISO 13485:2016/A11:2021, EN ISO 14971:2019/A11:2021) i jej zmiany; EN 60601-1 dodana decyzją (UE) 2026/1231 z 11.06.2026 — <a href="https://eur-lex.europa.eu/eli/dec_impl/2026/1231/oj/eng" target="_blank">https://eur-lex.europa.eu/eli/dec_impl/2026/1231/oj/eng</a></li><li><b>[HD710]</b> HD 60364-7-710:2025 (= IEC 60364-7-710:2021) Instalacje elektryczne — wymagania dotyczące specjalnych instalacji lub lokalizacji: pomieszczenia medyczne (informacja o wydaniu; polskiego wydania nie ustalono — w użyciu PN-HD 60364-7-710:2012) — <a href="https://www.evs.ee/en/evs-hd-60364-7-710-2026" target="_blank">https://www.evs.ee/en/evs-hd-60364-7-710-2026</a></li></ul>
+  </aside>
+</section>
+<!-- 19 -->
+<section class="slide" id="s-cmp" data-blok="Część 3 · wyroby medyczne (MDR)">
+  <div class="kicker">Podsumowanie</div>
+  <h2>Trzy reżimy — od najłagodniejszego</h2>
+  <table class="cmp">
+    <tr><th></th><th>stycznik (LVD)</th><th>licznik rozliczeniowy (MID)</th><th>pompa infuzyjna (MDR, IIb)</th></tr>
+    <tr><td>procedura</td><td>moduł A</td><td>B + D, B + F lub H1</td><td>z jednostką notyfikowaną (zał. IX lub X + XI)</td></tr>
+    <tr><td>jednostka notyfikowana</td><td>nie</td><td>tak</td><td>tak</td></tr>
+    <tr><td>system jakości</td><td>nie wymagany</td><td>w D i H1 — zatwierdzany</td><td>zawsze (art. 10 ust. 9; ISO 13485)</td></tr>
+    <tr><td>po wprowadzeniu</td><td>nadzór rynku</td><td>nadzór rynku + metrologia</td><td>PMS, PSUR, zgłaszanie incydentów</td></tr>
+    <tr><td>oznakowanie</td><td>CE</td><td>CE + M + nr jednostki</td><td>CE + nr jednostki, UDI</td></tr>
+  </table>
+  <p class="info"><span class="src">[LVDT, MID, MDR]</span></p>
+  <aside class="notes">
+    <p><b>Porównanie reżimów:</b> stycznik (LVD) — moduł A, producent sam, bez jednostki notyfikowanej; licznik rozliczeniowy (MID) — jednostka notyfikowana (moduły B + D, B + F lub H1), oznakowanie CE + metrologiczne „M” + numer jednostki; pompa infuzyjna (MDR, klasa IIb) — zawsze jednostka notyfikowana, obowiązkowy system zarządzania jakością, nadzór po wprowadzeniu do obrotu, raporty okresowe, zgłaszanie incydentów, UDI [LVDT, MID, MDR].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[LVDT]</b> Dyrektywa 2014/35/UE (LVD) — art. 6 ust. 3 (dokumentacja i deklaracja przechowywane 10 lat), art. 12 (domniemanie zgodności), zał. III moduł A; motyw 9 (brak procedury z jednostką notyfikowaną); uchyla dyrektywę 2006/95/WE — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035</a></li><li><b>[MID]</b> Dyrektywa 2014/32/UE (przyrządy pomiarowe, MID — m.in. liczniki energii elektrycznej czynnej) — <a href="https://eur-lex.europa.eu/eli/dir/2014/32/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/32/oj</a></li><li><b>[MDR]</b> Rozporządzenie (UE) 2017/745 w sprawie wyrobów medycznych (MDR), tekst skonsolidowany — art. 10 ust. 9 (system zarządzania jakością), art. 15 (osoba odpowiedzialna za zgodność regulacyjną), art. 27 (UDI), art. 33 (Eudamed), art. 51–52 (klasy, procedury), art. 83–87 (nadzór po wprowadzeniu, PSUR, incydenty), art. 120 (przepisy przejściowe), art. 123 (stosowanie od 26.05.2021) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:02017R0745-20250110</a></li></ul>
+  </aside>
+</section>
+<!-- 20 -->
+<section class="slide" id="s-quiz" data-blok="Część 3 · wyroby medyczne (MDR)">
+  <div class="kicker">Sprawdź się</div>
+  <h2>Pytania kontrolne</h2>
+  <div class="cols">
+    <div class="you"><h3>1. Kto może umieścić znak CE na styczniku?</h3><details><summary>odpowiedź</summary><p>Tylko producent lub jego upoważniony przedstawiciel (rozp. 765/2008, art. 30).</p></details></div>
+    <div class="you"><h3>2. W których modułach jednostka notyfikowana ocenia system jakości?</h3><details><summary>odpowiedź</summary><p>D, D1, E, E1, H, H1.</p></details></div>
+    <div class="you"><h3>3. Czy certyfikat ISO 9001 wystarcza, by wystawić deklarację zgodności UE?</h3><details><summary>odpowiedź</summary><p>Nie — to certyfikat systemu, nie dowód zgodności wyrobu z wymaganiami aktu.</p></details></div>
+    <div class="you"><h3>4. Defibrylator zewnętrzny bez funkcji diagnostycznej i AED — jakie klasy?</h3><details><summary>odpowiedź</summary><p>IIb i III — zintegrowana funkcja diagnostyczna decyduje o terapii.</p></details></div>
+  </div>
+  <p class="info">Na najbliższych ćwiczeniach: przypadki (ćw. 1), potem ćwiczenia 2 (wyrób, deklaracja, system jakości)</p>
+  <aside class="notes">
+    <p><b>Pytania kontrolne:</b> (1) znak CE umieszcza wyłącznie producent lub upoważniony przedstawiciel; (2) system jakości oceniany przez jednostkę notyfikowaną — moduły D, D1, E, E1, H, H1; (3) certyfikat ISO 9001 nie zastępuje oceny zgodności wyrobu; (4) defibrylator zewnętrzny bez funkcji diagnostycznej — klasa IIb, automatyczny defibrylator zewnętrzny — klasa III.</p>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+function chain(id,data,on){ const el=$(id); if(!el) return; el.innerHTML=data.map((c,i)=>(i?'<span class="arr">→</span>':'')+`<button data-i="${i}">${c[0]}<small>${c[1]}</small></button>`).join('');
+  const bs=[...el.querySelectorAll('button')]; bs.forEach(b=>b.onclick=()=>{ bs.forEach(x=>x.classList.toggle('sel',x===b)); on(data[+b.dataset.i]); }); bs[0].click(); }
+function selGroup(attr,on){ $$('['+attr+']').forEach(b=>b.onclick=()=>{ $$('['+attr+']').forEach(x=>x.classList.toggle('sel',x===b)); on(b.getAttribute(attr)); }); }
+
+/* ===== moduły oceny zgodności (decyzja 768/2008, zał. II) ===== */
+const MOD={
+ 'A':['wewnętrzna kontrola produkcji','Producent sam: dokumentacja techniczna, kontrola produkcji, deklaracja, CE.','brak','nie','LVD (jedyny moduł), większość wyrobów EMC'],
+ 'A1':['wewnętrzna kontrola produkcji + badanie produktów pod nadzorem','Jak A, a dodatkowo badania wybranych cech gotowych wyrobów.','badania wykonuje akredytowana jednostka wewnętrzna albo pod nadzorem jednostki notyfikowanej','nie','wybrane akty'],
+ 'A2':['wewnętrzna kontrola produkcji + kontrola produktów w przypadkowych odstępach','Jak A, a dodatkowo kontrole wyrobów w losowych odstępach czasu.','kontrole pod nadzorem jednostki (lub akredytowanej jednostki wewnętrznej)','nie','wybrane akty'],
+ 'B':['badanie typu','Producent przedstawia projekt i/lub wzorzec typu.','<b>jednostka notyfikowana bada projekt</b> i wydaje certyfikat badania typu','nie (sam B nie obejmuje produkcji — łączy się z C, D, E lub F)','MID (liczniki), ATEX kat. 1–2 — typowo'],
+ 'C':['zgodność z typem — wewnętrzna kontrola produkcji','Po module B producent zapewnia, że produkcja odpowiada zbadanemu typowi.','tylko na etapie B','nie','wybrane akty'],
+ 'C1':['zgodność z typem + badanie produktów pod nadzorem','Jak C, plus badania wybranych cech wyrobów.','nadzór nad badaniami','nie','wybrane akty'],
+ 'C2':['zgodność z typem + badanie produktów w przypadkowych odstępach','Jak C, plus kontrole losowe.','nadzór nad badaniami','nie','wybrane akty'],
+ 'D':['zgodność z typem — zapewnienie jakości procesu produkcji','Po module B producent prowadzi <b>zatwierdzony system jakości produkcji</b> (wytwarzanie, kontrola, badania).','<b>ocenia i nadzoruje system jakości</b> (audyty)','<b>TAK</b>','MID (liczniki: B + D)'],
+ 'D1':['zapewnienie jakości procesu produkcji','Jak D, ale bez badania typu (producent sam ma dokumentację projektu).','ocenia i nadzoruje system jakości','<b>TAK</b>','wybrane akty'],
+ 'E':['zgodność z typem — zapewnienie jakości produktu','Po module B: zatwierdzony system jakości dla kontroli i badań <b>gotowych</b> wyrobów.','ocenia i nadzoruje system jakości','<b>TAK</b>','wybrane akty (typowo w połączeniu z B)'],
+ 'E1':['zapewnienie jakości kontroli i badania gotowych produktów','Jak E, bez badania typu.','ocenia i nadzoruje system jakości','<b>TAK</b>','wybrane akty'],
+ 'F':['zgodność z typem — weryfikacja produktu','Po module B jednostka bada każdy wyrób albo próbki statystyczne.','<b>bada wyroby</b>, wydaje certyfikat zgodności','nie','MID (B + F)'],
+ 'F1':['weryfikacja produktu','Jak F, bez badania typu.','bada wyroby','nie','wybrane akty'],
+ 'G':['weryfikacja jednostkowa','Pojedynczy wyrób (np. wykonany na zamówienie) badany jako całość.','<b>bada konkretny egzemplarz</b>','nie','duże urządzenia jednostkowe'],
+ 'H':['pełne zapewnienie jakości','Zatwierdzony system jakości obejmujący <b>projektowanie, produkcję, kontrolę i badania</b>.','ocenia i nadzoruje cały system jakości','<b>TAK</b>','typowo wyroby o złożonym projekcie i produkcji'],
+ 'H1':['pełne zapewnienie jakości + badanie projektu','Jak H, a dodatkowo jednostka bada projekt i wydaje certyfikat badania projektu.','system jakości + badanie projektu','<b>TAK</b>','MID (H1)'],
+};
+if($('#md-grid')){
+  $('#md-grid').innerHTML=Object.keys(MOD).map(k=>`<button data-md="${k}" class="${MOD[k][3].includes('TAK')?'qa':''}">${k}</button>`).join('');
+  selGroup('data-md',k=>{ const m=MOD[k]; $('#md-t').innerHTML=`moduł <b>${k}</b> — ${m[0]}`; $('#md-p').innerHTML=m[1]; $('#md-n').innerHTML=m[2]; $('#md-q').innerHTML=m[3]; $('#md-x').innerHTML=m[4]; });
+  $$('[data-md]')[0].click();
+}
+
+/* ===== deklaracja zgodności — znajdź błędy ===== */
+if($('#doc')){
+  const items=$$('#doc [data-ok]'), cnt=()=>{ const bad=items.filter(x=>x.dataset.ok==='0'), f=bad.filter(x=>x.classList.contains('rev')).length; $('#doc-n').textContent=`znalezione błędy: ${f} / ${bad.length}`; };
+  items.forEach(x=>x.onclick=()=>{ x.classList.toggle('rev'); cnt(); });
+  $('#doc-all').onclick=()=>{ items.forEach(x=>x.classList.add('rev')); cnt(); };
+  $('#doc-reset').onclick=()=>{ items.forEach(x=>x.classList.remove('rev')); cnt(); }; cnt();
+}
+
+/* ===== trzy rodzaje certyfikacji ===== */
+chain('#ct-chain',[
+ ['wyrób','ISO/IEC 17065','Jednostka certyfikująca wyroby, procesy i usługi.','Certyfikat zgodności wyrobu z normą lub programem certyfikacji (np. dobrowolne znaki jakości, certyfikaty falowników dla OSD).'],
+ ['system','ISO/IEC 17021-1','Jednostka certyfikująca systemy zarządzania.','Certyfikat ISO 9001, ISO 14001, ISO 45001, ISO 50001, ISO 13485 — wydawany po audycie.'],
+ ['osoba','ISO/IEC 17024','Jednostka certyfikująca osoby.','Certyfikat kompetencji osoby, np. auditora, spawacza, instalatora.'],
+ ['laboratorium','ISO/IEC 17025','Laboratorium badawcze lub wzorcujące.','Sprawozdanie z badań, świadectwo wzorcowania miernika.'],
+ ['inspekcja','ISO/IEC 17020','Jednostka inspekcyjna.','Raport z inspekcji (np. instalacji, urządzeń).'],
+],c=>{ $('#ct-t').textContent=c[0]+' — '+c[1]; $('#ct-d').textContent=c[2]; $('#ct-p').textContent=c[3]; });
+
+/* ===== ISO 9001 — struktura ===== */
+chain('#hl-chain',[
+ ['4','kontekst','Kontekst organizacji','Czynniki wewnętrzne i zewnętrzne, zainteresowane strony i ich wymagania, zakres systemu, procesy i ich powiązania.','PLAN'],
+ ['5','przywództwo','Przywództwo','Zaangażowanie najwyższego kierownictwa, polityka jakości, role i odpowiedzialności.','PLAN'],
+ ['6','planowanie','Planowanie','Ryzyka i szanse, cele jakościowe i plany ich osiągnięcia, planowanie zmian.','PLAN'],
+ ['7','wsparcie','Wsparcie','Zasoby (ludzie, infrastruktura, <b>wyposażenie do monitorowania i pomiarów</b>), kompetencje, świadomość, komunikacja, udokumentowane informacje.','DO'],
+ ['8','działania','Działania operacyjne','Wymagania klienta, projektowanie, zakupy, produkcja i usługi, zwolnienie wyrobu, wyrób niezgodny.','DO'],
+ ['9','ocena','Ocena efektów działania','Monitorowanie i pomiary, zadowolenie klienta, <b>audyt wewnętrzny</b>, przegląd zarządzania.','CHECK'],
+ ['10','doskonalenie','Doskonalenie','Niezgodności i działania korygujące, ciągłe doskonalenie.','ACT'],
+],c=>{ $('#hl-t').textContent='rozdział '+c[0]+' — '+c[2]; $('#hl-d').innerHTML=c[3]; $('#hl-p').textContent=c[4]; });
+
+/* ===== cykl certyfikacji ===== */
+chain('#au-chain',[
+ ['etap 1','przegląd','Audyt etapu 1','Przegląd dokumentacji i gotowości organizacji: czy system jest kompletny, czy można przejść do etapu 2.'],
+ ['etap 2','audyt','Audyt etapu 2','Ocena wdrożenia i skuteczności systemu na miejscu: wywiady, obserwacja, zapisy. Wynik: niezgodności do usunięcia.'],
+ ['decyzja','certyfikat','Decyzja o certyfikacji','Podejmuje ją jednostka certyfikująca (nie sam auditor). Certyfikat ważny 3 lata.'],
+ ['nadzór 1','≤ 12 mies.','Pierwszy audyt nadzoru','Nie później niż 12 miesięcy od decyzji o certyfikacji.'],
+ ['nadzór 2','co rok','Kolejne audyty nadzoru','Co najmniej raz w roku kalendarzowym.'],
+ ['recertyfikacja','przed końcem','Audyt ponownej certyfikacji','Przed upływem ważności certyfikatu — nowy cykl 3-letni.'],
+],c=>{ $('#au-t').textContent=c[2]; $('#au-d').textContent=c[3]; });
+
+/* ===== MDR — klasy ===== */
+const MDX=[
+ ['stetoskop','I','reguła 1 — wyrób nieinwazyjny','producent sam (bez jednostki notyfikowanej)'],
+ ['elektryczne łóżko szpitalne','I','reguła 13 — pozostałe wyroby aktywne','producent sam'],
+ ['skalpel wielokrotnego użytku','I (Ir)','reguła 6 — narzędzie chirurgiczne wielokrotnego użytku','jednostka notyfikowana ocenia aspekty ponownego użycia (mycie, sterylizacja)'],
+ ['elektrokardiograf (EKG)','IIa','reguła 10 — aktywny wyrób diagnostyczny, monitorowanie procesów fizjologicznych','jednostka notyfikowana'],
+ ['zewnętrzny aparat słuchowy','IIa','reguła 9 — aktywny wyrób terapeutyczny przekazujący energię (dźwięk)','jednostka notyfikowana'],
+ ['pompa infuzyjna','IIb','reguła 12 — podawanie substancji w sposób potencjalnie niebezpieczny','jednostka notyfikowana'],
+ ['generator elektrochirurgiczny HF','IIb','reguła 9 — energia elektryczna przekazywana w sposób potencjalnie niebezpieczny','jednostka notyfikowana'],
+ ['diagnostyczny aparat RTG','IIb','reguła 10 — promieniowanie jonizujące','jednostka notyfikowana'],
+ ['defibrylator zewnętrzny bez funkcji diagnostycznej','IIb','reguła 9 — energia elektryczna','jednostka notyfikowana'],
+ ['automatyczny defibrylator zewnętrzny (AED)','III','reguła 9 — zintegrowana funkcja diagnostyczna decyduje o terapii','jednostka notyfikowana; najbardziej rygorystyczna ocena'],
+ ['wszczepialny stymulator serca','III','reguła 8 — aktywny wyrób wszczepialny','jednostka notyfikowana'],
+ ['endoproteza stawu biodrowego','III','reguła 8 — całkowita lub częściowa wymiana stawu','jednostka notyfikowana'],
+];
+if($('#mx-ctl')){
+  $('#mx-ctl').innerHTML=MDX.map((d,i)=>`<button data-mx="${i}">${d[0]}</button>`).join('');
+  selGroup('data-mx',i=>{ const d=MDX[+i]; $('#mx-t').textContent=d[0]; $('#mx-c').textContent='klasa '+d[1]; $('#mx-c').style.color=d[1].startsWith('III')?C.danger:d[1].startsWith('II')?C.accent2:C.accent3; $('#mx-r').textContent=d[2]; $('#mx-n').textContent=d[3]; ['#mx-c','#mx-r','#mx-n'].forEach(q=>$(q).classList.add('hid')); });
+  $('#mx-show').onclick=()=>['#mx-c','#mx-r','#mx-n'].forEach(q=>$(q).classList.remove('hid'));
+  $$('[data-mx]')[0].click();
+}
+
+/* ===== ISO 50001 ===== */
+chain('#en-chain',[
+ ['przegląd','energetyczny','Przegląd energetyczny','Analiza zużycia energii na podstawie pomiarów: gdzie, ile, kiedy. Wskazuje znaczące użytkowania energii (SEU).'],
+ ['SEU','znaczące użycia','Znaczące użytkowanie energii','Te odbiory, które zużywają dużo energii lub mają duży potencjał poprawy — np. sprężarki, piece, chłodnie.'],
+ ['EnB','baza','Bazowe zużycie energii (EnB)','Punkt odniesienia — zużycie w okresie bazowym, do którego porównujemy wyniki.'],
+ ['EnPI','wskaźniki','Wskaźniki wyniku energetycznego (EnPI)','Np. kWh na tonę wyrobu, kWh na m³ sprężonego powietrza — mierzą poprawę.'],
+ ['cele','plany','Cele i plany działań','Konkretne działania (falowniki na wentylatorach, usuwanie przecieków powietrza), odpowiedzialni, terminy.'],
+ ['pomiar','i weryfikacja','Monitorowanie, pomiar, audyt wewnętrzny','Liczniki i podliczniki, porównanie z EnB — czy poprawa jest rzeczywista.'],
+],c=>{ $('#en-t').textContent=c[2]; $('#en-d').textContent=c[3]; });
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_soz_w2','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>

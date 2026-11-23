@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systemy oceny zgodności — wykład 3</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.12vw,19px)}
+table.cmp td:first-child{font-weight:600}
+table.modmap td,table.modmap th{text-align:center;vertical-align:middle} table.modmap td:first-child{text-align:left} table.modmap .qa{background:color-mix(in srgb,var(--accent2) 14%,transparent)} table.modmap small{font-weight:400}
+table.mini td{font-size:clamp(13px,1.1vw,19px);padding:.15em .5em}
+.src{color:var(--muted);font-size:.9em}
+.res{font-size:clamp(18px,1.8vw,30px)}
+.modgrid button{min-width:3.2em;font-weight:700} .modgrid button.qa{outline:3px solid var(--accent2);outline-offset:-3px}
+ol.doc{margin:0;padding-left:1.4em} ol.doc li{cursor:pointer;padding:.25em .5em;border-radius:6px;margin:.15em 0;font-size:clamp(13px,1.15vw,19px)}
+ol.doc li:hover{background:rgba(127,127,127,.12)} ol.doc li .why{display:none;font-size:.9em;margin-top:.15em}
+ol.doc li.rev .why{display:block} ol.doc li.rev[data-ok="0"]{background:rgba(210,59,59,.15)} ol.doc li.rev[data-ok="1"]{background:rgba(31,154,90,.12)}
+#mx-c{font-size:clamp(28px,3vw,52px)!important;font-weight:800;margin:.1em 0} .small{font-size:.85em} .small li{font-size:clamp(12px,1vw,16px)!important} .hid{visibility:hidden}
+.you h3{font-size:clamp(15px,1.4vw,23px)!important}
+
+#notes .srcl li{font-size:.85em} #notes a{color:var(--accent)}</style>
+</head>
+<body>
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Start">
+  <div class="title-wrap">
+    <div class="kicker">Systemy oceny zgodności, certyfikacja instalacji i urządzeń · wykład 3</div>
+    <h1>Stara norma, nowa norma — co obowiązuje dzisiaj?</h1>
+    <p class="big muted">okresy przejściowe w praktyce</p>
+    <p class="muted">Energetyka · III rok · studia stacjonarne · mgr inż. M. Okarmus · zajęcia zdalne</p>
+  </div>
+  <aside class="notes">
+    <p><b>Wykład 3</b> dotyczy okresów przejściowych: co się dzieje, gdy zmienia się norma lub przepis, i jak ustalić, co obowiązuje.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-start" data-blok="Start">
+  <div class="kicker">Rozgrzewka · odpowiedz na czacie</div>
+  <h2>Firma ma certyfikat ISO 9001:2015. Recertyfikacja wypada w 2028 r.<br>Według którego wydania będzie audyt?</h2>
+  <div class="you"><details><summary>odpowiedź</summary><p>Według ISO 9001:2026. Stare certyfikaty tracą ważność jesienią 2029.</p></details></div>
+  <p class="info"><span class="src">[ISO9001]</span></p>
+  <aside class="notes">
+    <p>Certyfikat ISO 9001:2015 nie „zamraża” normy: od 31.03.2028 certyfikuje się tylko według ISO 9001:2026, a certyfikaty według wydania 2015 tracą ważność jesienią 2029 [ISO9001].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO9001]</b> ISO/TC 176 — informacja o publikacji ISO 9001:2026 (16.09.2026) i okresie przejściowym (certyfikaty wg wydania 2015 do 30.09.2029) — <a href="https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html" target="_blank">https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html</a></li></ul>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-why" data-blok="Okresy przejściowe">
+  <div class="kicker">Jedna zasada</div>
+  <h2>Liczy się chwila wprowadzenia do obrotu</h2>
+  <div class="cols">
+    <div class="card"><h3>Wyrób już sprzedany</h3><p>nie trzeba go „przecertyfikowywać”, gdy zmienia się prawo</p></div>
+    <div class="card"><h3>Pytanie na czat</h3><p>Hurtownia ma stycznik z 2015 r. z deklaracją wg starej dyrektywy niskonapięciowej. Może go dziś sprzedać?</p><details><summary>odpowiedź</summary><p>Tak — wprowadzony do obrotu przed zmianą przepisów (2016).</p></details></div>
+  </div>
+  <p class="info"><span class="src">[LVD25]</span></p>
+  <aside class="notes">
+    <p><b>Zasada:</b> zgodność wyrobu ocenia się według przepisów obowiązujących w chwili jego wprowadzenia do obrotu (pierwszego udostępnienia na rynku UE). Przykład: sprzęt zgodny z dyrektywą 2006/95/WE, wprowadzony do obrotu przed 20.04.2016, może być nadal sprzedawany [LVD25].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[LVD25]</b> Dyrektywa 2014/35/UE (LVD) — art. 25 (państwa nie utrudniają udostępniania sprzętu zgodnego z dyrektywą 2006/95/WE wprowadzonego do obrotu przed 20.04.2016), art. 27 (uchylenie dyrektywy 2006/95/WE ze skutkiem od 20.04.2016) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0035</a></li></ul>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-types" data-blok="Okresy przejściowe">
+  <div class="kicker">Trzy przykłady · kliknij</div>
+  <h2>Ile jest czasu na zmianę?</h2>
+  <div id="tp-chain" class="chain"></div>
+  <div class="card"><h3 id="tp-t"></h3><p id="tp-d"></p><p class="src" id="tp-z"></p></div>
+  <aside class="notes">
+    <ul><li><b>ISO 9001:2015 → 2026</b> — ok. 3 lata na przejście [ISO9001].</li>
+<li><b>Maszyny:</b> od 20.01.2027 rozporządzenie 2023/1230 zamiast dyrektywy 2006/42/WE — bez okresu przejściowego po tej dacie [MASD, BAUA].</li>
+<li><b>Świadectwa kwalifikacyjne</b> — ważne 5 lat; bezterminowe świadectwa SEP straciły ważność 3.07.2026 [PE54, SEP].</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO9001]</b> ISO/TC 176 — informacja o publikacji ISO 9001:2026 (16.09.2026) i okresie przejściowym (certyfikaty wg wydania 2015 do 30.09.2029) — <a href="https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html" target="_blank">https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html</a></li><li><b>[MASD]</b> Rozporządzenie (UE) 2023/1230 w sprawie maszyn — data stosowania 20.01.2027 (po sprostowaniu; pierwotnie 14.01.2027) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R1230R(01)" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R1230R(01)</a></li><li><b>[BAUA]</b> BAuA: The new European Machinery Regulation — brak okresu przejściowego; do 19.01.2027 maszyny wprowadza się wg dyrektywy 2006/42/WE, od 20.01.2027 wg rozporządzenia 2023/1230 — <a href="https://www.baua.de/EN/Topics/Work-design/Machine-and-operational-safety/Machinery/Machinery-Directive-Revision" target="_blank">https://www.baua.de/EN/Topics/Work-design/Machine-and-operational-safety/Machinery/Machinery-Directive-Revision</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[SEP]</b> SEP Oddział Warszawski: „Bezterminowe świadectwa kwalifikacyjne SEP utraciły ważność 3 lipca 2026 r.” — <a href="https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r" target="_blank">https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r</a></li></ul>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-practice" data-blok="Praktyka certyfikacji">
+  <div class="kicker">Z praktyki</div>
+  <h2>Jak przejście wygląda „od środka”?</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Jednostka</h3><p>szkoli auditorów, sama przechodzi ocenę akredytacyjną</p></div>
+    <div class="card"><h3>Firma</h3><p>analiza różnic, poprawki w dokumentach, dłuższy audyt</p></div>
+    <div class="card"><h3>Kto nie zdąży</h3><p>certyfikat traci ważność — wszystko od nowa</p></div>
+  </div>
+  <p class="info">pytanie na czat: <b>czy firma bez certyfikatu może dalej „pracować wg ISO 9001”?</b></p>
+  <aside class="notes">
+    <p>Przy zmianie normy jednostka certyfikująca szkoli auditorów i sama przechodzi ocenę akredytacyjną; firma analizuje różnice, poprawia dokumentację i przechodzi audyt przejściowy [ISO17021]. Kto nie zdąży, traci certyfikat. Sama norma jest dobrowolna — certyfikat to poświadczenie strony trzeciej.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO17021]</b> ISO/IEC 17021-1:2015, rozdz. 9 (cykl certyfikacji 3 lata, audyt dwuetapowy, nadzór co najmniej raz w roku kalendarzowym) — omówienie klauzul, IAS — <a href="https://cdn-v2.iasonline.org/wp-content/uploads/2021/02/17021-1-2015-Section-9-1.pdf" target="_blank">https://cdn-v2.iasonline.org/wp-content/uploads/2021/02/17021-1-2015-Section-9-1.pdf</a></li></ul>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-inst" data-blok="Instalacje">
+  <div class="kicker">A instalacje?</div>
+  <h2>Instalacja nie ma znaku CE — ale też się „starzeje”</h2>
+  <div class="cols">
+    <div class="card"><h3>Kontrola okresowa</h3><p>instalacja elektryczna — co najmniej raz na 5 lat (Prawo budowlane, art. 62)</p></div>
+    <div class="card"><h3>Na protokole wszystko ma datę</h3><ul><li>norma — <b>z rokiem wydania</b></li><li>świadectwo wzorcowania miernika</li><li>świadectwo kwalifikacyjne wykonującego</li></ul></div>
+  </div>
+  <p class="info">pytanie na czat: <b>elektryk ma bezterminowe świadectwo SEP i miernik bez ważnego wzorcowania. Co z jego protokołem?</b> <span class="src">[PB62, PE54]</span></p>
+  <aside class="notes">
+    <p><b>Instalacja nie jest wyrobem</b> — nie ma deklaracji zgodności ani znaku CE. Instalację elektryczną kontroluje się co najmniej raz na 5 lat (Prawo budowlane, art. 62) [PB62]. Na protokole sprawdzenia każdy element ma swoją „datę ważności”: norma z rokiem wydania, świadectwo wzorcowania miernika, świadectwo kwalifikacyjne osoby wykonującej (ważne 5 lat) [PE54].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li></ul>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-quiz" data-blok="Instalacje">
+  <div class="kicker">Szybki quiz · tak / nie na czacie</div>
+  <h2>Pytania kontrolne</h2>
+  <div class="cols c3">
+    <div class="you"><h3>1. Czy norma zharmonizowana jest obowiązkowa?</h3><details><summary>odpowiedź</summary><p>Nie — dobrowolna, ale daje domniemanie zgodności.</p></details></div>
+    <div class="you"><h3>2. Maszyna wprowadzana 1.02.2027 z deklaracją wg dyrektywy 2006/42/WE — OK?</h3><details><summary>odpowiedź</summary><p>Nie — od 20.01.2027 tylko rozporządzenie 2023/1230.</p></details></div>
+    <div class="you"><h3>3. Bezterminowe świadectwo SEP — ważne?</h3><details><summary>odpowiedź</summary><p>Nie — od 3.07.2026; świadectwa wydaje się na 5 lat.</p></details></div>
+  </div>
+  <aside class="notes">
+    <p><b>Pytania kontrolne:</b> (1) norma zharmonizowana jest dobrowolna, ale daje domniemanie zgodności [R1025]; (2) maszyny wprowadzane do obrotu od 20.01.2027 — tylko według rozporządzenia 2023/1230 [MASD]; (3) bezterminowe świadectwa SEP utraciły ważność 3.07.2026 [SEP].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[R1025]</b> Rozporządzenie (UE) nr 1025/2012 w sprawie normalizacji europejskiej — art. 2 (norma: zgodność nie jest obowiązkowa; norma zharmonizowana), zał. I (CEN, Cenelec, ETSI) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32012R1025" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32012R1025</a></li><li><b>[MASD]</b> Rozporządzenie (UE) 2023/1230 w sprawie maszyn — data stosowania 20.01.2027 (po sprostowaniu; pierwotnie 14.01.2027) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R1230R(01)" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R1230R(01)</a></li><li><b>[SEP]</b> SEP Oddział Warszawski: „Bezterminowe świadectwa kwalifikacyjne SEP utraciły ważność 3 lipca 2026 r.” — <a href="https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r" target="_blank">https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r</a></li></ul>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+function chain(id,data,on){ const el=$(id); if(!el) return; el.innerHTML=data.map((c,i)=>(i?'<span class="arr">→</span>':'')+`<button data-i="${i}">${c[0]}<small>${c[1]}</small></button>`).join('');
+  const bs=[...el.querySelectorAll('button')]; bs.forEach(b=>b.onclick=()=>{ bs.forEach(x=>x.classList.toggle('sel',x===b)); on(data[+b.dataset.i]); }); bs[0].click(); }
+
+/* ===== trzy przykłady przejścia ===== */
+chain('#tp-chain',[
+ ['ISO 9001','2015 → 2026','ok. 3 lata','Nowe wydanie wyszło we wrześniu 2026. Firmy z certyfikatem wg 2015 muszą przejść do jesieni 2029 — inaczej certyfikat traci ważność.','[ISO9001]'],
+ ['maszyny','dyrektywa → rozporządzenie','„twarde przełączenie”','Od 20.01.2027 nowe maszyny tylko wg rozporządzenia 2023/1230. Okresu przejściowego po tej dacie nie ma — było za to ok. 3,5 roku na przygotowanie.','[MASD, BAUA]'],
+ ['świadectwa','E / D','5 lat','Świadectwa kwalifikacyjne wydaje się na 5 lat. Bezterminowe świadectwa SEP straciły ważność 3.07.2026.','[PE54, SEP]'],
+],c=>{ $('#tp-t').textContent=c[0]+' — '+c[2]; $('#tp-d').textContent=c[3]; $('#tp-z').textContent=c[4]; });
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_soz_w3','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>
