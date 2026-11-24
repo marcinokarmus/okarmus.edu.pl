@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podstawy elektroniki i elektrotechniki — ćwiczenia 3</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.3vw,22px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.2vw,20px)}
+table.cmp td:first-child{font-weight:600}
+table.mini td{font-size:clamp(12px,1vw,17px);padding:.12em .4em}
+svg.dia{width:100%;height:auto;display:block;max-height:50vh}
+svg.dia text{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.formula{font-size:clamp(17px,1.65vw,28px)!important}
+.dev{display:flex;align-items:center;gap:.6vw;margin:.5vh 0;font-size:clamp(14px,1.25vw,21px)}
+.dev input{width:1.3em;height:1.3em}
+#rc-ctl select{min-width:7.5em}
+
+.cols.c4{grid-template-columns:repeat(4,1fr)}
+svg.stages .st{display:none} svg.stages .st.on{display:inline}
+@media (max-width:800px){.cols.c4{grid-template-columns:1fr}}
+
+#rc-out,#rl-out{margin:.3vh 0}
+#rc-out .val,#rl-out .val{margin-right:.2em}
+.sep{color:var(--muted);margin:0 .7em;font-weight:300}
+</style>
+</head>
+<body>
+
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Przypomnienie · ćwiczenia 2">
+  <div class="title-wrap">
+    <div class="kicker">Podstawy elektroniki i elektrotechniki I · ćwiczenia 3</div>
+    <h1>Kondensator i cewka w obwodzie prądu stałego</h1>
+    <p class="big muted">ładowanie i rozładowanie · stała czasowa τ · stan ustalony · energia · przepięcie przy wyłączaniu cewki · karta pracy</p>
+    <p class="muted">Zarządzanie i inżynieria produkcji · I rok · studia stacjonarne · mgr inż. Marcin Okarmus</p>
+  </div>
+  <aside class="notes">
+    <p><b>O czym są te zajęcia.</b> Do tej pory w obwodach były tylko rezystory: po włączeniu napięcia prąd od razu ma swoją wartość. Dziś dwa elementy, które <b>magazynują energię</b> i dlatego reagują <b>z opóźnieniem</b>: <b>kondensator</b> (część A, główna) i <b>cewka</b> (część B, w skrócie). Najważniejsze pojęcie zajęć: <b>stała czasowa τ</b> — mówi, jak szybko kondensator się ładuje albo prąd w cewce narasta.</p>
+<p><b>Sterowanie prezentacją:</b> ← → slajdy, N — notatki pod slajdem, S — notatki w osobnym oknie, F — pełny ekran, T — motyw jasny/ciemny.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-plan" data-blok="Przypomnienie · ćwiczenia 2">
+  <div class="kicker">Plan</div>
+  <h2>Dziś: 90 minut</h2>
+  <div class="cols c4">
+    <div class="card" style="border-top:6px solid var(--muted)"><h3>Przypomnienie</h3><p>3 pytania z ćwiczeń 2 + na co uważać w karcie 2</p></div>
+    <div class="card" style="border-top:6px solid var(--accent)"><h3>A. Kondensator</h3><ul><li>co to jest, C = Q / U</li><li>łączenie kondensatorów</li><li>ładowanie RC — animacja</li><li>stała czasowa τ = R·C</li><li>stan ustalony = przerwa</li><li>Twoja kolej</li></ul></div>
+    <div class="card" style="border-top:6px solid var(--accent2)"><h3>B. Cewka w skrócie</h3><ul><li>„lustro” kondensatora</li><li>τ = L / R</li><li>przepięcie przy wyłączaniu, dioda</li></ul></div>
+    <div class="card" style="border-top:6px solid var(--violet)"><h3>Karta pracy 3</h3><p>formularz HTML: wariant z numeru albumu, zapis pliku, oddanie w Teams</p></div>
+  </div>
+  <div class="def" style="border-left-color:var(--violet)"><p><b>Zajęcia zdalne:</b> pytania i wyniki — <b>na czacie</b>. Przygotujcie kalkulator (przyda się klawisz e<sup>x</sup>).</p></div>
+  <aside class="notes">
+    <p>Zajęcia mają dwie części merytoryczne. <b>Część A — kondensator</b>: budowa i pojemność, łączenie, ładowanie i rozładowanie przez rezystor (animacja), stała czasowa, zachowanie w stanie ustalonym. <b>Część B — cewka</b>: omawiamy ją krótko, porównując z kondensatorem — prawie wszystko działa „na odwrót”. Na koniec <b>karta pracy 3</b>.</p>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-rem" data-blok="Przypomnienie · ćwiczenia 2">
+  <div class="kicker">Przypomnienie · odpowiedzi na czat</div>
+  <h2>Trzy pytania z ćwiczeń 2 i karta 2</h2>
+  <div class="cols">
+    <div>
+      <div class="you"><h3>1. Zasilacz E = 12 V, trzy elementy szeregowo: U<sub>1</sub> = 5 V, U<sub>2</sub> = 4 V. Ile wynosi U<sub>3</sub>?</h3><details><summary>odpowiedź</summary><p>II prawo Kirchhoffa: U<sub>3</sub> = 12 − 5 − 4 = <b>3 V</b>.</p></details></div>
+      <div class="you" style="margin-top:1vh"><h3>2. Dzielnik napięcia z 12 V: R1 = 1 kΩ, R2 = 2 kΩ. Ile woltów na R2?</h3><details><summary>odpowiedź</summary><p>U<sub>wy</sub> = 12 · 2 / (1 + 2) = <b>8 V</b> (przyda się dziś!).</p></details></div>
+      <div class="you" style="margin-top:1vh"><h3>3. Dwa rezystory 1 kΩ równolegle — rezystancja zastępcza?</h3><details><summary>odpowiedź</summary><p>1 · 1 / (1 + 1) = <b>0,5 kΩ</b> (dwa jednakowe: połowa).</p></details></div>
+    </div>
+    <div class="card"><h3>Karta 2 — na co uważać</h3><ul>
+      <li><b>jednostki</b>: pole w mA → wpisz 19,8, a nie 0,0198</li>
+      <li><b>kabel</b>: prąd płynie tam i z powrotem → długość × 2</li>
+      <li><b>E12</b>: najbliższa wartość <b>nie mniejsza</b> niż obliczona</li>
+      <li><b>węzeł</b>: wynik ujemny = prąd płynie w drugą stronę</li>
+      <li><b>tok obliczeń</b>: pozwala dostać część punktów</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>Rozwiązania:</b> (1) II prawo Kirchhoffa — suma spadków napięć w oczku równa się napięciu źródła: U<sub>3</sub> = 12 − 5 − 4 = 3 V. (2) Dzielnik: U<sub>wy</sub> = U · R2 / (R1 + R2) = 12 · 2 / 3 = 8 V — ten układ wróci dziś z kondensatorem. (3) Dwa jednakowe rezystory równolegle dają połowę: 0,5 kΩ = 500 Ω.</p>
+<p><b>Karta pracy 2 — typowe pułapki:</b> wynik wpisujemy w jednostce podanej przy polu; w kablu prąd płynie do odbiornika i z powrotem, więc długość przewodu to 2·l; z szeregu E12 wybieramy wartość nie mniejszą niż obliczona (większe R1 daje mniejsze, bezpieczne napięcie); znak minus w wyniku dla węzła oznacza przeciwny kierunek prądu niż założony.</p>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-c1" data-blok="Część A · kondensator">
+  <div class="kicker">Kondensator</div>
+  <h2>Kondensator gromadzi ładunek: C = Q / U</h2>
+  <div class="cols">
+    <div><svg class="dia" viewBox="0 0 380 230">
+  <rect x="160" y="45" width="60" height="130" style="fill:var(--chip)"/>
+  <line x1="40" y1="110" x2="155" y2="110" style="stroke:var(--fg)" stroke-width="3"/>
+  <line x1="225" y1="110" x2="340" y2="110" style="stroke:var(--fg)" stroke-width="3"/>
+  <rect x="150" y="40" width="10" height="140" style="fill:var(--danger)"/>
+  <rect x="220" y="40" width="10" height="140" style="fill:var(--accent)"/>
+  <text x="140" y="62" text-anchor="middle" style="fill:var(--danger)" font-size="20" font-weight="800" font-family="system-ui,sans-serif">+</text><text x="140" y="92" text-anchor="middle" style="fill:var(--danger)" font-size="20" font-weight="800" font-family="system-ui,sans-serif">+</text><text x="140" y="122" text-anchor="middle" style="fill:var(--danger)" font-size="20" font-weight="800" font-family="system-ui,sans-serif">+</text><text x="140" y="152" text-anchor="middle" style="fill:var(--danger)" font-size="20" font-weight="800" font-family="system-ui,sans-serif">+</text><text x="140" y="178" text-anchor="middle" style="fill:var(--danger)" font-size="20" font-weight="800" font-family="system-ui,sans-serif">+</text>
+  <text x="242" y="62" text-anchor="middle" style="fill:var(--accent)" font-size="22" font-weight="800" font-family="system-ui,sans-serif">−</text><text x="242" y="92" text-anchor="middle" style="fill:var(--accent)" font-size="22" font-weight="800" font-family="system-ui,sans-serif">−</text><text x="242" y="122" text-anchor="middle" style="fill:var(--accent)" font-size="22" font-weight="800" font-family="system-ui,sans-serif">−</text><text x="242" y="152" text-anchor="middle" style="fill:var(--accent)" font-size="22" font-weight="800" font-family="system-ui,sans-serif">−</text><text x="242" y="178" text-anchor="middle" style="fill:var(--accent)" font-size="22" font-weight="800" font-family="system-ui,sans-serif">−</text>
+  <text x="190" y="22" text-anchor="middle" style="fill:var(--fg)" font-size="15" font-weight="700" font-family="system-ui,sans-serif">dwie okładki (metal)</text>
+  <text x="190" y="200" text-anchor="middle" style="fill:var(--muted)" font-size="14" font-weight="600" font-family="system-ui,sans-serif">między nimi izolator</text>
+  <text x="190" y="218" text-anchor="middle" style="fill:var(--muted)" font-size="14" font-weight="600" font-family="system-ui,sans-serif">(dielektryk) — prąd stały NIE przepływa</text>
+  <text x="40" y="96" style="fill:var(--danger)" font-size="15" font-weight="700" font-family="system-ui,sans-serif">+ Q</text>
+  <text x="310" y="96" style="fill:var(--accent)" font-size="15" font-weight="700" font-family="system-ui,sans-serif">− Q</text>
+</svg></div>
+    <div>
+      <p class="formula">C = Q / U &nbsp; [F — farad]</p>
+      <p>pojemność = ile ładunku zmieści się na 1 V. <b>1 F to bardzo dużo</b> — w praktyce:</p>
+      <p class="mono">1 µF = 10<sup>−6</sup> F · 1 nF = 10<sup>−9</sup> F · 1 pF = 10<sup>−12</sup> F</p>
+      <table class="cmp"><tr><th>rodzaj</th><th>typowo</th><th>uwagi</th></tr>
+        <tr><td>ceramiczny</td><td>pF – µF</td><td>mały, tani</td></tr>
+        <tr><td>foliowy</td><td>nF – kilkadziesiąt µF</td><td>trwały, na 230 V</td></tr>
+        <tr><td>elektrolityczny</td><td>µF – mF</td><td><b>ma biegunowość + / −</b></td></tr>
+        <tr><td>superkondensator</td><td>F – tysiące F</td><td>niskie napięcie (2,7 V)</td></tr></table>
+      <div class="def" style="margin-top:1vh"><p>Energia: <b>W = C · U² / 2</b> — kondensator to mały, bardzo szybki „magazyn energii”.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Budowa.</b> Kondensator to dwie przewodzące okładki rozdzielone izolatorem (dielektrykiem). Po podłączeniu napięcia elektrony odpływają z jednej okładki i gromadzą się na drugiej — jedna ma ładunek +Q, druga −Q. <b>Przez izolator prąd nie przepływa</b>: prąd w obwodzie płynie tylko wtedy, gdy ładunek na okładkach się zmienia (ładowanie, rozładowanie).</p>
+<p><b>Pojemność</b> C = Q / U, jednostka farad [F] = kulomb na wolt. Pojemność rośnie z powierzchnią okładek, maleje z ich odległością i zależy od rodzaju dielektryka. 1 F to bardzo dużo, dlatego używamy µF (mikro, 10<sup>−6</sup>), nF (nano, 10<sup>−9</sup>), pF (piko, 10<sup>−12</sup>). <b>Przy obliczeniach zawsze zamieniaj na farady</b>: 470 µF = 0,000470 F = 470·10<sup>−6</sup> F.</p>
+<p><b>Rodzaje:</b> ceramiczne (małe pojemności, elektronika), foliowe (np. kondensatory silników i kompensacji na 230/400 V), elektrolityczne (duże pojemności, zasilacze — <b>mają biegunowość</b>; odwrotne podłączenie grozi przegrzaniem i rozerwaniem), superkondensatory (podtrzymanie zasilania, odzysk energii).</p>
+<p><b>Energia</b> zgromadzona w kondensatorze: W = C·U²/2 [J]. Napięcie jest w kwadracie — 2× większe napięcie to 4× więcej energii.</p>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-c2" data-blok="Część A · kondensator">
+  <div class="kicker">Łączenie kondensatorów</div>
+  <h2>Kondensatory łączymy „odwrotnie” niż rezystory</h2>
+  <div class="cols">
+    <div class="card"><h3>Równolegle — pojemności się sumują</h3><svg class="dia" viewBox="0 0 300 150" style="max-height:19vh;margin:.4vh 0"><polyline points="15,80 70,80" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="230,80 285,80" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="70,35 70,125" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="230,35 230,125" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="70,35 144,35" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="156,35 230,35" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><line x1="144" y1="19" x2="144" y2="51" style="stroke:var(--fg)" stroke-width="4"/><line x1="156" y1="19" x2="156" y2="51" style="stroke:var(--fg)" stroke-width="4"/><text x="172" y="27" style="fill:var(--accent)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">C₁</text><polyline points="70,80 144,80" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="156,80 230,80" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><line x1="144" y1="64" x2="144" y2="96" style="stroke:var(--fg)" stroke-width="4"/><line x1="156" y1="64" x2="156" y2="96" style="stroke:var(--fg)" stroke-width="4"/><text x="172" y="72" style="fill:var(--accent)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">C₂</text><polyline points="70,125 144,125" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="156,125 230,125" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><line x1="144" y1="109" x2="144" y2="141" style="stroke:var(--fg)" stroke-width="4"/><line x1="156" y1="109" x2="156" y2="141" style="stroke:var(--fg)" stroke-width="4"/><text x="172" y="117" style="fill:var(--accent)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">C₃</text><circle cx="15" cy="80" r="4" style="fill:var(--fg)"/><circle cx="285" cy="80" r="4" style="fill:var(--fg)"/></svg><p class="formula">C = C<sub>1</sub> + C<sub>2</sub> + C<sub>3</sub> + …</p>
+      <p>więcej okładek = więcej miejsca na ładunek. Na każdym to samo napięcie.</p><p class="info">jak rezystory <b>szeregowo</b></p></div>
+    <div class="card"><h3>Szeregowo — pojemność maleje</h3><svg class="dia" viewBox="0 0 300 150" style="max-height:19vh;margin:.4vh 0"><polyline points="15,85 104,85" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="116,85 184,85" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><polyline points="196,85 285,85" style="stroke:var(--fg)" stroke-width="2.5" fill="none"/><line x1="104" y1="69" x2="104" y2="101" style="stroke:var(--fg)" stroke-width="4"/><line x1="116" y1="69" x2="116" y2="101" style="stroke:var(--fg)" stroke-width="4"/><text x="110" y="61" text-anchor="middle" style="fill:var(--accent)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">C₁</text><line x1="184" y1="69" x2="184" y2="101" style="stroke:var(--fg)" stroke-width="4"/><line x1="196" y1="69" x2="196" y2="101" style="stroke:var(--fg)" stroke-width="4"/><text x="190" y="61" text-anchor="middle" style="fill:var(--accent)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">C₂</text><circle cx="15" cy="85" r="4" style="fill:var(--fg)"/><circle cx="285" cy="85" r="4" style="fill:var(--fg)"/></svg><p class="formula">1/C = 1/C<sub>1</sub> + 1/C<sub>2</sub> + …</p>
+      <p>dwa: <b>C = C<sub>1</sub>·C<sub>2</sub> / (C<sub>1</sub> + C<sub>2</sub>)</b>; dwa jednakowe: połowa.</p><p class="info">jak rezystory <b>równolegle</b></p></div>
+  </div>
+  <div class="cols">
+    <div class="you"><h3>Dwa kondensatory 100 µF połączone równolegle — ile razem?</h3><details><summary>odpowiedź</summary><p>100 + 100 = <b>200 µF</b></p></details></div>
+    <div class="you"><h3>Te same dwa kondensatory 100 µF szeregowo — ile razem?</h3><details><summary>odpowiedź</summary><p>100 · 100 / 200 = <b>50 µF</b></p></details></div>
+  </div>
+  <aside class="notes">
+    <p><b>Połączenie równoległe:</b> wszystkie kondensatory mają to samo napięcie, a ładunki się sumują — więc pojemności się dodają: C = C<sub>1</sub> + C<sub>2</sub> + …. Tak w zasilaczach łączy się kilka kondensatorów, żeby uzyskać dużą pojemność.</p>
+<p><b>Połączenie szeregowe:</b> sumują się odwrotności: 1/C = 1/C<sub>1</sub> + 1/C<sub>2</sub>. Dla dwóch kondensatorów C = C<sub>1</sub>·C<sub>2</sub>/(C<sub>1</sub> + C<sub>2</sub>) — to ten sam wzór, który znamy z rezystorów równoległych. Pojemność wypadkowa jest mniejsza od najmniejszej. Szeregowo łączy się kondensatory, gdy trzeba wytrzymać wyższe napięcie.</p>
+<p><b>Do zapamiętania:</b> wzory dla kondensatorów są „zamienione” względem rezystorów: równolegle C — jak szeregowo R, szeregowo C — jak równolegle R.</p>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-rc" data-blok="Część A · kondensator">
+  <div class="kicker">Ładowanie i rozładowanie RC · animacja</div>
+  <h2>Kondensator nie ładuje się od razu</h2>
+  <canvas class="viz tall" id="cv-rc"></canvas>
+  
+    <div class="ctrl">
+      <label>E = <b>12 V</b></label>
+      <label>R <select id="rc-r"><option value="1000">1 kΩ</option><option value="2200">2,2 kΩ</option><option value="4700">4,7 kΩ</option><option value="10000" selected>10 kΩ</option><option value="22000">22 kΩ</option><option value="47000">47 kΩ</option></select></label>
+      <label>C <select id="rc-x"><option value="100">100 µF</option><option value="220">220 µF</option><option value="470" selected>470 µF</option><option value="1000">1000 µF</option><option value="2200">2200 µF</option></select></label>
+      <button class="primary" data-tr="rc" data-a="1">⚡ ładuj (pozycja 1)</button>
+      <button class="primary" data-tr="rc" data-a="-1">↓ rozładuj (pozycja 2)</button>
+      <button data-tr="rc" data-a="0">od nowa</button>
+    </div>
+  <p class="txt" id="rc-out"></p>
+  <aside class="notes">
+    <p><b>Co widać na animacji.</b> Przełącznik w pozycji <b>1</b>: kondensator ładuje się ze źródła E przez rezystor R. Na początku kondensator jest pusty (u<sub>C</sub> = 0), więc całe napięcie E jest na rezystorze i płynie <b>największy prąd I<sub>0</sub> = E / R</b> — kondensator zachowuje się jak zwarcie. W miarę ładowania u<sub>C</sub> rośnie, napięcie na rezystorze (E − u<sub>C</sub>) maleje, więc maleje prąd — i ładowanie zwalnia. Napięcie zbliża się do E coraz wolniej, a prąd spada do zera.</p>
+<p>Przełącznik w pozycji <b>2</b>: źródło odłączone, kondensator rozładowuje się przez R. Prąd płynie <b>w przeciwną stronę</b> (ujemny na wykresie), też największy na początku: I = u<sub>C</sub> / R.</p>
+<p><b>Oś czasu jest w jednostkach τ</b> (stała czasowa, następny slajd). Większe R albo większe C → wolniejsze ładowanie (dłuższa τ), ale kształt krzywej jest zawsze ten sam. Czasy w sekundach są w tekście pod wykresem.</p>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-tau" data-blok="Część A · kondensator">
+  <div class="kicker">Stała czasowa</div>
+  <h2>τ = R · C — po 5τ kondensator jest praktycznie naładowany</h2>
+  <div class="cols c46">
+    <div>
+      <p class="formula">τ = R · C &nbsp; [Ω · F = s]</p>
+      <p class="info">przykład: 10 kΩ · 100 µF = 10 000 · 0,0001 = <b>1 s</b></p>
+      <div class="card" style="margin-top:1vh"><h3>Wzory (gdy trzeba dokładnie)</h3>
+        <p>ładowanie: <b>u<sub>C</sub> = E · (1 − e<sup>−t/τ</sup>)</b></p>
+        <p>rozładowanie: <b>u<sub>C</sub> = U<sub>0</sub> · e<sup>−t/τ</sup></b></p>
+        <p>prąd: <b>i = I<sub>0</sub> · e<sup>−t/τ</sup></b>, &nbsp; I<sub>0</sub> = E / R</p>
+        <p class="info">e ≈ 2,718 — na kalkulatorze klawisz e<sup>x</sup></p></div>
+    </div>
+    <div class="card"><h3>Tabelka — wystarcza do większości zadań</h3>
+      <table class="cmp"><tr><th>czas</th><th>ładowanie: u<sub>C</sub> / E</th><th>rozładowanie: u<sub>C</sub> / U<sub>0</sub><br>i prąd: i / I<sub>0</sub></th></tr>
+        <tr><td>1τ</td><td><b>63,2%</b></td><td>36,8%</td></tr>
+        <tr><td>2τ</td><td>86,5%</td><td>13,5%</td></tr>
+        <tr><td>3τ</td><td>95,0%</td><td>5,0%</td></tr>
+        <tr><td>4τ</td><td>98,2%</td><td>1,8%</td></tr>
+        <tr><td>5τ</td><td><b>99,3%</b> ≈ naładowany</td><td>0,7% ≈ rozładowany</td></tr></table>
+      <p class="info">w każdej kolejnej τ „brakująca część” maleje do 36,8% (ok. ⅓)</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>Stała czasowa</b> τ = R·C (w sekundach, gdy R w omach, a C w faradach) mówi, jak szybko kondensator się ładuje. Po czasie <b>1τ</b> kondensator ma <b>63,2%</b> napięcia końcowego, po <b>5τ</b> — 99,3%, czyli w praktyce jest naładowany. Rozładowanie jest symetryczne: po 1τ zostaje 36,8% napięcia, po 5τ — 0,7%.</p>
+<p><b>Przykład:</b> R = 10 kΩ, C = 100 µF: τ = 10 000 Ω · 0,0001 F = 1 s; ładowanie trwa ok. 5 s. Uwaga na przedrostki: kΩ · µF = 10<sup>3</sup> · 10<sup>−6</sup> = 10<sup>−3</sup> s, czyli wynik w milisekundach — 10 kΩ · 100 µF = 1000 ms = 1 s.</p>
+<p><b>Wzory dokładne:</b> ładowanie u<sub>C</sub>(t) = E·(1 − e<sup>−t/τ</sup>), rozładowanie u<sub>C</sub>(t) = U<sub>0</sub>·e<sup>−t/τ</sup>, prąd i(t) = I<sub>0</sub>·e<sup>−t/τ</sup>. Tabelka po prawej to po prostu te wzory policzone dla t = 1τ, 2τ, …: np. e<sup>−1</sup> = 0,368, więc 1 − 0,368 = 0,632.</p>
+<p><b>Odwrotne pytanie</b> (po jakim czasie u<sub>C</sub> osiągnie wartość U<sub>x</sub>?) wymaga logarytmu: t = −τ · ln(1 − U<sub>x</sub>/E). Np. połowę napięcia kondensator osiąga po t = τ · ln 2 ≈ 0,69τ.</p>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-rcex" data-blok="Część A · kondensator">
+  <div class="kicker">Przykład · krok po kroku</div>
+  <h2>Ładowanie kondensatora 470 µF przez 10 kΩ z 12 V</h2>
+  <div class="cols c64">
+    <div class="ex" data-steps>
+      <h3>E = 12 V, R = 10 kΩ, C = 470 µF. Oblicz τ, prąd początkowy, u<sub>C</sub> po 1τ i 3τ, czas ładowania i energię.</h3>
+      <ol>
+        <li>τ = R · C = 10 000 Ω · 0,000470 F = <b>4,7 s</b></li>
+        <li>na początku C jak zwarcie: I<sub>0</sub> = E / R = 12 V / 10 000 Ω = <b>1,2 mA</b></li>
+        <li>po 1τ = 4,7 s: u<sub>C</sub> = 0,632 · 12 ≈ <b>7,6 V</b></li>
+        <li>po 3τ = 14,1 s: u<sub>C</sub> = 0,950 · 12 = <b>11,4 V</b></li>
+        <li>praktycznie naładowany po 5τ = 5 · 4,7 = <b>23,5 s</b>; prąd ≈ 0</li>
+        <li>energia: W = C · U² / 2 = 0,000470 · 12² / 2 ≈ <b>0,034 J = 34 mJ</b></li>
+      </ol>
+      <div class="step ctrl"><button class="primary" data-next>Następny krok ▶</button><button data-reset>Od początku</button></div>
+    </div>
+    <div class="card"><h3>Sprawdź na animacji</h3><p>Wróć slajd wcześniej i ustaw <b>R = 10 kΩ</b>, <b>C = 470 µF</b> — to domyślne wartości. Po 1τ napięcie przekracza linię 63%.</p>
+      <p class="info">Najczęstszy błąd: µF nie zamienione na F → τ wychodzi 4 700 000 s zamiast 4,7 s.</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>Rozwiązanie:</b> (1) τ = R·C = 10 000 · 0,000470 = 4,7 s. (2) W chwili włączenia kondensator jest pusty — całe 12 V jest na rezystorze: I<sub>0</sub> = 12 / 10 000 = 0,0012 A = 1,2 mA. (3) Po 1τ: 63,2% z 12 V ≈ 7,6 V. (4) Po 3τ: 95% z 12 V = 11,4 V. (5) Po 5τ = 23,5 s kondensator jest naładowany (99,3%), prąd praktycznie zero. (6) Energia naładowanego kondensatora: W = C·U²/2 = 0,000470 · 144 / 2 ≈ 0,034 J.</p>
+<p><b>Uwaga na jednostki:</b> R zawsze w omach, C w faradach — wtedy τ wychodzi w sekundach.</p>
+  </aside>
+</section>
+<!-- 9 -->
+<section class="slide" id="s-ust" data-blok="Część A · kondensator">
+  <div class="kicker">Stan ustalony · powrót do Kirchhoffa</div>
+  <h2>Po długim czasie kondensator = przerwa → wraca dzielnik napięcia</h2>
+  <div class="cols">
+    <div><svg class="dia stages" viewBox="0 0 540 260">
+  <g style="stroke:var(--fg)" stroke-width="3" fill="none">
+    <polyline points="60,118 60,40 300,40"/><polyline points="60,134 60,225 300,225"/>
+    <line x1="40" y1="118" x2="80" y2="118"/><line x1="50" y1="134" x2="70" y2="134" stroke-width="6"/>
+    <line x1="300" y1="40" x2="300" y2="95"/><line x1="300" y1="170" x2="300" y2="225"/>
+    <polyline points="300,40 450,40 450,124"/><polyline points="450,140 450,225 300,225"/>
+    <line x1="425" y1="124" x2="475" y2="124"/><line x1="425" y1="140" x2="475" y2="140"/>
+  </g>
+  <rect x="130" y="30" width="80" height="20" rx="3" style="fill:var(--panel);stroke:var(--fg)" stroke-width="3"/>
+  <rect x="290" y="95" width="20" height="75" rx="3" style="fill:var(--panel);stroke:var(--fg)" stroke-width="3"/>
+  <circle cx="300" cy="40" r="5" style="fill:var(--fg)"/><circle cx="300" cy="225" r="5" style="fill:var(--fg)"/>
+  <text x="20" y="112" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">+</text>
+  <text x="85" y="132" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">E = 12 V</text>
+  <text x="170" y="22" text-anchor="middle" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">R1 = 1 kΩ</text>
+  <text x="318" y="137" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">R2 = 2 kΩ</text>
+  <text x="485" y="128" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">C</text>
+  <text x="485" y="148" style="fill:var(--muted)" font-size="13" font-weight="600" font-family="system-ui,sans-serif">220 µF</text>
+  <g data-from="1"><line x1="420" y1="70" x2="480" y2="195" style="stroke:var(--danger)" stroke-width="5"/><line x1="480" y1="70" x2="420" y2="195" style="stroke:var(--danger)" stroke-width="5"/>
+    <text x="450" y="252" text-anchor="middle" style="fill:var(--danger)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">I<tspan dy="4" font-size="11">C</tspan><tspan dy="-4"> = 0 → przerwa</tspan></text></g>
+  <g data-from="2"><text x="240" y="68" text-anchor="middle" style="fill:var(--accent2)" font-size="16" font-weight="800" font-family="system-ui,sans-serif">I = 4 mA →</text></g>
+  <g data-from="3"><text x="278" y="200" text-anchor="end" style="fill:var(--accent3)" font-size="17" font-weight="800" font-family="system-ui,sans-serif">u<tspan dy="4" font-size="12">C</tspan><tspan dy="-4"> = U</tspan><tspan dy="4" font-size="12">R2</tspan><tspan dy="-4"> = 8 V</tspan></text></g>
+</svg></div>
+    <div class="ex" data-steps>
+      <h3>E = 12 V, R1 = 1 kΩ, R2 = 2 kΩ, C = 220 µF równolegle do R2. Jakie napięcie ma kondensator po naładowaniu?</h3>
+      <ol>
+        <li>po długim czasie (&gt; 5τ) prąd kondensatora = 0 → <b>C działa jak przerwa</b> — „wycinamy” go ze schematu</li>
+        <li>zostaje R1 i R2 w szeregu: I = 12 V / 3 kΩ = <b>4 mA</b></li>
+        <li>C jest równolegle do R2, więc u<sub>C</sub> = U<sub>R2</sub> = 2 kΩ · 4 mA = <b>8 V</b> (dzielnik: 12 · 2 / 3)</li>
+        <li>energia: W = 0,000220 · 8² / 2 ≈ <b>7 mJ</b></li>
+        <li>gdyby zamiast C była cewka (opór drutu ≈ 0): <b>cewka = zwarcie</b> → R2 zwarty, I = 12 V / 1 kΩ = <b>12 mA</b>, napięcie na cewce ≈ 0</li>
+      </ol>
+      <div class="step ctrl"><button class="primary" data-next>Następny krok ▶</button><button data-reset>Od początku</button></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Stan ustalony</b> to sytuacja długo (więcej niż 5τ) po włączeniu zasilania, gdy nic się już nie zmienia. W obwodzie prądu stałego wtedy:</p>
+<ul><li><b>kondensator = przerwa</b> — jest naładowany, prąd przez niego nie płynie; ma napięcie takie, jak elementy, do których jest dołączony równolegle,</li>
+<li><b>cewka = zwarcie</b> — prąd jest stały, więc na idealnej cewce nie ma napięcia; zostaje tylko niewielka rezystancja drutu.</li></ul>
+<p>Obwód w stanie ustalonym liczymy więc zwykłymi metodami z ćwiczeń 1–2 (Ohm, Kirchhoff, dzielnik). W przykładzie: po „wycięciu” kondensatora zostaje szeregowe R1 + R2 = 3 kΩ, I = 4 mA, a napięcie na R2 (i na kondensatorze) to 8 V. Energia kondensatora W = C·U²/2 ≈ 7 mJ.</p>
+  </aside>
+</section>
+<!-- 10 -->
+<section class="slide" id="s-crz" data-blok="Część A · kondensator">
+  <div class="kicker">Kondensator rzeczywisty · praktyka</div>
+  <h2>O czym pamiętać przy prawdziwych kondensatorach</h2>
+  <div class="cols">
+    <div class="card"><h3>Parametry i ograniczenia</h3><ul>
+      <li><b>napięcie znamionowe</b> — nie przekraczać (np. 470 µF / 25 V)</li>
+      <li><b>biegunowość</b> elektrolitów — odwrotnie = przegrzanie, rozerwanie</li>
+      <li><b>upływność</b> — izolator nie jest idealny, naładowany kondensator powoli sam się rozładowuje</li>
+      <li><b>ESR</b> — mała rezystancja szeregowa; przy dużych prądach kondensator się grzeje (przy prądzie przemiennym: tg δ — na następnych zajęciach)</li></ul></div>
+    <div class="card"><h3>Gdzie w zakładzie</h3><ul>
+      <li>zasilacze 24 V w szafach — wygładzanie napięcia</li>
+      <li>falowniki silników — duże kondensatory na ok. 560 V DC</li>
+      <li>podtrzymanie zasilania (pamięć, sterowniki)</li>
+      <li>kondensator rozruchowy silnika jednofazowego</li>
+      <li>kompensacja mocy biernej (baterie kondensatorów)</li></ul></div>
+  </div>
+  <div class="def" style="border-left-color:var(--danger)"><p>⚠ <b>BHP:</b> kondensator <b>trzyma napięcie po wyłączeniu</b>. W falownikach i zasilaczach jest rezystor rozładowczy — odczekaj czas z instrukcji (zwykle kilka minut) i <b>zmierz napięcie</b> przed dotknięciem.</p></div>
+  <aside class="notes">
+    <p><b>Kondensator rzeczywisty</b> różni się od idealnego: ma <b>napięcie znamionowe</b> (przekroczenie niszczy dielektryk), elektrolityczny ma <b>biegunowość</b>, dielektryk ma skończoną rezystancję — stąd <b>upływność</b> i powolne samorozładowanie, a doprowadzenia i okładki mają małą rezystancję szeregową <b>ESR</b>, w której przy dużych prądach wydziela się ciepło. Przy prądzie przemiennym straty opisuje się współczynnikiem <b>tg δ</b> — omówimy go na następnych zajęciach.</p>
+<p><b>BHP:</b> naładowany kondensator jest źródłem napięcia także po odłączeniu zasilania. W falownikach napięcie obwodu pośredniczącego to ok. 560 V DC. Producent montuje rezystor rozładowczy i podaje czas oczekiwania — to jest właśnie kilka stałych czasowych R·C. Zawsze sprawdź miernikiem brak napięcia.</p>
+  </aside>
+</section>
+<!-- 11 -->
+<section class="slide" id="s-cquiz" data-blok="Część A · kondensator">
+  <div class="kicker">Twoja kolej · kondensator · wyniki na czat</div>
+  <h2>Cztery krótkie zadania</h2>
+  <div class="cols">
+    <div class="you"><h3>1. R = 22 kΩ, C = 100 µF. Ile wynosi τ i po jakim czasie kondensator jest praktycznie naładowany?</h3><details><summary>odpowiedź</summary><p>τ = 22 000 · 0,0001 = <b>2,2 s</b>; 5τ = <b>11 s</b></p></details></div>
+    <div class="you"><h3>2. Kondensator ładuje się z E = 24 V. Ile ma woltów po 2τ?</h3><details><summary>odpowiedź</summary><p>0,865 · 24 ≈ <b>20,8 V</b></p></details></div>
+    <div class="you"><h3>3. Trzy kondensatory 47 µF równolegle, a dwa 47 µF szeregowo — ile razem?</h3><details><summary>odpowiedź</summary><p>równolegle <b>141 µF</b>; szeregowo <b>23,5 µF</b></p></details></div>
+    <div class="you"><h3>4. Kondensator 1000 µF naładowano do 50 V. Ile energii zgromadził? A przy 100 V?</h3><details><summary>odpowiedź</summary><p>0,001 · 50² / 2 = <b>1,25 J</b>; przy 100 V: <b>5 J</b> (4 razy więcej)</p></details></div>
+  </div>
+  <aside class="notes">
+    <p><b>Rozwiązania:</b> (1) τ = R·C = 22 000 Ω · 0,0001 F = 2,2 s; naładowany po 5τ = 11 s. (2) Po 2τ kondensator ma 86,5% napięcia: 0,865 · 24 ≈ 20,8 V. (3) Równolegle sumujemy: 3 · 47 = 141 µF; dwa jednakowe szeregowo — połowa: 23,5 µF. (4) W = C·U²/2 = 0,001 · 2500 / 2 = 1,25 J; przy 100 V: 0,001 · 10 000 / 2 = 5 J — dwa razy większe napięcie, cztery razy więcej energii.</p>
+  </aside>
+</section>
+<!-- 12 -->
+<section class="slide" id="s-L" data-blok="Część B · cewka w skrócie">
+  <div class="kicker">Cewka · w skrócie</div>
+  <h2>Cewka — „lustro” kondensatora</h2>
+  <div class="cols c46">
+    <table class="cmp"><tr><th></th><th>kondensator C</th><th>cewka L</th></tr>
+      <tr><td>magazynuje energię w</td><td>polu elektrycznym</td><td>polu magnetycznym</td></tr>
+      <tr><td>jednostka</td><td>F (farad)</td><td>H (henr)</td></tr>
+      <tr><td>nie pozwala na skok</td><td><b>napięcia</b></td><td><b>prądu</b></td></tr>
+      <tr><td>stała czasowa</td><td><b>τ = R · C</b></td><td><b>τ = L / R</b></td></tr>
+      <tr><td>stan ustalony DC</td><td>przerwa (I = 0)</td><td>zwarcie (zostaje R drutu)</td></tr>
+      <tr><td>energia</td><td>C · U² / 2</td><td>L · I² / 2</td></tr>
+      <tr><td>w zakładzie</td><td>zasilacze, falowniki</td><td>przekaźniki, styczniki, elektrozawory, silniki</td></tr></table>
+    <div>
+      <canvas class="viz" id="cv-rl"></canvas>
+      
+    <div class="ctrl">
+      <label>U = <b>24 V</b></label>
+      <label>R <select id="rl-r"><option value="48">48 Ω</option><option value="120">120 Ω</option><option value="240" selected>240 Ω</option><option value="480">480 Ω</option></select></label>
+      <label>L <select id="rl-x"><option value="0.24">0,24 H</option><option value="0.5">0,5 H</option><option value="1" selected>1 H</option><option value="2">2 H</option></select></label>
+      <button class="primary" data-tr="rl" data-a="1">włącz (1)</button>
+      <button class="primary" data-tr="rl" data-a="-1">wyłącz — prąd przez diodę (2)</button>
+      <button data-tr="rl" data-a="0">od nowa</button>
+    </div>
+      <p class="txt" id="rl-out"></p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Cewka</b> to zwinięty przewód (często na rdzeniu ferromagnetycznym). Prąd wytwarza pole magnetyczne, w którym gromadzi się energia W = L·I²/2. Indukcyjność L mierzymy w henrach [H].</p>
+<p><b>Najważniejsza cecha:</b> cewka <b>nie pozwala na skokową zmianę prądu</b> (kondensator — na skokową zmianę napięcia). Po włączeniu napięcia prąd nie pojawia się od razu, tylko narasta według tej samej krzywej co napięcie ładowanego kondensatora: po 1τ ma 63,2% wartości końcowej, po 5τ — praktycznie wartość ustaloną <b>I = U / R</b> (R to rezystancja drutu cewki i ewentualnie rezystora szeregowego). Stała czasowa: <b>τ = L / R</b>. Dla cewek przekaźników i styczników to zwykle milisekundy.</p>
+<p><b>Stan ustalony DC:</b> prąd się nie zmienia, więc na idealnej cewce nie ma napięcia — cewka zachowuje się jak <b>zwarcie</b>; w rzeczywistości zostaje rezystancja drutu.</p>
+<p><b>Przykład:</b> przekaźnik 24 V, R = 240 Ω, L = 1 H: I = 24/240 = 0,1 A = 100 mA, τ = 1/240 ≈ 4,2 ms, W = 1 · 0,1² / 2 = 5 mJ.</p>
+  </aside>
+</section>
+<!-- 13 -->
+<section class="slide" id="s-Lwyl" data-blok="Część B · cewka w skrócie">
+  <div class="kicker">Cewka · wyłączanie</div>
+  <h2>Wyłączenie cewki: przepięcie — i dioda, która je gasi</h2>
+  <div class="cols">
+    <div><svg class="dia" viewBox="0 0 470 264" id="lw-svg">
+  <g style="stroke:var(--fg)" stroke-width="3" fill="none">
+    <polyline points="60,118 60,40 300,40 300,60"/><polyline points="60,134 60,235 300,235 300,222"/>
+    <line x1="40" y1="118" x2="80" y2="118"/><line x1="50" y1="134" x2="70" y2="134" stroke-width="6"/>
+    <path d="M300 60 a10 10 0 0 1 0 20 a10 10 0 0 1 0 20 a10 10 0 0 1 0 20 a10 10 0 0 1 0 20 a10 10 0 0 1 0 20 V192"/>
+    <line x1="300" y1="222" x2="326" y2="198"/>
+  </g>
+  <circle cx="300" cy="192" r="4" style="fill:var(--fg)"/><circle cx="300" cy="222" r="4" style="fill:var(--fg)"/>
+  <text x="20" y="112" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">+</text>
+  <text x="85" y="132" style="fill:var(--fg)" font-size="16" font-weight="700" font-family="system-ui,sans-serif">24 V</text>
+  <text x="250" y="115" text-anchor="end" style="fill:var(--fg)" font-size="15" font-weight="700" font-family="system-ui,sans-serif">cewka</text>
+  <text x="250" y="133" text-anchor="end" style="fill:var(--muted)" font-size="13" font-weight="600" font-family="system-ui,sans-serif">przekaźnika</text>
+  <text x="180" y="256" text-anchor="middle" style="fill:var(--muted)" font-size="13" font-weight="600" font-family="system-ui,sans-serif">łącznik (styk / tranzystor / wyjście PLC) — WYŁĄCZONY</text>
+  <g id="lw-d" style="display:none">
+    <g style="stroke:var(--accent3)" stroke-width="3" fill="none"><polyline points="300,50 400,50 400,108"/><polyline points="400,134 400,178 300,178"/></g>
+    <polygon points="386,134 414,134 400,110" style="fill:var(--accent3)"/><line x1="384" y1="109" x2="416" y2="109" style="stroke:var(--accent3)" stroke-width="4"/>
+    <circle cx="300" cy="50" r="5" style="fill:var(--accent3)"/><circle cx="300" cy="178" r="5" style="fill:var(--accent3)"/>
+    <text x="424" y="126" style="fill:var(--accent3)" font-size="15" font-weight="800" font-family="system-ui,sans-serif">dioda</text>
+    <path d="M355 150 C 375 150 375 75 355 75 C 340 75 335 95 335 100" style="stroke:var(--accent2)" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/>
+    <polygon points="329,96 341,96 335,108" style="fill:var(--accent2)"/>
+  </g>
+  <g id="lw-s">
+    <polygon points="338,200 352,188 350,200 366,196 354,206 368,216 350,212 348,226 340,212 326,218 336,206 324,196" style="fill:var(--danger)"/>
+    <text x="372" y="202" style="fill:var(--danger)" font-size="16" font-weight="800" font-family="system-ui,sans-serif">iskra:</text><text x="372" y="222" style="fill:var(--danger)" font-size="16" font-weight="800" font-family="system-ui,sans-serif">setki V!</text>
+  </g>
+</svg>
+      <div class="ctrl"><button class="primary sel" data-lw="0">bez diody</button><button class="primary" data-lw="1">z diodą</button></div></div>
+    <div>
+      <div class="card"><h3 id="lw-h">Bez diody</h3><p id="lw-txt"></p></div>
+      <div class="def" style="margin-top:1vh"><p>W szafach sterowniczych cewki przekaźników, styczników i elektrozaworów DC mają <b>diodę</b> (albo warystor / układ RC) — tzw. <b>moduł gaszący</b>.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Dlaczego przepięcie?</b> Cewka „chce” utrzymać płynący prąd. Gdy łącznik (styk, tranzystor, wyjście sterownika PLC) nagle przerwie obwód, prąd nie ma którędy płynąć, a cewka wytwarza tak duże napięcie, żeby go podtrzymać — nawet <b>setki woltów</b> na zasilaniu 24 V. Skutek: iskra i opalanie styków, uszkodzenie tranzystora lub wyjścia PLC, zakłócenia.</p>
+<p><b>Dioda gasząca</b> (zwana też zwrotną) jest połączona równolegle do cewki, w kierunku zaporowym względem zasilania — w czasie normalnej pracy nie przewodzi. Po wyłączeniu prąd cewki płynie w pętli przez diodę i zanika łagodnie w ciągu kilku stałych czasowych, a napięcie na łączniku nie przekracza praktycznie napięcia zasilania. Ceną jest nieco wolniejsze odpadanie przekaźnika. Zamiast diody stosuje się też warystor lub szeregowy układ RC (przy cewkach AC).</p>
+  </aside>
+</section>
+<!-- 14 -->
+<section class="slide" id="s-twoja" data-blok="Karta pracy">
+  <div class="kicker">Twoja kolej · stan ustalony i cewka · wyniki na czat</div>
+  <h2>Trzy zadania jak w karcie pracy</h2>
+  <div class="cols c3">
+    <div class="you"><h3>1. E = 24 V, R1 = 2 kΩ, R2 = 4 kΩ szeregowo; kondensator równolegle do R2. Prąd i napięcie kondensatora w stanie ustalonym?</h3><details><summary>odpowiedź</summary><p>C = przerwa: I = 24 / 6 kΩ = <b>4 mA</b>; u<sub>C</sub> = 4 kΩ · 4 mA = <b>16 V</b></p></details></div>
+    <div class="you"><h3>2. Ten sam układ, ale zamiast kondensatora idealna cewka. Prąd ze źródła i napięcie na cewce?</h3><details><summary>odpowiedź</summary><p>cewka = zwarcie R2: I = 24 / 2 kΩ = <b>12 mA</b>; napięcie na cewce <b>0 V</b></p></details></div>
+    <div class="you"><h3>3. Elektrozawór 24 V: R = 48 Ω, L = 0,24 H. Prąd ustalony, τ, energia?</h3><details><summary>odpowiedź</summary><p>I = 24 / 48 = <b>0,5 A</b>; τ = 0,24 / 48 = <b>5 ms</b>; W = 0,24 · 0,5² / 2 = <b>30 mJ</b></p></details></div>
+  </div>
+  <aside class="notes">
+    <p><b>Rozwiązania:</b> (1) W stanie ustalonym kondensator to przerwa — zostaje R1 + R2 = 6 kΩ: I = 24 V / 6 kΩ = 4 mA; kondensator ma napięcie R2: 4 kΩ · 4 mA = 16 V. (2) Idealna cewka w stanie ustalonym to zwarcie — zwiera R2, zostaje tylko R1: I = 24 V / 2 kΩ = 12 mA; napięcie na cewce 0 V. (3) I = U/R = 0,5 A; τ = L/R = 0,24/48 = 0,005 s = 5 ms (prąd ustala się po ok. 25 ms); W = L·I²/2 = 0,24 · 0,25 / 2 = 0,03 J = 30 mJ.</p>
+  </aside>
+</section>
+<!-- 15 -->
+<section class="slide" id="s-karta" data-blok="Karta pracy">
+  <div class="kicker">Karta pracy · formularz</div>
+  <h2>Karta pracy 3: 8 zadań, 20 punktów — każdy ma inne dane</h2>
+  <div class="cols">
+    <div class="card"><h3>📄 Jak</h3><ol>
+      <li>Otwórz <span class="mono">Karta_pracy_3.html</span> (Teams → Zadania) w Chrome / Edge.</li>
+      <li>Wpisz imię, nazwisko i <b>numer albumu</b> → „Generuj moje zadania”.</li>
+      <li>Wyniki wpisuj w pola — zapisują się automatycznie w przeglądarce.</li>
+      <li>Na koniec „💾 Zapisz plik z odpowiedziami” → <b>oddaj pobrany plik</b> w Teams.</li></ol></div>
+    <div class="card"><h3>🧮 Co w karcie</h3><ol>
+      <li>ładowanie kondensatora: τ, I<sub>0</sub>, u<sub>C</sub></li><li>rozładowanie — BHP w zasilaczu</li><li>energia kondensatora</li><li>łączenie kondensatorów</li>
+      <li>stan ustalony z dzielnikiem</li><li>cewka przekaźnika: I, τ, energia</li><li>pytania „przerwa czy zwarcie”</li><li>★ po jakim czasie? (logarytm)</li></ol>
+      <p class="info">Pod zadaniami jest tabelka 1τ…5τ. Liczby wpisuj zwyczajnie: <span class="mono">4,7</span> albo <span class="mono">0,0047</span> — w jednostce podanej przy polu.</p></div>
+  </div>
+  <div class="def" style="border-left-color:var(--violet)"><p><b>Termin:</b> zaczynamy teraz; plik oddajecie w Teams <b>do poniedziałku 30.11, godz. 23:59</b>.</p></div>
+  <aside class="notes">
+    <p><b>Karta pracy</b> to formularz w przeglądarce. Wpisz imię, nazwisko i numer albumu — każdy numer daje <b>inne dane</b>. Odpowiedzi zapisują się automatycznie w tej przeglądarce. Na końcu kliknij „💾 Zapisz plik z odpowiedziami” i <b>oddaj pobrany plik</b> w Teams → Zadania.</p>
+<p><b>Wskazówki:</b> przy obliczeniach zamieniaj µF na F (470 µF = 0,000470 F), kΩ na Ω, mH na H. Wynik wpisuj w jednostce podanej przy polu (s, ms, mA, mJ…). Do napięć po 1τ, 3τ korzystaj z tabelki (63,2%, 95,0%…) albo wzoru z e. Zadanie 8 (z gwiazdką) wymaga logarytmu naturalnego (klawisz ln).</p>
+  </aside>
+</section>
+<!-- 16 -->
+<section class="slide" id="s-end" data-blok="Karta pracy">
+  <div class="kicker">Zakończenie</div>
+  <h2>Co zostaje po dzisiejszych zajęciach</h2>
+  <div class="cols">
+    <div class="card"><h3>Kondensator</h3><ul><li>C = Q / U; µF = 10<sup>−6</sup> F</li><li>równolegle: C<sub>1</sub> + C<sub>2</sub>; szeregowo: C<sub>1</sub>·C<sub>2</sub>/(C<sub>1</sub> + C<sub>2</sub>)</li><li><b>τ = R · C</b>; 1τ → 63%, 5τ → naładowany</li><li>na początku jak zwarcie (I<sub>0</sub> = E/R), w stanie ustalonym <b>przerwa</b></li><li>W = C·U²/2; trzyma napięcie po wyłączeniu ⚠</li></ul></div>
+    <div class="card"><h3>Cewka</h3><ul><li>nie pozwala na skok prądu</li><li><b>τ = L / R</b>; prąd ustalony I = U / R</li><li>w stanie ustalonym DC <b>zwarcie</b></li><li>W = L·I²/2</li><li>przy wyłączaniu przepięcie → dioda gasząca</li></ul></div>
+  </div>
+  <div class="def" style="border-left-color:var(--violet)"><p><b>Następnym razem (wt. 1.12):</b> kondensator i cewka przy prądzie <b>przemiennym</b> — reaktancja, impedancja, kondensator rzeczywisty (tg δ).</p></div>
+  <aside class="notes">
+    <p><b>Podsumowanie.</b> Kondensator i cewka magazynują energię, dlatego w obwodzie prądu stałego reagują z opóźnieniem opisanym <b>stałą czasową</b>: τ = R·C dla kondensatora, τ = L/R dla cewki. Po 1τ wielkość osiąga 63% zmiany, po 5τ — praktycznie koniec. W <b>stanie ustalonym</b> kondensator to przerwa, cewka to zwarcie — obwód liczymy wtedy metodami z ćwiczeń 1–2.</p>
+<p><b>Praktyka:</b> kondensatory trzymają napięcie po wyłączeniu (BHP!), cewki przy wyłączaniu dają przepięcia (dioda gasząca).</p>
+<p><b>Następne zajęcia:</b> prąd przemienny — kondensator i cewka stawiają mu opór zależny od częstotliwości (reaktancja), łączny opór obwodu to impedancja.</p>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+/* kroki w przykładach */
+$$('[data-steps]').forEach(ex=>{ const li=[...ex.querySelectorAll('ol li')]; let k=0; const upd=()=>li.forEach((l,i)=>l.classList.toggle('on',i<k));
+  ex.querySelector('[data-next]').onclick=()=>{ k=Math.min(li.length,k+1); upd(); }; ex.querySelector('[data-reset]').onclick=()=>{ k=0; upd(); }; upd(); });
+
+
+
+$$('svg.stages').forEach(svg=>{ const ex=svg.closest('section').querySelector('[data-steps]'); if(!ex) return; const li=[...ex.querySelectorAll('ol li')];
+  const upd=()=>{ const k=li.filter(l=>l.classList.contains('on')).length, st=k?(li[k-1].dataset.st||'0'):'0';
+    svg.querySelectorAll('.st').forEach(g=>g.classList.toggle('on',g.dataset.st===st));
+    svg.querySelectorAll('[data-from]').forEach(e=>{ e.style.display=k>=+e.dataset.from?'':'none'; }); };
+  ex.querySelectorAll('[data-next],[data-reset]').forEach(b=>b.addEventListener('click',upd)); upd(); });
+
+/* ===== stany nieustalone RC / RL: animacja przełącznika 1 / 2 ===== */
+function trans(id, kind){
+  const cv=$('#cv-'+id); if(!cv) return;
+  const sR=$('#'+id+'-r'), sX=$('#'+id+'-x'), out=$('#'+id+'-out');
+  let S;
+  const par=()=>{ const R=+sR.value, X=+sX.value;
+    return kind==='C'?{E:12,R,tau:R*X*1e-6,Y:12,Z:12/R*1000}:{E:24,R,tau:X/R,Y:24/R*1000,Z:24}; };
+  const reset=()=>{ S={mode:0,T:0,Ts:0,y0:0,pts:[],ph:0}; };
+  const yAt=T=>{ if(!S.mode) return 0; const P=par(), tg=S.mode>0?P.Y:0; return tg+(S.y0-tg)*Math.exp(-(T-S.Ts)/P.tau); };
+  const zOf=y=>{ const P=par(), on=S.mode>0?1:0; return kind==='C'?(on*P.E-y)/P.R*1000:on*P.E-y/1000*P.R; };
+  const set=m=>{ if(!m){ reset(); return; } const P=par(); if(S.T>=8*P.tau-1e-12) reset();
+    const y=yAt(S.T); S.pts.push([S.T,y,zOf(y)]); S.y0=y; S.Ts=S.T; S.mode=m; S.pts.push([S.T,y,zOf(y)]); };
+  reset();
+  $$(`[data-tr="${id}"]`).forEach(b=>b.onclick=()=>set(+b.dataset.a));
+  [sR,sX].forEach(s=>s.onchange=reset);
+  frame[cv.closest('section').id]=()=>{
+    const P=par();
+    if(S.mode&&S.T<8*P.tau){ S.T=Math.min(8*P.tau,S.T+DT*P.tau*5/7); const y=yAt(S.T); S.pts.push([S.T,y,zOf(y)]); }
+    const y=yAt(S.T), z=S.mode?zOf(y):0;
+    const {g,w,h}=fit(cv);
+    /* --- schemat --- */
+    const sw=Math.min(w*0.34,330), L=26, Rr=sw-30, top=h*0.2, bot=h*0.8, mid=(top+bot)/2, xs=L+sw*0.3, fg=C.fg;
+    line(g,L,top,L,mid-8,fg,3); line(g,L,mid+8,L,bot,fg,3); line(g,L-16,mid-8,L+16,mid-8,fg,3); line(g,L-8,mid+8,L+8,mid+8,fg,6);
+    text(g,'+',L-22,mid-22,fg,15,'center',800); text(g,(kind==='C'?'E = 12 V':'U = 24 V'),L,bot+20,fg,13,'left',700);
+    line(g,L,top,xs-34,top,fg,3); line(g,L,bot,Rr,bot,fg,3);
+    const c1=[xs-34,top], c2=[xs-34,top+38]; line(g,c2[0],c2[1],c2[0],bot,S.mode<0?(kind==='C'?fg:C.accent3):C.muted,S.mode<0?3:2.5,S.mode<0?[]:[5,4]);
+    dot(g,c1[0],c1[1],4,fg); dot(g,c2[0],c2[1],4,fg); dot(g,xs,top,4,fg);
+    text(g,'1',c1[0]-4,c1[1]-14,C.accent,14,'center',800); text(g,'2',c2[0]-14,c2[1],C.accent,14,'center',800);
+    const bl=S.mode>0?c1:S.mode<0?c2:[xs-30,top+22]; line(g,xs,top,bl[0],bl[1],C.accent,4);
+    const r0=xs+16, r1=Math.max(r0+30,Rr-50); line(g,xs,top,r0,top,fg,3); line(g,r1,top,Rr,top,fg,3);
+    g.strokeStyle=fg; g.lineWidth=3; g.strokeRect(r0,top-10,r1-r0,20); text(g,kind==='C'?'R':'R drutu',(r0+r1)/2,top-24,fg,13,'center',700);
+    line(g,Rr,top,Rr,mid-(kind==='C'?7:40),fg,3); line(g,Rr,mid+(kind==='C'?7:40),Rr,bot,fg,3);
+    if(kind==='C'){ const q=Math.round(6*y/P.E); line(g,Rr-24,mid-7,Rr+24,mid-7,fg,4); line(g,Rr-24,mid+7,Rr+24,mid+7,fg,4);
+      for(let i=0;i<q;i++){ text(g,'+',Rr-20+i*8,mid-18,C.danger,12,'center',800); text(g,'−',Rr-20+i*8,mid+19,C.accent,12,'center',800); }
+      text(g,'C',Rr+30,mid,fg,14,'left',800); }
+    else { g.strokeStyle=fg; g.lineWidth=3; g.beginPath(); g.moveTo(Rr,mid-40); for(let i=0;i<4;i++) g.arc(Rr,mid-30+i*20,10,-Math.PI/2,Math.PI/2); g.stroke();
+      const a=Math.min(1,Math.abs(y)/P.Y); if(a>0.01){ g.strokeStyle=C.violet; g.globalAlpha=a*0.8; g.lineWidth=2; for(const k of [22,34]){ g.beginPath(); g.ellipse(Rr,mid,k,k+26,0,0,TAU); g.stroke(); } g.globalAlpha=1; }
+      text(g,'L',Rr+30,mid-50,fg,14,'left',800);
+      if(S.mode<0) text(g,'dioda',c2[0]+8,(c2[1]+bot)/2,C.accent3,12,'left',700); }
+    /* prąd: kropki na górnym przewodzie */
+    const cur=kind==='C'?z/P.Z:(y/P.Y)*(S.mode?1:0); S.ph+=DT*cur*90;
+    if(Math.abs(cur)>0.01) for(let x=xs+((S.ph%28)+28)%28;x<Rr;x+=28) dot(g,x,top,3.5,C.accent2);
+    text(g,(kind==='C'?'i = ':'i = ')+fmt(kind==='C'?z:y,2)+' mA',(xs+Rr)/2,top+26,C.accent2,13,'center',700);
+    /* --- wykresy --- */
+    const x0=sw+70, x1=w-18, ya0=h*0.08, ya1=h*0.5, yb0=h*0.6, yb1=h-34, X=T=>x0+(x1-x0)*T/(8*P.tau);
+    const fx=v=>v?fmt(v,0)+'τ':'0';
+    axes(g,x0,ya1,x1,ya0,8,P.Y,'t',kind==='C'?'u_C [V]':'i [mA]',8,4,fx,v=>fmt(v,kind==='C'?0:0));
+    const Y1=v=>ya1+(ya0-ya1)*v/P.Y; line(g,x0,Y1(0.632*P.Y),x1,Y1(0.632*P.Y),C.violet,1.5,[6,5]); text(g,'63%',x1-4,Y1(0.632*P.Y)-10,C.violet,12,'right',700);
+    poly(g,S.pts.map(p=>[X(p[0]),Y1(p[1])]),kind==='C'?C.accent:C.accent2,3);
+    axes(g,x0,yb1,x1,yb0,8,P.Z,'t',kind==='C'?'i [mA]':'u_L [V]',8,2,fx,v=>fmt(v,kind==='C'?2:0),0,-P.Z);
+    const Y2=v=>yb1+(yb0-yb1)*(v+P.Z)/(2*P.Z); line(g,x0,Y2(0),x1,Y2(0),C.muted,1.5);
+    poly(g,S.pts.map(p=>[X(p[0]),Y2(p[2])]),kind==='C'?C.accent2:C.accent,3);
+    if(S.mode){ dot(g,X(S.T),Y1(y),5,kind==='C'?C.accent:C.accent2); dot(g,X(S.T),Y2(z),5,kind==='C'?C.accent2:C.accent); }
+    /* --- tekst --- */
+    const tt=kind==='C'?fmt(S.T,S.T<10?2:1)+' s':fmt(S.T*1000,1)+' ms', tau=kind==='C'?fmt(P.tau,P.tau<10?2:1)+' s':fmt(P.tau*1000,1)+' ms';
+    out.innerHTML=(kind==='C'
+      ?`τ = R·C = <span class="val">${tau}</span><span class="sep">|</span>t = <span class="val">${tt}</span> (${fmt(S.T/P.tau,1)}τ)<span class="sep">|</span>u<sub>C</sub> = <span class="val">${fmt(y,2)} V</span> (${fmt(100*y/P.E,1)}% E)<span class="sep">|</span>i = <span class="val">${fmt(z,3)} mA</span><span class="sep">|</span>I<sub>0</sub> = E/R = ${fmt(P.Z,3)} mA`
+      :`τ = L/R = <span class="val">${tau}</span><span class="sep">|</span>t = <span class="val">${tt}</span> (${fmt(S.T/P.tau,1)}τ)<span class="sep">|</span>i = <span class="val">${fmt(y,1)} mA</span> (${fmt(100*y/P.Y,1)}% z U/R = ${fmt(P.Y,0)} mA)<span class="sep">|</span>u<sub>L</sub> = <span class="val">${fmt(z,1)} V</span>`)
+      +(S.mode?'':'<span class="sep">|</span><span class="muted">kliknij przycisk, aby przełączyć</span>');
+  };
+}
+trans('rc','C'); trans('rl','L');
+
+/* ===== wyłączanie cewki: bez diody / z diodą ===== */
+(()=>{ const T={0:['Bez diody','Łącznik przerywa prąd w ułamku milisekundy. Cewka „broni się” przed zmianą prądu i wytwarza napięcie <b>setek woltów</b>: iskra na styku, opalone styki, uszkodzony tranzystor lub wyjście PLC, zakłócenia.'],
+               1:['Z diodą gaszącą','W czasie pracy dioda nie przewodzi (kierunek zaporowy). Po wyłączeniu prąd cewki płynie <b>w pętli przez diodę</b> i zanika łagodnie w ciągu kilku τ = L/R. Napięcie na łączniku ≈ napięcie zasilania, bez iskry. Koszt: przekaźnik odpada nieco wolniej.']};
+  const set=k=>{ const d=$('#lw-d'), s=$('#lw-s'); if(!d) return; d.style.display=k?'':'none'; s.style.display=k?'none':'';
+    $('#lw-h').textContent=T[k][0]; $('#lw-txt').innerHTML=T[k][1]; $$('[data-lw]').forEach(b=>b.classList.toggle('sel',+b.dataset.lw===k)); };
+  $$('[data-lw]').forEach(b=>b.onclick=()=>set(+b.dataset.lw)); set(0); })();
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_pe3','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
