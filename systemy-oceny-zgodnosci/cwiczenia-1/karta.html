@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karta pracy 1 — Systemy oceny zgodności</title>
+<style>
+:root{--fg:#1d2330;--muted:#5d6675;--grid:#d9dce2;--accent:#1f6fd1;--accent2:#e2741d;--ok:#1f9a5a;--bad:#d23b3b;--bg:#f7f7f4;--panel:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:.2em 0} h2{font-size:19px;margin:1.2em 0 .3em}
+.box{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:10px 0}
+.task{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:12px 0}
+.task h3{margin:0 0 .3em;font-size:17px;display:flex;justify-content:space-between;gap:1em}
+.pts{color:var(--muted);font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)} .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+label{display:inline-flex;gap:.5em;align-items:center;margin-right:1em}
+input[type=text]{font:inherit;padding:.35em .6em;border:1px solid var(--grid);border-radius:8px;min-width:12em}
+textarea{font:inherit;width:100%;min-height:8em;padding:.5em;border:1px solid var(--grid);border-radius:8px}
+button{font:inherit;padding:.4em .9em;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#fff;color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:.4em 0}
+th,td{border:1px solid var(--grid);padding:.3em .5em;text-align:left;vertical-align:middle}
+th{background:#f0f2f6}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--accent2)}
+.hdr{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;align-items:baseline}
+.f{font:inherit;font-size:15px;padding:.25em .4em;border:1px solid #b9bfca;border-radius:6px;background:#fff;color:var(--fg)}
+input.f{min-width:0} textarea.f{width:100%;min-height:0;resize:vertical;display:block}
+.f:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--grid);border-radius:12px;padding:8px 12px;margin-top:12px;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+span.odp{display:inline-block;min-width:2em;padding:0 .35em;border-bottom:2px solid var(--accent);color:#0b3d91;font-weight:600}
+span.odp.long{display:block;white-space:pre-wrap;font-weight:500;border:1px solid var(--grid);border-radius:6px;padding:.2em .4em;margin:.2em 0}
+span.odp.empty{color:#999;font-weight:400}
+@media print{ body{background:#fff;font-size:12.5px} .noprint{display:none!important} .wrap{padding:0;max-width:none}
+  .task{border:1px solid #bbb;padding:8px 10px;margin:8px 0;break-inside:avoid} h1{font-size:20px} th{background:#fff} }
+
+.task table:not(:has(th)) td:first-child{width:60%} .task th{font-size:14px} select.f{width:100%;max-width:100%;white-space:normal} .task td select.f{min-width:9em}
+</style></head>
+<body><div class="wrap">
+<div class="hdr"><h1>Karta pracy 1: rozstrzygnij przypadek</h1><span class="muted">Systemy oceny zgodności · Energetyka III · ćwiczenia 1</span></div>
+
+<div class="box noprint">
+  <h2 style="margin-top:0">Jak pracować z kartą</h2>
+  <ol>
+    <li>Wpisz <b>imię i nazwisko</b> oraz <b>numer albumu</b> i kliknij „Generuj moje zadania”. Każdy numer albumu daje <b>inne przypadki i dane</b>.</li>
+    <li>Odpowiedzi wybieraj z list lub wpisuj w polach. Odpowiedzi zapisują się same w tej przeglądarce — możesz zamknąć kartę i wrócić później (na tym samym komputerze).</li>
+    <li>Daty wpisuj jako <span class="mono">dd.mm.rrrr</span>, liczby zwyczajnie, np. <span class="mono">12,6</span>. Korzystaj z notatek z wykładu 1 (W1_notatki) i ćwiczeń 1 (C1_notatki) — są tam przepisy i źródła.</li>
+    <li>Na koniec kliknij <b>„💾 Zapisz plik z odpowiedziami”</b>. Pobierze się plik <span class="mono">SOZ_Karta1_&lt;nr albumu&gt;.html</span> — <b>ten plik oddaj</b> w MS Teams → Zadania, do <b>piątku 11.12.2026, 23:59</b>.</li>
+    <li>Na cudzym komputerze: po oddaniu kliknij „Usuń moje odpowiedzi z tego komputera”.</li>
+  </ol>
+  <p><label>Imię i nazwisko <input type="text" id="nm"></label><label>Nr albumu <input type="text" id="al"></label>
+  <button id="go">Generuj moje zadania</button></p>
+</div>
+
+<div id="sheet" style="display:none">
+  <div class="box"><div class="hdr"><span>Student: <b id="o-nm"></b></span><span>Nr albumu: <b id="o-al"></b></span><span>Kod wariantu: <span class="code" id="o-code"></span></span></div>
+  <p class="muted" style="margin:.3em 0 0">Pomoc: decyzja 768/2008/WE art. R1, R6 · Prawo budowlane art. 62 i art. 29 ust. 4 pkt 3 lit. c · Prawo energetyczne art. 7 i art. 54 · rozporządzenie systemowe § 3 · Prawo przedsiębiorców art. 7 · ustawa o efektywności energetycznej art. 36 · 1 GWh = 3,6 TJ</p></div>
+  <div id="tasks"></div>
+  <p class="muted">Razem: <b id="sum"></b> pkt.</p>
+</div>
+<div id="bar" class="savebar noprint" style="display:none">
+  <span id="prog" class="muted"></span>
+  <span><button id="save">💾 Zapisz plik z odpowiedziami</button> <button class="sec" id="pr">🖨 Drukuj</button> <button class="sec" id="clr">Usuń moje odpowiedzi z tego komputera</button></span>
+</div>
+</div>
+<script>
+
+function seedFrom(s){ let h=2166136261>>>0; for(const c of s){h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0;} return h; }
+function rngOf(a){ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+function normAlbum(s){ return String(s||'').replace(/\s+/g,'').toUpperCase(); }
+function variantCode(album){ return (seedFrom('KOD-SOZ1-'+normAlbum(album))%9000+1000).toString(); }
+function shuffled(a,R){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.'); const neg=a.startsWith('-'); if(neg) a=a.slice(1);
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); return (neg?'−':'')+(b&&+b?a+','+b.replace(/0+$/,''):a); }
+const p2=n=>String(n).padStart(2,'0');
+const dstr=d=>`${p2(d.d)}.${p2(d.m)}.${d.y}`;
+/* pule przypadków: [opis, ...dane]; odpowiedzi liczone w kluczu */
+const ROLE=[['Firma z Poznania kupuje falowniki PV bezpośrednio od fabryki w Chinach i sprzedaje je instalatorom w Polsce.','importer'],
+ ['Hurtownia elektryczna kupuje styczniki od polskiego oddziału niemieckiego producenta i sprzedaje je klientom.','dystrybutor'],
+ ['Firma zleca fabryce w Chinach produkcję ładowarek EV i sprzedaje je w Polsce pod własną marką.','producent'],
+ ['Sklep internetowy z siedzibą w Polsce odsprzedaje zasilacze kupione od polskiego importera.','dystrybutor'],
+ ['Integrator buduje szafy sterownicze z kupionych aparatów (wszystkie z CE) i sprzedaje je klientom jako gotowy wyrób.','producent'],
+ ['Hurtownia wymienia w kupionych oprawach LED zasilacz na inny typ i sprzedaje oprawy dalej.','producent'],
+ ['Firma z Gdańska sprowadza z Wietnamu wyłączniki nadprądowe i jako pierwsza wprowadza je na rynek UE.','importer'],
+ ['Sklep z artykułami elektrycznymi kupuje gniazda od hurtowni i sprzedaje je klientom indywidualnym.','dystrybutor']];
+const PROD=[['stycznik 400 V AC do szafy sterowniczej','LVD','nie'],
+ ['licznik energii elektrycznej czynnej do rozliczeń z najemcami','MID','tak — zawsze'],
+ ['czujnik elektryczny do strefy zagrożenia wybuchem, urządzenie kategorii 2','ATEX','tak — zawsze'],
+ ['zasilacz 230 V AC / 24 V DC na szynę DIN','LVD','nie'],
+ ['router przemysłowy z modemem LTE','RED','tylko gdy nie zastosowano w pełni norm zharmonizowanych']];
+const BUD=[['dom jednorodzinny',[90,250]],['budynek biurowy',[600,3800]],['hala magazynowa',[1200,7000]],['budynek wielorodzinny',[400,1600]],['hala produkcyjna',[2500,9000]]];
+const GRP=[['dom jednorodzinny przyłączony do sieci 0,4 kV',0.4,[12,15,22,30],0,'G'],
+ ['warsztat samochodowy przyłączony do sieci 0,4 kV',0.4,[25,32,40],0,'C'],
+ ['zakład produkcyjny przyłączony do sieci 0,4 kV',0.4,[60,120,250,400],0,'C'],
+ ['zakład z własną stacją, miejsce dostarczania energii po stronie 15 kV',15,[800,1500,2500],0,'B'],
+ ['huta zasilana bezpośrednio z sieci 110 kV',110,[20000,40000],0,'A'],
+ ['zakład chemiczny zasilany bezpośrednio z sieci 220 kV',220,[90000],0,'A'],
+ ['plac budowy — przyłącze 0,4 kV na czas budowy, do zastąpienia docelowym',0.4,[40,60,100],1,'']];
+const CASE8=['Firma montuje instalację fotowoltaiczną 40 kW na dachu swojej hali produkcyjnej (hala ma moc przyłączeniową 120 kW).',
+ 'Właściciel domu (moc przyłączeniowa 14 kW) kupuje w internecie falownik z Wi-Fi i zleca montaż instalacji PV 10 kW.',
+ 'Zakład kupuje od producenta z Niemiec nową szafę sterowniczą z falownikiem i podłącza ją do instalacji swojej hali (powierzchnia zabudowy 3500 m²).',
+ 'Wspólnota mieszkaniowa (budynek wielorodzinny) wymienia w budynku liczniki do rozliczeń lokatorów za energię i zleca przegląd instalacji.'];
+function variant(al){
+  const R=rngOf(seedFrom('SOZ1-'+normAlbum(al))), pick=a=>a[Math.floor(R()*a.length)], ri=(a,b)=>a+Math.floor(R()*(b-a+1)), V={};
+  V.z1=shuffled(ROLE,R).slice(0,2);
+  V.z2=pick(PROD);
+  { const b=pick(BUD); let A=ri(b[1][0],b[1][1]); A=Math.round(A/10)*10; if(A>1850&&A<2150) A=A<2000?1800:2200;
+    let y=ri(2019,2024), m=ri(1,12); if(y===2021&&(m===10||m===11||m===12)) m=ri(1,8);
+    V.z3={b:b[0], A, d:{d:ri(1,28), m, y}}; }
+  { const one=()=>{ if(R()<0.25) return {k:pick(['E','D']), bez:true, y:ri(1988,2004)};
+      let y=ri(2019,2026), m=ri(1,12); if(y===2026&&m>10) m=ri(1,10); if(y===2021&&m>=10) m=ri(1,8);
+      return {k:pick(['E','D']), bez:false, d:{d:ri(1,28), m, y}}; };
+    const a=one(); let b=one(), n=0; while(n++<20&&b.k===a.k&&b.bez===a.bez) b=one(); V.z4=[a,b]; }
+  { const L=shuffled(GRP,R).slice(0,3).map(g=>({t:g[0], U:g[1], P:pick(g[2]), tmp:g[3], tar:g[4]})); V.z5=L;
+    V.z5tar=L.findIndex(g=>!g.tmp); }
+  { const Pp=pick([9,11,12,14,15,17,20]); let Ppv=pick([3,4,5,6,8,9.5,10,12,14,16,18,22]); V.z6={Pp, Ppv}; }
+  { V.z7={L:pick([6,35,120,180,320,600]), O:pick([1.5,8,30,48,65,120]), B:pick([1.8,9,25,40,55,90]), e:pick([0.8,1.5,2.2,3.5,6,12]), g:pick([0,0.5,1.2,2.5,4])};
+    if(Math.abs(3.6*(V.z7.e+V.z7.g)-10)<0.6) V.z7.g+=0.5; }
+  V.z8=pick(CASE8);
+  return V;
+}
+
+
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const IN=(k,u,w)=>`<input type="text" class="f" data-k="${k}" style="width:${w||'7em'}" autocomplete="off"> ${u||''}`;
+const SEL=(k,o)=>`<select class="f" data-k="${k}"><option value="">—</option>${o.map(v=>`<option value="${v}">${v}</option>`).join('')}</select>`;
+const TA=(k,r)=>`<textarea class="f" data-k="${k}" rows="${r||2}"></textarea>`;
+const ROLES=['producent','importer','dystrybutor'], TN=['tak','nie'];
+const ACTS=['LVD (niskonapięciowa)','EMC','RED (urządzenia radiowe)','MID (przyrządy pomiarowe)','ATEX','maszynowa'];
+const NB=['nie','tak — zawsze','tylko gdy nie zastosowano w pełni norm zharmonizowanych'];
+const KTO=['właściciel lub zarządca obiektu','wykonawca instalacji','operator systemu dystrybucyjnego','nadzór budowlany'];
+const KTOK=['osoba ze świadectwem E (eksploatacja)','osoba ze świadectwem D (dozór) lub z uprawnieniami budowlanymi w specjalności instalacyjnej elektrycznej','każdy elektryk z doświadczeniem','tylko rzeczoznawca ds. zabezpieczeń przeciwpożarowych'];
+const GR=['I','II','III','IV','V','VI'], TARL=['A','B','C','G'];
+const TRYB=['zgłoszenie do operatora (OSD)','wniosek o warunki przyłączenia i umowa o przyłączenie','pozwolenie na budowę'];
+const KAT=['mikro','małe','średnie','duże'];
+const swi=o=>o.bez?`świadectwo <b>${o.k}</b> „bezterminowe”, wydane w ${o.y} r.`:`świadectwo <b>${o.k}</b> wydane <b>${dstr(o.d)}</b>`;
+function questions(V){
+  const z3=V.z3, z5=V.z5, z6=V.z6, z7=V.z7;
+  return [
+   {t:'Zadanie 1. Rola w łańcuchu dostaw', p:2,
+    q:`Określ rolę firmy (decyzja 768/2008/WE, art. R1 i R6).
+      <table>${V.z1.map((c,i)=>`<tr><td>${String.fromCharCode(97+i)}) ${c[0]}</td><td>${SEL('z1_'+i,ROLES)}</td></tr>`).join('')}</table>`},
+   {t:'Zadanie 2. Wyrób: akt UE i jednostka notyfikowana', p:2,
+    q:`Wyrób: <b>${V.z2[0]}</b>.
+      <table><tr><td>a) akt UE, który decyduje o procedurze oceny zgodności tego wyrobu</td><td>${SEL('z2_a',ACTS)}</td></tr>
+      <tr><td>b) czy w ocenie zgodności musi uczestniczyć jednostka notyfikowana?</td><td>${SEL('z2_n',NB)}</td></tr></table>`},
+   {t:'Zadanie 3. Kontrola okresowa instalacji elektrycznej', p:3,
+    q:`Obiekt: <b>${z3.b}</b>, powierzchnia zabudowy <b>${fmt(z3.A,0)} m²</b>. Ostatnie badanie instalacji elektrycznej i piorunochronnej (kontrola okresowa wg Prawa budowlanego): <b>${dstr(z3.d)}</b>. Dzisiejsza data: 2.12.2026.
+      <table><tr><td>a) najpóźniejszy termin następnego badania instalacji elektrycznej (dd.mm.rrrr)</td><td>${IN('z3_t','','8em')}</td></tr>
+      <tr><td>b) czy na dziś (2.12.2026) obowiązek jest spełniony?</td><td>${SEL('z3_ok',TN)}</td></tr>
+      <tr><td>c) czy obiekt podlega dodatkowo kontroli stanu technicznego dwa razy w roku (do 31 maja i 30 listopada)?</td><td>${SEL('z3_2x',TN)}</td></tr>
+      <tr><td>d) kto odpowiada za przeprowadzenie kontroli?</td><td>${SEL('z3_kto',KTO)}</td></tr>
+      <tr><td>e) kto może przeprowadzić badanie instalacji elektrycznej i podpisać protokół?</td><td>${SEL('z3_kk',KTOK)}</td></tr></table>`},
+   {t:'Zadanie 4. Świadectwa kwalifikacyjne', p:2,
+    q:`Dzisiejsza data: 2.12.2026.
+      <table><tr><th>osoba</th><th>świadectwo</th><th>ważne dziś?</th><th>może przeprowadzić kontrolę z art. 62 PB i podpisać protokół?</th></tr>
+      ${V.z4.map((o,i)=>`<tr><td>${i?'Osoba B':'Osoba A'}</td><td>${swi(o)}</td><td>${SEL('z4_v'+i,TN)}</td><td>${SEL('z4_k'+i,TN)}</td></tr>`).join('')}</table>
+      <span class="muted">Przyjmij, że osoby nie mają uprawnień budowlanych.</span>`},
+   {t:'Zadanie 5. Grupa przyłączeniowa i taryfowa', p:2,
+    q:`Podaj grupę przyłączeniową (§ 3 rozporządzenia systemowego).
+      <table>${z5.map((g,i)=>`<tr><td>${String.fromCharCode(97+i)}) ${g.t}; moc przyłączeniowa <b>${fmt(g.P,0)} kW</b></td><td>${SEL('z5_'+i,GR)}</td></tr>`).join('')}
+      <tr><td>d) typowa grupa taryfowa (litera) dla obiektu z punktu ${String.fromCharCode(97+V.z5tar)})</td><td>${SEL('z5_t',TARL)}</td></tr></table>`},
+   {t:'Zadanie 6. Mikroinstalacja fotowoltaiczna na domu', p:3,
+    q:`Dom jednorodzinny jest przyłączony do sieci; moc przyłączeniowa w wydanych warunkach przyłączenia: <b>${z6.Pp} kW</b>. Właściciel montuje instalację PV o mocy zainstalowanej <b>${fmt(z6.Ppv,1)} kW</b>.
+      <table><tr><td>a) czy to mikroinstalacja?</td><td>${SEL('z6_m',TN)}</td></tr>
+      <tr><td>b) tryb przyłączenia do sieci</td><td>${SEL('z6_tr',TRYB)}</td></tr>
+      <tr><td>c) czy wymagane jest uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych i zawiadomienie PSP?</td><td>${SEL('z6_pp',TN)}</td></tr>
+      <tr><td>d) czy operator pobiera opłatę za przyłączenie tej instalacji?</td><td>${SEL('z6_op',TN)}</td></tr></table>`},
+   {t:'Zadanie 7. Wielkość przedsiębiorstwa i audyt energetyczny', p:3,
+    q:`Przedsiębiorstwo w obu ostatnich latach obrotowych: średnie zatrudnienie <b>${z7.L}</b> osób, obrót netto <b>${fmt(z7.O,1)} mln €</b>, suma aktywów bilansu <b>${fmt(z7.B,1)} mln €</b>. Nie należy do grupy kapitałowej, nie ma certyfikowanego systemu ISO 50001 ani EMAS. Roczne zużycie energii: energia elektryczna <b>${fmt(z7.e,1)} GWh</b>, gaz ziemny <b>${fmt(z7.g,1)} GWh</b>.
+      <table><tr><td>a) kategoria przedsiębiorstwa (Prawo przedsiębiorców, art. 7)</td><td>${SEL('z7_k',KAT)}</td></tr>
+      <tr><td>b) czy według <b>obecnej</b> ustawy o efektywności energetycznej (art. 36) firma musi przeprowadzić audyt energetyczny?</td><td>${SEL('z7_a',TN)}</td></tr>
+      <tr><td>c) łączne zużycie energii w TJ (1 GWh = 3,6 TJ)</td><td>${IN('z7_tj','TJ')}</td></tr>
+      <tr><td>d) czy zużycie przekracza próg 10 TJ z dyrektywy EED (UE) 2023/1791?</td><td>${SEL('z7_10',TN)}</td></tr></table>`},
+   {t:'Zadanie 8. Jeden przypadek — kilka obszarów (opisowe)', p:3,
+    q:`<b>${V.z8}</b><br>Wskaż co najmniej <b>trzy</b> obszary wymagań (wyrób, instalacja w obiekcie, ludzie, sieć i energia), których dotyczy ta sytuacja. Dla każdego podaj <b>jedno konkretne wymaganie</b> i jego <b>podstawę prawną</b> (akt, artykuł).
+      ${TA('z8',7)}`}
+  ];
+}
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let AL='';
+const KEY=()=>'soz1-odp-'+AL;
+function collect(){ const A={}; $$('#tasks [data-k]').forEach(el=>{ A[el.dataset.k]=el.value; }); return A; }
+function progress(){ const f=$$('#tasks [data-k]'), n=f.filter(el=>el.value.trim()).length;
+  $('#prog').textContent=`Wypełniono ${n} z ${f.length} pól · zapis automatyczny w przeglądarce`; }
+function store(){ try{ localStorage.setItem(KEY(),JSON.stringify(collect())); }catch(e){} progress(); }
+function gen(){
+  const al=normAlbum($('#al').value); if(!al){ $('#al').focus(); return; }
+  AL=al; const V=variant(al), Q=questions(V);
+  $('#o-nm').textContent=$('#nm').value.trim()||'—'; $('#o-al').textContent=al; $('#o-code').textContent=variantCode(al);
+  $('#tasks').innerHTML=Q.map(t=>`<div class="task"><h3><span>${t.t}</span><span class="pts">${t.p} pkt</span></h3><div>${t.q}</div></div>`).join('');
+  $('#sum').textContent=Q.reduce((a,t)=>a+t.p,0);
+  let A={}; try{ A=JSON.parse(localStorage.getItem(KEY())||'{}')||{}; }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>{ if(A[el.dataset.k]!=null) el.value=A[el.dataset.k]; el.addEventListener('input',store); el.addEventListener('change',store); });
+  $('#sheet').style.display='block'; $('#bar').style.display='flex'; progress();
+  try{ localStorage.setItem('soz1-karta',JSON.stringify({nm:$('#nm').value,al})); }catch(e){}
+}
+function saveFile(){
+  if(!AL) return;
+  const nm=$('#nm').value.trim(); if(!nm){ $('#nm').focus(); $('#prog').textContent='Wpisz imię i nazwisko przed zapisaniem pliku.'; return; }
+  $('#o-nm').textContent=nm;
+  const A=collect(), now=new Date();
+  const clone=$('#sheet').cloneNode(true);
+  clone.querySelectorAll('[data-k]').forEach(el=>{ const v=A[el.dataset.k]||'', s=document.createElement('span');
+    s.className='odp'+(el.tagName==='TEXTAREA'?' long':''); if(v.trim()) s.textContent=v; else { s.textContent='—'; s.classList.add('empty'); } el.replaceWith(s); });
+  const data={kurs:'soz-ene3-karta1',wersja:1,nm,al:AL,kod:variantCode(AL),zapisano:now.toISOString(),A};
+  const css=document.querySelector('style').textContent;
+  const html=`<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><title>Odpowiedzi — ${esc(nm)} — ${esc(AL)}</title><style>${css}</style></head>
+<body><div class="wrap"><div class="hdr"><h1>Odpowiedzi: karta pracy 1 (SOZ)</h1><span class="muted">zapisano ${now.toLocaleString('pl-PL')}</span></div>
+<p class="muted">Plik z odpowiedziami studenta. Prowadzący wczytuje go w kluczu („Sprawdzanie oddanych prac”).</p>
+${clone.innerHTML}</div>
+<script type="application/json" id="odp">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script>
+</body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download=`SOZ_Karta1_${AL.replace(/[^A-Z0-9_-]/gi,'_')}.html`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  $('#prog').textContent=`Zapisano plik ${a.download} (folder „Pobrane”). Oddaj go w Teams → Zadania.`;
+}
+function clearMe(){
+  try{ localStorage.removeItem(KEY()); localStorage.removeItem('soz1-karta'); }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>el.value=''); $('#nm').value=''; $('#al').value='';
+  $('#sheet').style.display='none'; $('#bar').style.display='none'; AL='';
+}
+$('#go').onclick=gen; $('#al').addEventListener('keydown',e=>{ if(e.key==='Enter') gen(); });
+$('#save').onclick=saveFile; $('#pr').onclick=()=>window.print(); $('#clr').onclick=clearMe;
+$('#nm').addEventListener('input',()=>{ if(AL){ $('#o-nm').textContent=$('#nm').value.trim()||'—'; try{ localStorage.setItem('soz1-karta',JSON.stringify({nm:$('#nm').value,al:AL})); }catch(e){} } });
+try{ const s=JSON.parse(localStorage.getItem('soz1-karta')||'null'); if(s){ $('#nm').value=s.nm||''; $('#al').value=s.al||''; if(s.al) gen(); } }catch(e){}
+</script>
+</body></html>

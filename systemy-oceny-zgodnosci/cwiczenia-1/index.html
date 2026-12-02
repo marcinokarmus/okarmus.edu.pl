@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systemy oceny zgodności — ćwiczenia 1</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.12vw,19px)}
+table.cmp td:first-child{font-weight:600}
+.you h3{font-size:clamp(15px,1.5vw,25px)!important;line-height:1.35}
+.you p{font-size:clamp(14px,1.4vw,23px)}
+.src{color:var(--muted);font-size:.9em}
+.res{font-size:clamp(18px,1.8vw,30px)}
+
+#notes .srcl li{font-size:.85em} #notes a{color:var(--accent)}</style>
+</head>
+<body>
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="title-wrap">
+    <div class="kicker">Systemy oceny zgodności, certyfikacja instalacji i urządzeń · ćwiczenia 1</div>
+    <h1>Rozstrzygnij przypadek: kto, co i na jakiej podstawie?</h1>
+    <p class="big muted">role w łańcuchu dostaw · wyrób i jednostka notyfikowana · kontrola instalacji · świadectwa · grupa przyłączeniowa · mikroinstalacja</p>
+    <p class="muted">Energetyka · III rok · studia stacjonarne · mgr inż. Marcin Okarmus</p>
+  </div>
+  <aside class="notes">
+    <p><b>Ćwiczenia 1</b> polegają na rozstrzyganiu krótkich przypadków z praktyki. Dla każdego odpowiadamy na trzy pytania: <b>który obszar wymagań</b> (wyrób, instalacja, ludzie, sieć i energia), <b>kto odpowiada</b> i <b>na jakiej podstawie prawnej</b>.</p>
+<p><b>Sterowanie:</b> ← → slajdy, N — notatki, S — notatki w osobnym oknie, F — pełny ekran, T — motyw.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-rem" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Przypomnienie · wykład 1</div>
+  <h2>Cztery obszary wymagań — i trzy pytania do każdego przypadku</h2>
+  <table class="cmp">
+    <tr><th>obszar</th><th>kto odpowiada</th><th>podstawa</th><th>dokument / dowód</th></tr>
+    <tr><td>wyrób</td><td>producent (importer, dystrybutor — swoje obowiązki)</td><td>akty UE (LVD, EMC, RED, MID, ATEX…), ustawa o systemach oceny zgodności</td><td>deklaracja zgodności UE, znak CE</td></tr>
+    <tr><td>instalacja w obiekcie</td><td>właściciel lub zarządca</td><td>Prawo budowlane art. 62, PN-HD 60364-6</td><td>protokół kontroli, książka obiektu</td></tr>
+    <tr><td>ludzie</td><td>pracodawca / wykonawca</td><td>Prawo energetyczne art. 54 + rozporządzenie 2022</td><td>świadectwo E lub D (5 lat)</td></tr>
+    <tr><td>sieć i energia</td><td>odbiorca / wytwórca i operator (OSD)</td><td>rozporządzenie systemowe § 3, Prawo energetyczne art. 7, taryfa OSD</td><td>warunki przyłączenia, zgłoszenie mikroinstalacji</td></tr>
+  </table>
+  <p class="info">1) który obszar? · 2) kto odpowiada? · 3) jaki przepis — i gdzie go sprawdzić (ISAP, eli.gov.pl, EUR-Lex) <span class="src">[SOZ, PB62, PE54, SYS, PE7]</span></p>
+  <aside class="notes">
+    <p><b>Najważniejsze.</b> Każdą sytuację rozstrzygamy trzema pytaniami: który obszar wymagań, kto odpowiada, jaki przepis.</p>
+<ul><li><b>Wyrób</b> — odpowiada producent; dowodem jest deklaracja zgodności UE i znak CE [SOZ].</li>
+<li><b>Instalacja w obiekcie</b> — odpowiada właściciel lub zarządca; kontrola co najmniej raz na 5 lat, protokół [PB62].</li>
+<li><b>Ludzie</b> — świadectwa kwalifikacyjne E (eksploatacja) i D (dozór), ważne 5 lat [PE54].</li>
+<li><b>Sieć i energia</b> — grupa przyłączeniowa wg rozporządzenia systemowego [SYS], przyłączanie mikroinstalacji wg Prawa energetycznego art. 7 [PE7].</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[SOZ]</b> Ustawa z 13 kwietnia 2016 r. o systemach oceny zgodności i nadzoru rynku (tekst jedn. Dz.U. 2025 poz. 568) — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20160000542" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20160000542</a></li><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[SYS]</b> Rozporządzenie MKiŚ z 22 marca 2023 r. w sprawie szczegółowych warunków funkcjonowania systemu elektroenergetycznego — tekst jedn. Dz.U. 2025 poz. 919, § 3 (grupy przyłączeniowe) — <a href="https://eli.gov.pl/eli/DU/2025/919/ogl" target="_blank">https://eli.gov.pl/eli/DU/2025/919/ogl</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku — umowa); wersja z ostatnią zmianą 16.06.2026 — <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li></ul>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-c1" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Przypadki 1–4 · wyrób · typujecie na czacie</div>
+  <h2>Kim jest firma i kto musi wykazać zgodność?</h2>
+  <div class="cols">
+    <div class="you"><h3>1. Firma z Poznania kupuje falowniki PV wprost z fabryki w Chinach i sprzedaje je instalatorom w Polsce. Jaka to rola?</h3><details><summary>rozstrzygnięcie</summary><p><b>Importer</b> — wprowadza na rynek UE produkt z kraju trzeciego. Sprawdza, czy producent przeprowadził ocenę zgodności, jest CE, deklaracja, instrukcja po polsku; umieszcza na wyrobie swoje dane.</p></details></div>
+    <div class="you"><h3>2. Integrator buduje szafy sterownicze z kupionych aparatów (wszystkie mają CE) i sprzedaje je klientom pod własną nazwą. Czy szafa potrzebuje własnej deklaracji?</h3><details><summary>rozstrzygnięcie</summary><p><b>Tak — integrator jest producentem szafy</b>. CE aparatów nie przechodzi „automatycznie” na zestaw. Typowo LVD + EMC, normy z serii PN-EN 61439, własna dokumentacja i deklaracja.</p></details></div>
+    <div class="you"><h3>3. Hurtownia wymienia w kupionych lampach LED zasilacz na inny typ i sprzedaje je dalej. Kim się staje?</h3><details><summary>rozstrzygnięcie</summary><p><b>Producentem</b> — zmodyfikowała wyrób tak, że może to wpływać na zgodność z wymaganiami (art. R6 decyzji 768/2008). Przejmuje obowiązki producenta.</p></details></div>
+    <div class="you"><h3>4. Licznik energii do rozliczania najemców w biurowcu. Który akt UE i czy potrzebna jednostka notyfikowana?</h3><details><summary>rozstrzygnięcie</summary><p><b>MID</b> (2014/32/UE) — <b>tak</b>, zawsze z udziałem jednostki notyfikowanej; oprócz CE dodatkowe oznakowanie metrologiczne „M” i numer jednostki.</p></details></div>
+  </div>
+  <p class="info"><span class="src">[NLFR, SOZ, MID, LVD, EMC]</span></p>
+  <aside class="notes">
+    <p><b>Role w łańcuchu dostaw</b> (decyzja 768/2008/WE, art. R1 i R6 [NLFR]; ustawa o systemach oceny zgodności [SOZ]):</p>
+<ul><li><b>producent</b> — wytwarza wyrób albo zleca jego wytworzenie i oferuje pod własną nazwą lub znakiem; przeprowadza ocenę zgodności, sporządza dokumentację, wystawia deklarację zgodności UE, umieszcza CE;</li>
+<li><b>importer</b> — ma siedzibę w UE i wprowadza na rynek wyrób z kraju spoza UE; sprawdza, czy producent wykonał swoje obowiązki, umieszcza na wyrobie swoje dane;</li>
+<li><b>dystrybutor</b> — każdy inny podmiot w łańcuchu (hurtownia, sklep); sprawdza obecność CE, instrukcji, danych producenta i importera.</li></ul>
+<p><b>Uwaga:</b> importer lub dystrybutor staje się producentem, gdy sprzedaje wyrób pod własną nazwą albo zmienia go tak, że może to wpłynąć na zgodność (art. R6).</p>
+<p><b>Rozstrzygnięcia:</b> 1 — importer; 2 — integrator jest producentem szafy (własna deklaracja, typowo LVD + EMC, normy PN-EN 61439); 3 — hurtownia staje się producentem; 4 — licznik rozliczeniowy: dyrektywa MID, zawsze z jednostką notyfikowaną [MID].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE, załącznik I: art. R1 (definicje: producent, importer, dystrybutor) i art. R6 (kiedy importer lub dystrybutor przejmuje obowiązki producenta) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[SOZ]</b> Ustawa z 13 kwietnia 2016 r. o systemach oceny zgodności i nadzoru rynku (tekst jedn. Dz.U. 2025 poz. 568) — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20160000542" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20160000542</a></li><li><b>[MID]</b> Dyrektywa 2014/32/UE (przyrządy pomiarowe, MID — m.in. liczniki energii elektrycznej czynnej) — <a href="https://eur-lex.europa.eu/eli/dir/2014/32/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/32/oj</a></li></ul>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-c2" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Przypadki 5–8 · instalacja i ludzie · typujecie na czacie</div>
+  <h2>Termin kontroli i kto może ją wykonać</h2>
+  <div class="cols">
+    <div class="you"><h3>5. Hala magazynowa, powierzchnia zabudowy 2600 m². Ostatnie badanie instalacji elektrycznej: 14.03.2021. Czy dziś (2.12.2026) obowiązek jest spełniony?</h3><details><summary>rozstrzygnięcie</summary><p><b>Nie</b> — kontrola co najmniej raz na 5 lat, termin minął <b>14.03.2026</b>. Dodatkowo hala &gt; 2000 m² zabudowy: kontrole <b>dwa razy w roku</b> (do 31.05 i do 30.11) — dotyczą stanu technicznego obiektu, nie zastępują badania elektryki.</p></details></div>
+    <div class="you"><h3>6. Dom jednorodzinny z 2008 r., instalacji nikt nigdy nie sprawdzał. Czy właściciel ma obowiązek kontroli?</h3><details><summary>rozstrzygnięcie</summary><p><b>Tak</b> — kontrola 5-letnia (art. 62 ust. 1 pkt 2) dotyczy też domów jednorodzinnych; odpowiada <b>właściciel</b>. Zwolnienie z ust. 2 dotyczy tylko części kontroli rocznej.</p></details></div>
+    <div class="you"><h3>7. Elektryk ma świadectwo E „bezterminowe” wydane w 1996 r. Czy może dziś wykonywać prace eksploatacyjne?</h3><details><summary>rozstrzygnięcie</summary><p><b>Nie</b> — świadectwa bezterminowe straciły ważność <b>3.07.2026</b>. Potrzebny nowy egzamin; nowe świadectwo ważne 5 lat.</p></details></div>
+    <div class="you"><h3>8. Technik ma ważne świadectwo <b>E</b> (wydane w 2024 r.). Czy może przeprowadzić kontrolę okresową instalacji z art. 62 i podpisać protokół?</h3><details><summary>rozstrzygnięcie</summary><p><b>Nie</b> — art. 62 ust. 5: kontrolę instalacji elektrycznej mogą wykonać osoby z kwalifikacjami do <b>dozoru</b> (świadectwo <b>D</b>) — albo z uprawnieniami budowlanymi w odpowiedniej specjalności (ust. 4).</p></details></div>
+  </div>
+  <p class="info"><span class="src">[PB62, PE54, KWAL, SEP]</span></p>
+  <aside class="notes">
+    <p><b>Kontrola instalacji w obiekcie</b> (Prawo budowlane art. 62 [PB62]):</p>
+<ul><li>co najmniej <b>raz na 5 lat</b> — kontrola stanu technicznego z <b>badaniem instalacji elektrycznej i piorunochronnej</b>; dotyczy wszystkich budynków, także domów jednorodzinnych; odpowiada właściciel lub zarządca;</li>
+<li>budynki o powierzchni zabudowy ponad 2000 m² — dodatkowo <b>dwa razy w roku</b> (do 31 maja i do 30 listopada) kontrola stanu technicznego; nie zastępuje ona badania elektryki;</li>
+<li>kontrolę instalacji elektrycznej przeprowadza osoba z uprawnieniami budowlanymi w odpowiedniej specjalności lub z kwalifikacjami do <b>dozoru</b> (świadectwo D) — art. 62 ust. 4–5.</li></ul>
+<p><b>Świadectwa kwalifikacyjne</b> [PE54, KWAL]: E — eksploatacja, D — dozór; ważne 5 lat; świadectwa bezterminowe straciły ważność 3 lipca 2026 r. [SEP].</p>
+<p><b>Rozstrzygnięcia:</b> 5 — nie, termin minął 14.03.2026, plus kontrole półroczne obiektu; 6 — tak, właściciel; 7 — nie, świadectwo bezterminowe wygasło; 8 — nie, potrzebne kwalifikacje D (lub uprawnienia budowlane).</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[KWAL]</b> Rozporządzenie MKiŚ z 1 lipca 2022 r. w sprawie szczegółowych zasad stwierdzania posiadania kwalifikacji przez osoby zajmujące się eksploatacją urządzeń, instalacji i sieci (Dz.U. 2022 poz. 1392), § 4–5 — <a href="https://eli.gov.pl/eli/DU/2022/1392/ogl" target="_blank">https://eli.gov.pl/eli/DU/2022/1392/ogl</a></li><li><b>[SEP]</b> SEP Oddział Warszawski: „Bezterminowe świadectwa kwalifikacyjne SEP utraciły ważność 3 lipca 2026 r.” — <a href="https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r" target="_blank">https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r</a></li></ul>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-c3" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Przypadki 9–12 · sieć i energia · typujecie na czacie</div>
+  <h2>Grupa przyłączeniowa i mikroinstalacja</h2>
+  <div class="cols">
+    <div class="you"><h3>9. Zakład zasilany ze swojej stacji 15/0,4 kV, miejsce dostarczania energii po stronie 15 kV. Grupa przyłączeniowa?</h3><details><summary>rozstrzygnięcie</summary><p><b>III</b> — napięcie powyżej 1 kV i poniżej 110 kV (§ 3 rozporządzenia systemowego). Typowa grupa taryfowa: <b>B</b>.</p></details></div>
+    <div class="you"><h3>10. Plac budowy: przyłącze 0,4 kV, 60 kW, na czas budowy (do zastąpienia docelowym). Grupa?</h3><details><summary>rozstrzygnięcie</summary><p><b>VI</b> — przyłącze tymczasowe (decyduje tymczasowość, nie moc).</p></details></div>
+    <div class="you"><h3>11. Dom: moc przyłączeniowa 14 kW. Właściciel montuje PV <b>9 kW</b>. Jak przyłączyć i jakie formalności?</h3><details><summary>rozstrzygnięcie</summary><p>Mikroinstalacja (≤ 50 kW) i 9 ≤ 14 kW → <b>zgłoszenie</b> do OSD, bez opłaty za przyłączenie. 9 kW &gt; 6,5 kW → <b>uzgodnienie z rzeczoznawcą ppoż.</b> i <b>zawiadomienie PSP</b>.</p></details></div>
+    <div class="you"><h3>12. Ten sam dom (14 kW), ale PV <b>18 kW</b>. Co się zmienia?</h3><details><summary>rozstrzygnięcie</summary><p>18 kW &gt; moc z warunków przyłączenia → <b>nie na zgłoszenie</b>: wniosek o warunki i <b>umowa</b> o przyłączenie (art. 7 ust. 8d4). Nadal mikroinstalacja, nadal rzeczoznawca ppoż. i PSP.</p></details></div>
+  </div>
+  <p class="info"><span class="src">[SYS, TAR, PE7, PB29]</span></p>
+  <aside class="notes">
+    <p><b>Grupy przyłączeniowe</b> (§ 3 rozporządzenia systemowego [SYS]): I — powyżej 110 kV; II — 110 kV; III — powyżej 1 kV, poniżej 110 kV; IV — do 1 kV, powyżej 40 kW; V — do 1 kV, do 40 kW; VI — przyłącze tymczasowe lub na czas do roku. Grupa taryfowa (A, B, C, G) wynika z taryfy operatora [TAR].</p>
+<p><b>Mikroinstalacja</b> (instalacja OZE do 50 kW) [PE7]:</p>
+<ul><li>jeśli odbiorca jest już przyłączony, a moc mikroinstalacji <b>nie przekracza mocy określonej w warunkach przyłączenia</b> — przyłączenie na <b>zgłoszenie</b> do operatora (art. 7 ust. 8d4); w przeciwnym razie — na podstawie <b>umowy</b>;</li>
+<li>za przyłączenie mikroinstalacji nie pobiera się opłaty (art. 7 ust. 8 pkt 3 lit. b).</li></ul>
+<p><b>Fotowoltaika powyżej 6,5 kW</b> — uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie Państwowej Straży Pożarnej i plan urządzenia dla ekip ratowniczych (Prawo budowlane art. 29 ust. 4 pkt 3 lit. c) [PB29].</p>
+<p><b>Rozstrzygnięcia:</b> 9 — III (taryfa typowo B); 10 — VI; 11 — zgłoszenie, bez opłaty, rzeczoznawca ppoż. i PSP; 12 — umowa o przyłączenie (moc ponad warunki), pozostałe jak w 11.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[SYS]</b> Rozporządzenie MKiŚ z 22 marca 2023 r. w sprawie szczegółowych warunków funkcjonowania systemu elektroenergetycznego — tekst jedn. Dz.U. 2025 poz. 919, § 3 (grupy przyłączeniowe) — <a href="https://eli.gov.pl/eli/DU/2025/919/ogl" target="_blank">https://eli.gov.pl/eli/DU/2025/919/ogl</a></li><li><b>[TAR]</b> Przykład taryfy z opisem grup A/B/C/G (E.ON, sprzedaż rezerwowa ABC, 2025) — kryteria szczegółowe ustala taryfa danego OSD — <a href="https://eon.pl/-/media/Eon/Dokumenty/Obsluga-i-pomoc/Wazne-dokumenty/390Taryfa-dla-energii-sprzedaz-rezerwowa-ABC_2025_06_30.ashx" target="_blank">https://eon.pl/-/media/Eon/Dokumenty/Obsluga-i-pomoc/Wazne-dokumenty/390Taryfa-dla-energii-sprzedaz-rezerwowa-ABC_2025_06_30.ashx</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku — umowa); wersja z ostatnią zmianą 16.06.2026 — <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li><li><b>[PB29]</b> Prawo budowlane, art. 29 ust. 4 pkt 3 lit. c — urządzenia fotowoltaiczne do 150 kW bez pozwolenia i zgłoszenia; powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie PSP, plan dla ekip ratowniczych (wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/29prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/29prawo-budowlane</a></li></ul>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-multi" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Jeden przypadek — kilka obszarów</div>
+  <h2>Firma montuje 40 kW PV na dachu swojej hali</h2>
+  <table class="cmp">
+    <tr><th>obszar</th><th>wymaganie</th><th>podstawa</th></tr>
+    <tr><td>wyrób</td><td>moduły i falownik z deklaracją zgodności UE i CE; falownik — także wymagania sieciowe OSD</td><td>LVD / RED, EMC</td></tr>
+    <tr><td>ludzie</td><td>montaż i pomiary — osoby ze świadectwem E; protokół kontroli instalacji — D lub uprawnienia</td><td>PE art. 54, PB art. 62</td></tr>
+    <tr><td>instalacja</td><td>bez pozwolenia i zgłoszenia budowlanego (do 150 kW); &gt; 6,5 kW — rzeczoznawca ppoż., PSP, plan dla ratowników</td><td>PB art. 29 ust. 4 pkt 3 lit. c</td></tr>
+    <tr><td>sieć</td><td>mikroinstalacja (≤ 50 kW): zgłoszenie, jeśli 40 kW mieści się w mocy z warunków przyłączenia hali; inaczej umowa</td><td>PE art. 7 ust. 8d4</td></tr>
+  </table>
+  <p class="info">To samo zadanie w innej wersji jest w karcie pracy (zad. 8) <span class="src">[LVD, RED, PE54, PB62, PB29, PE7]</span></p>
+  <aside class="notes">
+    <p><b>Najważniejsze.</b> Realne przedsięwzięcie zwykle dotyczy kilku obszarów naraz. Dla instalacji PV 40 kW na hali firmy:</p>
+<ul><li><b>wyrób</b> — moduły i falownik z deklaracją zgodności UE i znakiem CE (LVD lub RED dla falownika z łącznością bezprzewodową, EMC) [LVD, RED]; operator wymaga dodatkowo potwierdzenia spełnienia wymagań sieciowych;</li>
+<li><b>ludzie</b> — prace eksploatacyjne i pomiary: świadectwo E; kontrola z art. 62: kwalifikacje D lub uprawnienia budowlane [PE54, PB62];</li>
+<li><b>instalacja</b> — urządzenia PV do 150 kW bez pozwolenia i zgłoszenia budowlanego; powyżej 6,5 kW — uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie PSP, plan dla ekip ratowniczych [PB29];</li>
+<li><b>sieć</b> — mikroinstalacja (do 50 kW): zgłoszenie do operatora, jeśli moc mieści się w mocy z warunków przyłączenia obiektu, w przeciwnym razie umowa [PE7].</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[LVD]</b> Dyrektywa 2014/35/UE (niskonapięciowa, LVD) — zakres 50–1000 V AC i 75–1500 V DC, moduł A — <a href="https://eur-lex.europa.eu/eli/dir/2014/35/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/35/oj</a></li><li><b>[RED]</b> Dyrektywa 2014/53/UE (urządzenia radiowe, RED) — <a href="https://eur-lex.europa.eu/eli/dir/2014/53/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/53/oj</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[PB29]</b> Prawo budowlane, art. 29 ust. 4 pkt 3 lit. c — urządzenia fotowoltaiczne do 150 kW bez pozwolenia i zgłoszenia; powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie PSP, plan dla ekip ratowniczych (wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/29prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/29prawo-budowlane</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku — umowa); wersja z ostatnią zmianą 16.06.2026 — <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li></ul>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-karta" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Karta pracy 1</div>
+  <h2>Twoje przypadki — inne dla każdego numeru albumu</h2>
+  <div class="cols c64">
+    <div class="card"><h3>Jak</h3><ol>
+      <li>Otwórz plik <b>Karta_pracy_1.html</b> (Teams → Pliki) w przeglądarce.</li>
+      <li>Wpisz imię, nazwisko i <b>numer albumu</b> → „Generuj moje zadania”.</li>
+      <li>Odpowiedzi zapisują się same; na koniec <b>„💾 Zapisz plik z odpowiedziami”</b>.</li>
+      <li>Plik <b>SOZ_Karta1_&lt;album&gt;.html</b> oddaj w Teams → Zadania.</li></ol></div>
+    <div class="card"><h3>Co w karcie</h3><ul><li>role w łańcuchu dostaw, akt UE i jednostka notyfikowana</li><li>termin kontroli instalacji, świadectwa E/D</li><li>grupa przyłączeniowa, mikroinstalacja PV</li><li>wielkość firmy, audyt energetyczny, TJ</li><li>jeden przypadek opisowy</li></ul>
+    <p class="res">termin: <b>piątek 11.12, 23:59</b></p></div>
+  </div>
+  <aside class="notes">
+    <p><b>Karta pracy 1</b> — plik Karta_pracy_1.html. Po wpisaniu numeru albumu generują się Twoje przypadki (każdy numer — inne dane). Odpowiedzi zapisują się automatycznie w przeglądarce; na koniec kliknij „Zapisz plik z odpowiedziami” i oddaj plik <b>SOZ_Karta1_&lt;album&gt;.html</b> w MS Teams → Zadania. Termin: piątek 11.12.2026, 23:59.</p>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-end" data-blok="Ćwiczenia 1 · przypadki">
+  <div class="kicker">Podsumowanie</div>
+  <h2>Co zabieramy z ćwiczeń 1</h2>
+  <div class="cols">
+    <div class="card"><ul>
+      <li>własna marka lub zmiana wyrobu = <b>producent</b></li>
+      <li>licznik rozliczeniowy (MID), Ex kat. 1–2 (ATEX) — <b>jednostka notyfikowana</b></li>
+      <li>kontrola elektryki: <b>co 5 lat</b>, każdy budynek; protokół — <b>D</b> lub uprawnienia</li></ul></div>
+    <div class="card"><ul>
+      <li>świadectwa E/D: <b>5 lat</b>; bezterminowe — nieważne od 3.07.2026</li>
+      <li>grupa przyłączeniowa: napięcie i moc (40 kW), tymczasowe = VI</li>
+      <li>PV: zgłoszenie do mocy z warunków; &gt; 6,5 kW — ppoż. + PSP</li></ul></div>
+  </div>
+  <p class="info">Sobota 5.12 — zajęcia w budynku · karta 1 do piątku 11.12</p>
+  <aside class="notes">
+    <p><b>Najważniejsze z ćwiczeń 1:</b></p>
+<ul><li>Kto sprzedaje wyrób pod własną nazwą albo go zmienia — przejmuje obowiązki producenta [NLFR].</li>
+<li>Liczniki rozliczeniowe (MID) i urządzenia elektryczne do stref zagrożonych wybuchem kategorii 1 i 2 (ATEX) wymagają udziału jednostki notyfikowanej [MID, ATEX].</li>
+<li>Kontrola instalacji elektrycznej — co najmniej raz na 5 lat, w każdym budynku; wykonuje osoba z kwalifikacjami D lub uprawnieniami budowlanymi [PB62].</li>
+<li>Świadectwa kwalifikacyjne ważne 5 lat; bezterminowe wygasły 3.07.2026 [PE54, SEP].</li>
+<li>Mikroinstalacja: zgłoszenie, gdy moc mieści się w warunkach przyłączenia; inaczej umowa; bez opłaty za przyłączenie [PE7]. PV powyżej 6,5 kW — uzgodnienie ppoż. i zawiadomienie PSP [PB29].</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NLFR]</b> Decyzja nr 768/2008/WE, załącznik I: art. R1 (definicje: producent, importer, dystrybutor) i art. R6 (kiedy importer lub dystrybutor przejmuje obowiązki producenta) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li><li><b>[MID]</b> Dyrektywa 2014/32/UE (przyrządy pomiarowe, MID — m.in. liczniki energii elektrycznej czynnej) — <a href="https://eur-lex.europa.eu/eli/dir/2014/32/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/32/oj</a></li><li><b>[ATEX]</b> Dyrektywa 2014/34/UE (urządzenia w atmosferach wybuchowych, ATEX) — <a href="https://eur-lex.europa.eu/eli/dir/2014/34/oj" target="_blank">https://eur-lex.europa.eu/eli/dir/2014/34/oj</a></li><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[SEP]</b> SEP Oddział Warszawski: „Bezterminowe świadectwa kwalifikacyjne SEP utraciły ważność 3 lipca 2026 r.” — <a href="https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r" target="_blank">https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku — umowa); wersja z ostatnią zmianą 16.06.2026 — <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li><li><b>[PB29]</b> Prawo budowlane, art. 29 ust. 4 pkt 3 lit. c — urządzenia fotowoltaiczne do 150 kW bez pozwolenia i zgłoszenia; powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie PSP, plan dla ekip ratowniczych (wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/29prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/29prawo-budowlane</a></li></ul>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_soz_c1','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>
