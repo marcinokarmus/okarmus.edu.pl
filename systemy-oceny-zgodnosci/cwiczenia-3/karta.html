@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protokół sprawdzenia instalacji — Systemy oceny zgodności</title>
+<style>
+:root{--fg:#1d2330;--muted:#5d6675;--grid:#d9dce2;--accent:#1f6fd1;--accent2:#e2741d;--ok:#1f9a5a;--bad:#d23b3b;--bg:#f7f7f4;--panel:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:.2em 0} h2{font-size:19px;margin:1.2em 0 .3em}
+.box{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:10px 0}
+.task{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:12px 0}
+.task h3{margin:0 0 .3em;font-size:17px;display:flex;justify-content:space-between;gap:1em}
+.pts{color:var(--muted);font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)} .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+label{display:inline-flex;gap:.5em;align-items:center;margin-right:1em}
+input[type=text]{font:inherit;padding:.35em .6em;border:1px solid var(--grid);border-radius:8px;min-width:12em}
+textarea{font:inherit;width:100%;min-height:8em;padding:.5em;border:1px solid var(--grid);border-radius:8px}
+button{font:inherit;padding:.4em .9em;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#fff;color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:.4em 0}
+th,td{border:1px solid var(--grid);padding:.3em .5em;text-align:left;vertical-align:middle}
+th{background:#f0f2f6}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--accent2)}
+.hdr{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;align-items:baseline}
+.f{font:inherit;font-size:15px;padding:.25em .4em;border:1px solid #b9bfca;border-radius:6px;background:#fff;color:var(--fg)}
+input.f{min-width:0} textarea.f{width:100%;min-height:0;resize:vertical;display:block}
+.f:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--grid);border-radius:12px;padding:8px 12px;margin-top:12px;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+span.odp{display:inline-block;min-width:2em;padding:0 .35em;border-bottom:2px solid var(--accent);color:#0b3d91;font-weight:600}
+span.odp.long{display:block;white-space:pre-wrap;font-weight:500;border:1px solid var(--grid);border-radius:6px;padding:.2em .4em;margin:.2em 0}
+span.odp.empty{color:#999;font-weight:400}
+@media print{ body{background:#fff;font-size:12.5px} .noprint{display:none!important} .wrap{padding:0;max-width:none}
+  .task{border:1px solid #bbb;padding:8px 10px;margin:8px 0;break-inside:avoid} h1{font-size:20px} th{background:#fff} }
+
+.task table:not(:has(th)) td:first-child{width:62%} .task th{font-size:14px} select.f{width:100%;max-width:100%;white-space:normal} .task td select.f{min-width:8em}
+</style></head>
+<body><div class="wrap">
+<div class="hdr"><h1>Ćwiczenie 3: protokół sprawdzenia instalacji</h1><span class="muted">Systemy oceny zgodności · Energetyka III · 5.12.2026</span></div>
+
+<div class="box noprint">
+  <h2 style="margin-top:0">Jak pracować z kartą</h2>
+  <ol>
+    <li>Wpisz <b>imię i nazwisko</b> oraz <b>numer albumu</b> i kliknij „Generuj moje zadania”. Każdy numer albumu daje <b>inny obiekt i inne wyniki pomiarów</b>.</li>
+    <li>Oceny wybieraj z list, liczby i daty wpisuj w polach. Odpowiedzi zapisują się same w tej przeglądarce — możesz zamknąć kartę i wrócić później (na tym samym komputerze).</li>
+    <li>Zs,max wpisuj w omach z dwoma miejscami po przecinku, np. <span class="mono">2,88</span>; daty jako <span class="mono">dd.mm.rrrr</span>. Korzystaj z notatek z wykładu 4 (W4_notatki).</li>
+    <li>Na koniec kliknij <b>„💾 Zapisz plik z odpowiedziami”</b>. Pobierze się plik <span class="mono">SOZ_Protokol_&lt;nr albumu&gt;.html</span> — <b>ten plik oddaj</b> w MS Teams → Zadania, do <b>niedzieli 13.12.2026, 23:59</b>.</li>
+    <li>Na cudzym komputerze: po oddaniu kliknij „Usuń moje odpowiedzi z tego komputera”.</li>
+  </ol>
+  <p><label>Imię i nazwisko <input type="text" id="nm"></label><label>Nr albumu <input type="text" id="al"></label>
+  <button id="go">Generuj moje zadania</button></p>
+</div>
+
+<div id="sheet" style="display:none">
+  <div class="box"><div class="hdr"><span>Student: <b id="o-nm"></b></span><span>Nr albumu: <b id="o-al"></b></span><span>Kod wariantu: <span class="code" id="o-code"></span></span></div>
+  <details open style="margin-top:.4em"><summary><b>Ściąga</b></summary><table class="sciaga" style="width:100%;font-size:14px;margin-top:.3em"><tr><td><b>izolacja</b></td><td>≥ 1 MΩ</td><td class="muted">rezystancja izolacji obwodu 230/400 V; mniej oznacza obwód do naprawy</td></tr><tr><td><b>In</b></td><td>liczba na wyłączniku</td><td class="muted">prąd znamionowy, np. B16 oznacza In = 16 A</td></tr><tr><td><b>Ia</b></td><td>B: Ia = 5 × In<br>C: Ia = 10 × In</td><td class="muted">prąd, przy którym wyłącznik wyłącza natychmiast</td></tr><tr><td><b>Zs,max</b></td><td>Zs,max = 230 V / Ia</td><td class="muted">największa dopuszczalna impedancja pętli zwarcia</td></tr><tr><td><b>ocena Zs</b></td><td>jeśli Zs ≤ Zs,max — ocena pozytywna</td><td class="muted">Zs = zmierzona impedancja pętli zwarcia</td></tr><tr><td><b>RCD 30 mA</b></td><td>prąd 15–30 mA <b>i</b> czas ≤ 300 ms</td><td class="muted">oba warunki naraz; gdy RCD jest niesprawny, jego obwody idą do naprawy</td></tr><tr><td><b>świadectwo</b></td><td>ważne 5 lat od wydania</td><td class="muted">„bezterminowe” — już nieważne</td></tr><tr><td><b>podpis kontroli</b></td><td>świadectwo D</td><td class="muted">samo E (eksploatacja) nie wystarcza</td></tr><tr><td><b>miernik</b></td><td>wzorcowanie ważne 12 miesięcy</td><td class="muted">liczone od daty wzorcowania do dnia pomiarów</td></tr><tr><td><b>norma</b></td><td>numer i rok wydania</td><td class="muted">„obowiązujące normy” — zapis błędny</td></tr><tr><td><b>następna kontrola</b></td><td>data pomiarów + 5 lat</td><td class="muted"></td></tr></table></details></div>
+  <div id="tasks"></div>
+  <p class="muted">Razem: <b id="sum"></b> pkt.</p>
+</div>
+<div id="bar" class="savebar noprint" style="display:none">
+  <span id="prog" class="muted"></span>
+  <span><button id="save">💾 Zapisz plik z odpowiedziami</button> <button class="sec" id="pr">🖨 Drukuj</button> <button class="sec" id="clr">Usuń moje odpowiedzi z tego komputera</button></span>
+</div>
+</div>
+<script>
+
+function seedFrom(s){ let h=2166136261>>>0; for(const c of s){h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0;} return h; }
+function rngOf(a){ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+function normAlbum(s){ return String(s||'').replace(/\s+/g,'').toUpperCase(); }
+function variantCode(album){ return (seedFrom('KOD-SOZ3-'+normAlbum(album))%9000+1000).toString(); }
+function shuffled(a,R){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.'); const neg=a.startsWith('-'); if(neg) a=a.slice(1);
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); return (neg?'−':'')+(b&&+b?a+','+b.replace(/0+$/,''):a); }
+const p2=n=>String(n).padStart(2,'0');
+const dstr=d=>`${p2(d.d)}.${p2(d.m)}.${d.y}`;
+const NORMA='PN-HD 60364-6:2016-07';
+const OBIEKTY=['warsztat samochodowy','sklep spożywczy','biuro rachunkowe','dom jednorodzinny','pracownia szkolna','zakład stolarski','gabinet stomatologiczny','piekarnia'];
+const OBW=[['oświetlenie','B',10],['gniazda — pokoje','B',16],['gniazda — kuchnia','B',20],['łazienka','B',16],['zmywarka','B',16],['kocioł grzewczy','B',10],
+ ['sprężarka','C',16],['gniazda 400 V — warsztat','C',20],['piec / płyta 400 V','B',20],['brama wjazdowa','B',6],['klimatyzacja','C',10],['oświetlenie zewnętrzne','B',6],['gniazda — zaplecze','B',16],['wentylacja','C',6]];
+function variant(al){
+  const R=rngOf(seedFrom('SOZ3-'+normAlbum(al))), pick=a=>a[Math.floor(R()*a.length)], ri=(a,b)=>a+Math.floor(R()*(b-a+1)), V={};
+  V.obj=pick(OBIEKTY);
+  V.dp={d:ri(2,30), m:11, y:2026}; if(R()<0.3) V.dp={d:ri(1,4), m:12, y:2026};
+  const dp=V.dp, dn=d=>d.y*10000+d.m*100+d.d, okDate=(d,yrs,months)=>{ const e={d:d.d,m:d.m+months,y:d.y+yrs}; while(e.m>12){e.m-=12;e.y++;} return dn(e)>dn(dp); };
+  /* osoba mierząca — E */
+  { let d, ok=R()<0.8; do{ d={d:ri(1,28), m:ri(1,12), y:ok?ri(2022,2026):ri(2019,2021)}; }while(dn(d)>=dn(dp) || okDate(d,5,0)!==ok || Math.abs(dn({d:d.d,m:d.m,y:d.y+5})-dn(dp))<15);
+    V.e={d}; }
+  /* osoba podpisująca */
+  { const r=R(); if(r<0.7){ let d; do{ d={d:ri(1,28), m:ri(1,12), y:ri(2022,2026)}; }while(dn(d)>=dn(dp)); V.sg={k:'D', bez:false, d}; }
+    else if(r<0.82){ V.sg={k:'D', bez:true, y:ri(1988,2003)}; }
+    else if(r<0.93){ let d; do{ d={d:ri(1,28), m:ri(1,12), y:ri(2023,2026)}; }while(dn(d)>=dn(dp)); V.sg={k:'E', bez:false, d}; }
+    else { let d; do{ d={d:ri(1,28), m:ri(1,12), y:ri(2019,2021)}; }while(okDate(d,5,0)||Math.abs(dn({d:d.d,m:d.m,y:d.y+5})-dn(dp))<15); V.sg={k:'D', bez:false, d}; } }
+  /* miernik */
+  { let d, ok=R()<0.75; do{ d={d:ri(1,28), m:ri(1,12), y:ri(2025,2026)}; }while(dn(d)>=dn(dp) || okDate(d,1,0)!==ok || Math.abs(dn({d:d.d,m:d.m,y:d.y+1})-dn(dp))<10);
+    V.mier={d, nr:'MPI-'+ri(100,999)+'/'+ri(10,99)}; }
+  V.norma=R()<0.75?NORMA:'zgodnie z obowiązującymi normami i przepisami';
+  /* obwody */
+  V.ob=shuffled(OBW,R).slice(0,6).map(o=>({n:o[0], ch:o[1], In:o[2]}));
+  let nbadIso=R()<0.45?1:0, nbadZs=R()<0.6?1:(R()<0.25?2:0);
+  const idx=shuffled([0,1,2,3,4,5],R), badIso=idx.slice(0,nbadIso), idx2=shuffled([0,1,2,3,4,5],R), badZs=idx2.slice(0,nbadZs);
+  V.ob.forEach((o,i)=>{
+    o.iso=badIso.includes(i)?pick([0.2,0.35,0.48,0.6,0.75,0.82]):pick([1.6,2.4,4.5,18,46,120,240,520]);
+    const zmax=230/((o.ch==='B'?5:10)*o.In), f=badZs.includes(i)?(1.12+R()*0.5):(0.35+R()*0.55);
+    o.zs=Math.round(zmax*f*100)/100; });
+  /* RCD: RCD1 — obwody 1–3, RCD2 — obwody 4–6 */
+  const rbad=R()<0.35?(R()<0.5?0:1):-1;
+  V.rcd=[0,1].map(i=>{ const bad=i===rbad, how=pick(['I_lo','I_hi','t']);
+    let I=ri(17,28)+pick([0,0.5]), t=ri(18,62);
+    if(bad){ if(how==='I_lo') I=ri(10,14); else if(how==='I_hi') I=ri(31,36); else t=ri(320,460); }
+    return {I, t, obw:i?[4,5,6]:[1,2,3]}; });
+  return V;
+}
+
+
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const IN=(k,u,w)=>`<input type="text" class="f" data-k="${k}" style="width:${w||'6em'}" autocomplete="off"> ${u||''}`;
+const SEL=(k,o)=>`<select class="f" data-k="${k}"><option value="">—</option>${o.map(v=>`<option value="${v}">${v}</option>`).join('')}</select>`;
+const TA=(k,r)=>`<textarea class="f" data-k="${k}" rows="${r||2}"></textarea>`;
+const TN=['tak','nie'], OC=['pozytywna','negatywna'];
+const WN=['instalacja nadaje się do dalszej eksploatacji','instalacja NIE nadaje się do eksploatacji bez naprawy'];
+const swi=o=>o.bez?`świadectwo <b>${o.k}</b> „bezterminowe”, wydane w ${o.y} r.`:`świadectwo <b>${o.k}</b> wydane <b>${dstr(o.d)}</b>`;
+function questions(V){
+  const D=dstr(V.dp);
+  const head=`<div class="muted" style="margin-bottom:.4em">PROTOKÓŁ ze sprawdzenia okresowego instalacji elektrycznej · obiekt: <b>${V.obj}</b> · data pomiarów: <b>${D}</b> · układ TN-S, 230/400 V</div>`;
+  return [
+   {t:'Zadanie 1. „Daty ważności” — osoby, przyrząd, norma', p:4,
+    q:head+`<table>
+      <tr><td>a) Pomiary wykonał: ${swi({k:'E',bez:false,d:V.e.d})}, grupa 1, prace kontrolno-pomiarowe. Czy świadectwo było ważne w dniu pomiarów?</td><td>${SEL('z1_a',TN)}</td></tr>
+      <tr><td>b) Protokół (kontrolę okresową) podpisał: ${swi(V.sg)}, grupa 1. Czy ta osoba mogła podpisać kontrolę?</td><td>${SEL('z1_b',TN)}</td></tr>
+      <tr><td>c) Miernik ${V.mier.nr}, ostatnie wzorcowanie: <b>${dstr(V.mier.d)}</b>. Czy wzorcowanie było aktualne w dniu pomiarów (przyjmij 12 miesięcy)?</td><td>${SEL('z1_c',TN)}</td></tr>
+      <tr><td>d) W protokole zapisano podstawę: „<b>${V.norma}</b>”. Czy zapis jest prawidłowy?</td><td>${SEL('z1_d',TN)}</td></tr></table>`},
+   {t:'Zadanie 2. Rezystancja izolacji (napięcie probiercze 500 V)', p:3,
+    q:`<table><tr><th>nr</th><th>obwód</th><th>wynik</th><th>ocena</th></tr>
+      ${V.ob.map((o,i)=>`<tr><td>${i+1}</td><td>${o.n}</td><td><b>${fmt(o.iso,2)} MΩ</b></td><td>${SEL('z2_'+i,OC)}</td></tr>`).join('')}</table>`},
+   {t:'Zadanie 3. Samoczynne wyłączenie zasilania (U0 = 230 V)', p:6,
+    q:`Oblicz największą dopuszczalną impedancję pętli zwarcia Zs,max i oceń wynik pomiaru.
+      <table><tr><th>nr</th><th>obwód</th><th>zabezp.</th><th>zmierzone Zs</th><th>Zs,max [Ω]</th><th>ocena</th></tr>
+      ${V.ob.map((o,i)=>`<tr><td>${i+1}</td><td>${o.n}</td><td><b>${o.ch}${o.In}</b></td><td><b>${fmt(o.zs,2)} Ω</b></td><td>${IN('z3_m'+i,'','5em')}</td><td>${SEL('z3_o'+i,OC)}</td></tr>`).join('')}</table>`},
+   {t:'Zadanie 4. Wyłączniki różnicowoprądowe 30 mA', p:2,
+    q:`<table><tr><th>RCD</th><th>chroni obwody</th><th>prąd zadziałania</th><th>czas zadziałania przy 30 mA</th><th>ocena</th></tr>
+      ${V.rcd.map((r,i)=>`<tr><td>RCD ${i+1}</td><td>${r.obw.join(', ')}</td><td><b>${fmt(r.I,1)} mA</b></td><td><b>${r.t} ms</b></td><td>${SEL('z4_'+i,OC)}</td></tr>`).join('')}</table>`},
+   {t:'Zadanie 5. Wnioski', p:5,
+    q:`<table><tr><td>a) najpóźniejszy termin następnej kontroli okresowej (dd.mm.rrrr)</td><td>${IN('z5_t','','8em')}</td></tr>
+      <tr><td>b) wniosek techniczny</td><td>${SEL('z5_w',WN)}</td></tr>
+      <tr><td>c) numery obwodów do naprawy (po przecinku; obwody z negatywną oceną izolacji lub Zs oraz obwody za niesprawnym RCD; jeśli brak — wpisz „brak”)</td><td>${IN('z5_o','','10em')}</td></tr>
+      <tr><td>d) czy ten protokół jest ważnym dowodem wykonania kontroli okresowej (wszystkie wymagania formalne z zad. 1 spełnione)?</td><td>${SEL('z5_d',TN)}</td></tr></table>
+      Uwagi i zalecenia (nieoceniane, ale warto): ${TA('z5_u',3)}`}
+  ];
+}
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let AL='';
+const KEY=()=>'soz3-odp-'+AL;
+function collect(){ const A={}; $$('#tasks [data-k]').forEach(el=>{ A[el.dataset.k]=el.value; }); return A; }
+function progress(){ const f=$$('#tasks [data-k]'), n=f.filter(el=>el.value.trim()).length;
+  $('#prog').textContent=`Wypełniono ${n} z ${f.length} pól · zapis automatyczny w przeglądarce`; }
+function store(){ try{ localStorage.setItem(KEY(),JSON.stringify(collect())); }catch(e){} progress(); }
+function gen(){
+  const al=normAlbum($('#al').value); if(!al){ $('#al').focus(); return; }
+  AL=al; const V=variant(al), Q=questions(V);
+  $('#o-nm').textContent=$('#nm').value.trim()||'—'; $('#o-al').textContent=al; $('#o-code').textContent=variantCode(al);
+  $('#tasks').innerHTML=Q.map(t=>`<div class="task"><h3><span>${t.t}</span><span class="pts">${t.p} pkt</span></h3><div>${t.q}</div></div>`).join('');
+  $('#sum').textContent=Q.reduce((a,t)=>a+t.p,0);
+  let A={}; try{ A=JSON.parse(localStorage.getItem(KEY())||'{}')||{}; }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>{ if(A[el.dataset.k]!=null) el.value=A[el.dataset.k]; el.addEventListener('input',store); el.addEventListener('change',store); });
+  $('#sheet').style.display='block'; $('#bar').style.display='flex'; progress();
+  try{ localStorage.setItem('soz3-karta',JSON.stringify({nm:$('#nm').value,al})); }catch(e){}
+}
+function saveFile(){
+  if(!AL) return;
+  const nm=$('#nm').value.trim(); if(!nm){ $('#nm').focus(); $('#prog').textContent='Wpisz imię i nazwisko przed zapisaniem pliku.'; return; }
+  $('#o-nm').textContent=nm;
+  const A=collect(), now=new Date();
+  const clone=$('#sheet').cloneNode(true);
+  clone.querySelectorAll('[data-k]').forEach(el=>{ const v=A[el.dataset.k]||'', s=document.createElement('span');
+    s.className='odp'+(el.tagName==='TEXTAREA'?' long':''); if(v.trim()) s.textContent=v; else { s.textContent='—'; s.classList.add('empty'); } el.replaceWith(s); });
+  const data={kurs:'soz-ene3-protokol',wersja:1,nm,al:AL,kod:variantCode(AL),zapisano:now.toISOString(),A};
+  const css=document.querySelector('style').textContent;
+  const html=`<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><title>Odpowiedzi — ${esc(nm)} — ${esc(AL)}</title><style>${css}</style></head>
+<body><div class="wrap"><div class="hdr"><h1>Odpowiedzi: protokół sprawdzenia instalacji (SOZ)</h1><span class="muted">zapisano ${now.toLocaleString('pl-PL')}</span></div>
+<p class="muted">Plik z odpowiedziami studenta. Prowadzący wczytuje go w kluczu („Sprawdzanie oddanych prac”).</p>
+${clone.innerHTML}</div>
+<script type="application/json" id="odp">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script>
+</body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download=`SOZ_Protokol_${AL.replace(/[^A-Z0-9_-]/gi,'_')}.html`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  $('#prog').textContent=`Zapisano plik ${a.download} (folder „Pobrane”). Oddaj go w Teams → Zadania.`;
+}
+function clearMe(){
+  try{ localStorage.removeItem(KEY()); localStorage.removeItem('soz3-karta'); }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>el.value=''); $('#nm').value=''; $('#al').value='';
+  $('#sheet').style.display='none'; $('#bar').style.display='none'; AL='';
+}
+$('#go').onclick=gen; $('#al').addEventListener('keydown',e=>{ if(e.key==='Enter') gen(); });
+$('#save').onclick=saveFile; $('#pr').onclick=()=>window.print(); $('#clr').onclick=clearMe;
+$('#nm').addEventListener('input',()=>{ if(AL){ $('#o-nm').textContent=$('#nm').value.trim()||'—'; try{ localStorage.setItem('soz3-karta',JSON.stringify({nm:$('#nm').value,al:AL})); }catch(e){} } });
+try{ const s=JSON.parse(localStorage.getItem('soz3-karta')||'null'); if(s){ $('#nm').value=s.nm||''; $('#al').value=s.al||''; if(s.al) gen(); } }catch(e){}
+</script>
+</body></html>

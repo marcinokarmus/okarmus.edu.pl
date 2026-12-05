@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ćwiczenia 2 — formularz — Systemy oceny zgodności</title>
+<style>
+:root{--fg:#1d2330;--muted:#5d6675;--grid:#d9dce2;--accent:#1f6fd1;--bg:#f7f7f4;--panel:#fff}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 80px} h1{font-size:25px;margin:.2em 0} h2{font-size:19px;margin:0 0 .4em}
+.task{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:12px 0}
+.muted{color:var(--muted)} .small{font-size:.9em}
+table{border-collapse:collapse;width:100%;margin:.4em 0} th,td{border:1px solid var(--grid);padding:.3em .5em;text-align:left;vertical-align:top} th{background:#f0f2f6}
+.f{font:inherit;font-size:15px;padding:.25em .4em;border:1px solid #b9bfca;border-radius:6px;background:#fff;width:100%}
+textarea.f{resize:vertical} label.cb{display:inline-flex;gap:.3em;margin-right:1em;align-items:center}
+.nw td:first-child,.nw td:nth-child(2){white-space:nowrap}
+.card{background:#eef4fd;border-radius:8px;padding:8px 12px;margin:.4em 0}
+.doc{border:2px solid #333;border-radius:4px;padding:14px 18px;background:#fff;font-family:Georgia,serif}
+.doc h3{text-align:center;margin:.2em 0 .6em} .doc ol{padding-left:1.3em} .doc li{margin:.25em 0}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--grid);border-radius:12px;padding:8px 12px;margin-top:12px;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+button{font:inherit;padding:.4em .9em;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600} button.sec{background:#fff;color:var(--accent)}
+span.odp{display:inline-block;min-width:2em;padding:0 .3em;border-bottom:2px solid var(--accent);color:#0b3d91;font-weight:600;white-space:pre-wrap}
+span.odp.empty{color:#999;font-weight:400}
+@media print{.noprint{display:none!important} body{background:#fff}}
+</style></head>
+<body><div class="wrap">
+<h1>Ćwiczenia 2 — formularz</h1>
+<p class="muted">Systemy oceny zgodności · Energetyka III · 5.12.2026 · praca indywidualna · odpowiedzi zapisują się same w tej przeglądarce; na koniec „💾 Zapisz plik” i oddaj w Teams → Zadania „Ćwiczenia 2” — <b>do niedzieli 6.12.2026, 23:59</b>.</p>
+<div id="sheet">
+<div class="task"><h2>Student</h2>
+<table><tr><td style="width:30%">imię i nazwisko</td><td><input class="f" data-k="osoba" id="osoba"></td></tr>
+<tr><td>numer albumu</td><td><input class="f" data-k="album" id="album" style="max-width:12em"></td></tr></table></div>
+
+<div class="task"><h2>Zadanie 1. Analiza wyrobu i szkic deklaracji zgodności UE</h2>
+<p>Twój wyrób (przydzielony z ostatniej cyfry numeru albumu): <input class="f" data-k="z1_karta" id="karta" readonly style="width:4em;text-align:center;font-weight:700;background:#f0f2f6"></p>
+<div class="card" id="karta-opis">Wpisz numer albumu (na górze) — pojawi się tu opis Twojego wyrobu.</div>
+<table>
+<tr><td style="width:34%">a) kto jest producentem i dlaczego?</td><td><textarea class="f" data-k="z1_prod" rows="2"></textarea></td></tr>
+<tr><td>b) akty UE, którym podlega wyrób</td><td><label class="cb"><input type="checkbox" data-k="z1_a0"> LVD 2014/35/UE</label><label class="cb"><input type="checkbox" data-k="z1_a1"> EMC 2014/30/UE</label><label class="cb"><input type="checkbox" data-k="z1_a2"> RED 2014/53/UE</label><label class="cb"><input type="checkbox" data-k="z1_a3"> MID 2014/32/UE</label><label class="cb"><input type="checkbox" data-k="z1_a4"> ATEX 2014/34/UE</label><label class="cb"><input type="checkbox" data-k="z1_a5"> RoHS 2011/65/UE</label><label class="cb"><input type="checkbox" data-k="z1_a6"> maszyny 2006/42/WE / 2023/1230</label><br><input class="f" data-k="z1_akty_inne" placeholder="inne / uwagi"></td></tr>
+<tr><td>c) procedura oceny zgodności (moduły) i czy uczestniczy jednostka notyfikowana</td><td><textarea class="f" data-k="z1_proc" rows="2"></textarea></td></tr>
+<tr><td>d) norma zharmonizowana z wykazu Komisji (numer, rok, tytuł, dla którego aktu)</td><td><textarea class="f" data-k="z1_norma" rows="2"></textarea></td></tr></table>
+<p><b>e) Deklaracja zgodności UE</b> — wypełnij pola; podgląd tworzy się poniżej.</p>
+<table>
+<tr><td style="width:34%">1. numer (identyfikator wyrobu)</td><td><input class="f" data-k="d1"></td></tr>
+<tr><td>2. nazwa i adres producenta / upoważnionego przedstawiciela</td><td><input class="f" data-k="d2"></td></tr>
+<tr><td>3. oświadczenie o odpowiedzialności</td><td><input class="f" data-k="d3"></td></tr>
+<tr><td>4. przedmiot deklaracji (opis wyrobu, typ)</td><td><input class="f" data-k="d4"></td></tr>
+<tr><td>5. zgodność z przepisami UE (akty)</td><td><textarea class="f" data-k="d5" rows="2"></textarea></td></tr>
+<tr><td>6. normy zharmonizowane / specyfikacje</td><td><textarea class="f" data-k="d6" rows="2"></textarea></td></tr>
+<tr><td>7. jednostka notyfikowana (jeśli dotyczy)</td><td><input class="f" data-k="d7"></td></tr>
+<tr><td>8. informacje dodatkowe</td><td><input class="f" data-k="d8"></td></tr>
+<tr><td>podpisano w imieniu; miejsce, data; imię i nazwisko, stanowisko</td><td><input class="f" data-k="d9"></td></tr></table>
+<div class="doc" id="doc"></div></div>
+
+<div class="task"><h2>Zadanie 2. NANDO</h2>
+<details open style="background:#eef4ff;border-left:4px solid #1f6fd1;padding:6px 12px;border-radius:6px;margin:.3em 0 .6em"><summary><b>Jak szukać w NANDO</b> (baza jednostek notyfikowanych Komisji Europejskiej, strona po angielsku)</summary>
+<ol style="margin:.4em 0">
+<li>Otwórz: <a href="https://webgate.ec.europa.eu/single-market-compliance-space/notified-bodies" target="_blank">NANDO — Notified bodies</a>.</li>
+<li>W menu <b>Notified Bodies</b> wybierz <b>Search by legislation</b> (szukaj według aktu prawnego).</li>
+<li>Kliknij akt, np. <b>2014/32/EU Measuring Instruments Directive</b> (MID — przyrządy pomiarowe) albo <b>2014/34/EU … potentially explosive atmospheres</b> (ATEX — strefy wybuchowe).</li>
+<li>Po lewej, w polu <b>Country</b>, wybierz <b>Poland</b> i kliknij <b>Refine results</b>.</li>
+<li>W tabeli: kolumna <b>Body type</b> to numer jednostki (np. „NB 1234” — 4 cyfry, ten sam numer stoi obok znaku CE na wyrobie); <b>Body name</b> — nazwa.</li>
+<li>Kliknij nazwę jednostki: zobaczysz, dla jakich wyrobów i jakich <b>procedur</b> (modułów, oznaczanych literami, np. B, D, F) jest notyfikowana.</li>
+</ol>
+<p style="margin:.3em 0">Gotowe listy dla Polski:<br><a href="https://webgate.ec.europa.eu/single-market-compliance-space/notified-bodies/notified-body-list?filter=legislationId:154161,countryId:616,notificationStatusId:1" target="_blank">MID — Polska</a><br><a href="https://webgate.ec.europa.eu/single-market-compliance-space/notified-bodies/notified-body-list?filter=legislationId:153101,countryId:616,notificationStatusId:1" target="_blank">ATEX — Polska</a><br><a href="https://webgate.ec.europa.eu/single-market-compliance-space/notified-bodies/notified-body-list?filter=legislationId:154428,countryId:616,notificationStatusId:1" target="_blank">RED — Polska</a></p>
+<p class="muted" style="margin:.2em 0">Jeśli strona pokaże okno o plikach cookie — kliknij „Accept only essential cookies”. Dla wyrobów objętych tylko dyrektywą niskonapięciową (LVD) jednostek notyfikowanych nie ma — to też poprawna odpowiedź, napisz dlaczego.</p>
+</details>
+<table><tr><td style="width:34%">a) jedna polska jednostka notyfikowana dla MID (2014/32/UE): nazwa, numer, procedury (moduły)</td><td><textarea class="f" data-k="z2_mid" rows="2"></textarea></td></tr>
+<tr><td>b) jedna polska jednostka notyfikowana dla ATEX (2014/34/UE): nazwa, numer</td><td><textarea class="f" data-k="z2_atex" rows="2"></textarea></td></tr>
+<tr><td>c) czy dla aktu Twojego wyrobu (zad. 1) są w NANDO jednostki? dla jakich procedur? (jeśli nie — dlaczego)</td><td><textarea class="f" data-k="z2_wl" rows="2"></textarea></td></tr></table></div>
+
+<div class="task"><h2>Zadanie 3. Nadzór nad wyposażeniem pomiarowym</h2>
+<p>Firma <b>PomiarSerwis</b> wykonuje pomiary instalacji elektrycznych (kontrole okresowe). Odstęp wzorcowania ustalony w procedurze: <b>12 miesięcy</b>. Dzisiejsza data: <b>5.12.2026</b>.</p>
+<table class="nw"><tr><th>nr</th><th>przyrząd</th><th>ostatnie wzorcowanie / uwagi</th><th>czy wolno użyć dziś do wyników w protokole?</th></tr>
+<tr><td>WM-01</td><td>miernik wielofunkcyjny instalacji</td><td>15.12.2025</td><td><select class="f" data-k="z3_m0"><option value="">—</option><option>tak</option><option>nie</option><option>tylko orientacyjnie</option></select></td></tr><tr><td>WM-02</td><td>miernik rezystancji izolacji</td><td>03.11.2025</td><td><select class="f" data-k="z3_m1"><option value="">—</option><option>tak</option><option>nie</option><option>tylko orientacyjnie</option></select></td></tr><tr><td>WM-03</td><td>miernik impedancji pętli zwarcia</td><td>20.06.2026</td><td><select class="f" data-k="z3_m2"><option value="">—</option><option>tak</option><option>nie</option><option>tylko orientacyjnie</option></select></td></tr><tr><td>WM-04</td><td>tester wyłączników RCD</td><td>10.11.2026 — przed regulacją poza tolerancją, po regulacji w tolerancji</td><td><select class="f" data-k="z3_m3"><option value="">—</option><option>tak</option><option>nie</option><option>tylko orientacyjnie</option></select></td></tr><tr><td>WM-05</td><td>miernik cęgowy</td><td>brak wzorcowania; etykieta „przyrząd wskaźnikowy — nie do pomiarów protokołowanych”</td><td><select class="f" data-k="z3_m4"><option value="">—</option><option>tak</option><option>nie</option><option>tylko orientacyjnie</option></select></td></tr></table>
+<p><b>b)</b> W świadectwie wzorcowania <b>WM-04</b> z 10.11.2026 zapisano: <i>„przed regulacją — błąd poza tolerancją producenta (wskazywał czasy zadziałania RCD zaniżone o ok. 30%); po regulacji — w tolerancji”</i>. Poprzednie wzorcowanie: 08.11.2025 (w tolerancji). Które protokoły wymagają oceny?</p>
+<table class="nw"><tr><th>protokół</th><th>data pomiarów</th><th>obiekt</th><th>użyty WM-04</th><th>do oceny?</th></tr>
+<tr><td>P-101</td><td>12.01.2026</td><td>hala magazynowa A</td><td>tak</td><td><select class="f" data-k="z3_p0"><option value="">—</option><option>tak</option><option>nie</option></select></td></tr><tr><td>P-117</td><td>03.04.2026</td><td>biurowiec B</td><td>tak</td><td><select class="f" data-k="z3_p1"><option value="">—</option><option>tak</option><option>nie</option></select></td></tr><tr><td>P-130</td><td>22.07.2026</td><td>szkoła C</td><td>tak</td><td><select class="f" data-k="z3_p2"><option value="">—</option><option>tak</option><option>nie</option></select></td></tr><tr><td>P-142</td><td>14.10.2026</td><td>dom jednorodzinny D</td><td>tak</td><td><select class="f" data-k="z3_p3"><option value="">—</option><option>tak</option><option>nie</option></select></td></tr><tr><td>P-150</td><td>18.11.2026</td><td>sklep E</td><td>tak</td><td><select class="f" data-k="z3_p4"><option value="">—</option><option>tak</option><option>nie</option></select></td></tr></table>
+<p><b>c) Karta niezgodności</b></p>
+<table>
+<tr><td style="width:34%">opis niezgodności (co, gdzie, dowód)</td><td><textarea class="f" data-k="z3_opis" rows="2"></textarea></td></tr>
+<tr><td>korekcja (natychmiastowe działania wobec skutków)</td><td><textarea class="f" data-k="z3_kor" rows="2"></textarea></td></tr>
+<tr><td>przyczyna — 5 × „dlaczego?”</td><td><textarea class="f" data-k="z3_prz" rows="4"></textarea></td></tr>
+<tr><td>działanie korygujące (usunięcie przyczyny)</td><td><textarea class="f" data-k="z3_dk" rows="2"></textarea></td></tr>
+<tr><td>sprawdzenie skuteczności (jak, kto, kiedy)</td><td><textarea class="f" data-k="z3_sk" rows="2"></textarea></td></tr></table></div>
+
+<div class="task"><h2>Zadanie 4. Maszyny — trzy przypadki</h2>
+<table>
+<tr><td style="width:40%">1. Zakład łączy prasę i robota (obie z CE) w gniazdo ze wspólnym sterowaniem i osłonami. Kto i co musi zrobić?</td><td><textarea class="f" data-k="z5_1" rows="2"></textarea></td></tr>
+<tr><td>2. Utrzymanie ruchu montuje mocniejszy napęd i zwiększa prędkość maszyny (nieprzewidziane przez producenta, zmienia zagrożenia).</td><td><textarea class="f" data-k="z5_2" rows="2"></textarea></td></tr>
+<tr><td>3. Firma sprowadza dla siebie używaną tokarkę spoza UE.</td><td><textarea class="f" data-k="z5_3" rows="2"></textarea></td></tr></table></div>
+</div>
+<div class="savebar noprint"><span id="prog" class="muted"></span>
+<span><button id="save">💾 Zapisz plik</button> <button class="sec" id="pr">🖨 Drukuj</button> <button class="sec" id="clr">Wyczyść formularz</button></span></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const KARTY={"A": ["stycznik 400 V AC", "Firma <b>ElektroStart sp. z o.o.</b> (Bydgoszcz) projektuje i produkuje w Polsce stycznik ST-25: 3 bieguny, 25 A, cewka 230 V AC. Sprzedaje go hurtowniom w całej UE."], "B": ["zasilacz 230 V AC / 24 V DC na szynę DIN", "Firma <b>VoltPower sp. z o.o.</b> (Łódź) zleca produkcję zasilaczy PS-24 (5 A) fabryce w Chinach i sprzedaje je w UE pod własną marką."], "C": ["router przemysłowy LTE + Wi-Fi", "Firma <b>NetLine S.A.</b> (Gdańsk) projektuje router RX-4 do szaf sterowniczych: modem LTE, punkt dostępowy Wi-Fi, zasilanie 24 V DC. Produkuje we własnym zakładzie."], "D": ["licznik energii elektrycznej do rozliczeń", "Firma <b>MetraPol sp. z o.o.</b> (Wrocław) produkuje 3-fazowy licznik energii czynnej LM-3 przeznaczony do rozliczeń z najemcami w centrach handlowych."], "E": ["czujnik elektryczny do strefy zagrożenia wybuchem, kategoria 2", "Firma <b>ExSens sp. z o.o.</b> (Katowice) produkuje przetwornik ciśnienia z elektroniką, do stosowania w strefie 1 (urządzenie grupy II, kategorii 2G) w biogazowniach."], "F": ["szafa sterownicza od integratora", "Firma <b>AutoIntegra sp. z o.o.</b> (Poznań) buduje na zamówienie szafy sterownicze z PLC, falownikiem i aparaturą (wszystkie z CE) i sprzedaje je jako gotowy wyrób producentom maszyn."]};
+const KEY='soz-c2-indyw';
+function przydziel(){ const m=String($('#album').value||'').match(/(\d)\D*$/); $('#karta').value=m?'ABCDEF'[(+m[1])%6]:''; }
+function val(el){ return el.type==='checkbox'?(el.checked?'1':''):el.value; }
+function collect(){ const A={}; $$('#sheet [data-k]').forEach(el=>A[el.dataset.k]=val(el)); return A; }
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function docPrev(){ const A=collect(), v=k=>A[k]&&A[k].trim()?esc(A[k]).replace(/\n/g,'<br>'):'<span class="muted">…</span>';
+  $('#doc').innerHTML=`<h3>DEKLARACJA ZGODNOŚCI UE</h3><ol><li>${v('d1')}</li><li>${v('d2')}</li><li>${v('d3')}</li><li>${v('d4')}</li><li>${v('d5')}</li><li>${v('d6')}</li><li>${v('d7')}</li><li>${v('d8')}</li></ol><p>${v('d9')}</p>`; }
+function karta(){ const k=$('#karta').value; $('#karta-opis').innerHTML=k?`<b>${k} — ${KARTY[k][0]}</b><br>${KARTY[k][1]}`:'Wpisz numer albumu (na górze) — pojawi się tu opis Twojego wyrobu.'; }
+function progress(){ const f=$$('#sheet [data-k]'), n=f.filter(el=>val(el).trim()).length; $('#prog').textContent=`Wypełniono ${n} z ${f.length} pól · zapis automatyczny w przeglądarce`; }
+function store(){ przydziel(); try{ localStorage.setItem(KEY,JSON.stringify(collect())); }catch(e){} docPrev(); karta(); progress(); }
+try{ const A=JSON.parse(localStorage.getItem(KEY)||'{}'); $$('#sheet [data-k]').forEach(el=>{ const v=A[el.dataset.k]; if(v==null) return; if(el.type==='checkbox') el.checked=v==='1'; else el.value=v; }); }catch(e){}
+$$('#sheet [data-k]').forEach(el=>{ el.addEventListener('input',store); el.addEventListener('change',store); });
+przydziel(); docPrev(); karta(); progress();
+$('#save').onclick=()=>{ const A=collect(), z=(A.album||'').replace(/\s+/g,''), os=(A.osoba||'').trim(); if(!os){ $('#osoba').focus(); $('#prog').textContent='Wpisz imię i nazwisko przed zapisaniem.'; return; } if(!z){ $('#album').focus(); $('#prog').textContent='Wpisz numer albumu przed zapisaniem.'; return; }
+  const clone=$('#sheet').cloneNode(true);
+  clone.querySelectorAll('[data-k]').forEach(el=>{ const v=A[el.dataset.k]||'', s=document.createElement('span'); s.className='odp';
+    if(el.type==='checkbox'){ s.textContent=v==='1'?'☑':'☐'; } else if(v.trim()) s.textContent=v; else { s.textContent='—'; s.classList.add('empty'); } el.replaceWith(s); });
+  const now=new Date(), data={kurs:'soz-ene3-c2',album:z,osoba:os,zapisano:now.toISOString(),A};
+  const html=`<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><title>Ćwiczenia 2 — ${esc(os)} (${esc(z)})</title><style>${document.querySelector('style').textContent}</style></head><body><div class="wrap"><h1>Ćwiczenia 2 — ${esc(os)}, nr albumu ${esc(z)}</h1><p class="muted">zapisano ${now.toLocaleString('pl-PL')}</p>${clone.innerHTML}</div><script type="application/json" id="odp">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script></body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=`SOZ_C2_${z.replace(/[^\p{L}0-9_-]+/gu,'_')}.html`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  $('#prog').textContent=`Zapisano ${a.download} (folder „Pobrane”). Oddaj w Teams → Zadania.`; };
+$('#pr').onclick=()=>window.print();
+$('#clr').onclick=()=>{ if(!$('#clr').dataset.sure){ $('#clr').dataset.sure='1'; $('#clr').textContent='Na pewno? Kliknij ponownie'; return; }
+  try{ localStorage.removeItem(KEY); }catch(e){} $$('#sheet [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=false; else el.value=''; }); delete $('#clr').dataset.sure; $('#clr').textContent='Wyczyść formularz'; store(); };
+</script>
+</body></html>

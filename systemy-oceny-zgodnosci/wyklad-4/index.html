@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systemy oceny zgodności — wykład 4</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.12vw,19px)}
+table.cmp td:first-child{font-weight:600}
+table.modmap td,table.modmap th{text-align:center;vertical-align:middle} table.modmap td:first-child{text-align:left} table.modmap .qa{background:color-mix(in srgb,var(--accent2) 14%,transparent)} table.modmap small{font-weight:400}
+table.mini td{font-size:clamp(13px,1.1vw,19px);padding:.15em .5em}
+.src{color:var(--muted);font-size:.9em}
+.res{font-size:clamp(18px,1.8vw,30px)}
+.modgrid button{min-width:3.2em;font-weight:700} .modgrid button.qa{outline:3px solid var(--accent2);outline-offset:-3px}
+ol.doc{margin:0;padding-left:1.4em} ol.doc li{cursor:pointer;padding:.25em .5em;border-radius:6px;margin:.15em 0;font-size:clamp(13px,1.15vw,19px)}
+ol.doc li:hover{background:rgba(127,127,127,.12)} ol.doc li .why{display:none;font-size:.9em;margin-top:.15em}
+ol.doc li.rev .why{display:block} ol.doc li.rev[data-ok="0"]{background:rgba(210,59,59,.15)} ol.doc li.rev[data-ok="1"]{background:rgba(31,154,90,.12)}
+#mx-c{font-size:clamp(28px,3vw,52px)!important;font-weight:800;margin:.1em 0} .small{font-size:.85em} .small li{font-size:clamp(12px,1vw,16px)!important} .hid{visibility:hidden}
+.you h3{font-size:clamp(15px,1.4vw,23px)!important}
+#rc .m-norm,#rc .m-fault,#rc .m-touch{display:none} #rc[data-mode="norm"] .m-norm,#rc[data-mode="fault"] .m-fault,#rc[data-mode="touch"] .m-touch{display:inline} #rc .flow{stroke-dasharray:14 10;animation:scflow 1.2s linear infinite} #rc:not([data-mode="norm"]) #rc-box{stroke:var(--danger,#d23b3b)}
+#sc[data-mode="norm"] .p-fault,#sc[data-mode="fault"] .p-norm{display:none} #sc .flow{stroke-dasharray:14 10;animation:scflow 1.2s linear infinite} @keyframes scflow{to{stroke-dashoffset:-24}} #sc[data-mode="fault"] #sc-case{stroke:var(--danger,#d23b3b)} .scbtn{display:flex;gap:.5em;margin:.2em 0 .3em} .scbtn button{font-size:clamp(13px,1.1vw,18px)}
+table.sciaga td{padding:.12em .5em;vertical-align:top;font-size:clamp(12px,1vw,17px)!important} table.sciaga td:first-child{white-space:nowrap}
+.okv{color:#1f9a5a;font-weight:700} .badv{color:#d23b3b;font-weight:700}
+.card input,.card select{font-size:1em;padding:.15em .3em} ol.big li{font-size:clamp(16px,1.6vw,27px);margin:.35em 0}
+
+#notes .srcl li{font-size:.85em} #notes a{color:var(--accent)}</style>
+</head>
+<body>
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Start">
+  <div class="title-wrap">
+    <div class="kicker">Systemy oceny zgodności, certyfikacja instalacji i urządzeń · wykład 4</div>
+    <h1>Instalacja pod kontrolą</h1>
+    <p class="big muted">kto sprawdza, kiedy, jak wygląda dobry protokół, dokumenty w zakładzie, maszyny w skrócie</p>
+    <p class="muted">Energetyka · III rok · studia stacjonarne · mgr inż. Marcin Okarmus · zajęcia zdalne</p>
+  </div>
+  <aside class="notes">
+    <p><b>Wykład 4</b> dotyczy instalacji elektrycznej w obiekcie: kto i kiedy musi ją sprawdzić, jak przebiega sprawdzenie i co musi zawierać protokół. Na końcu — dokumenty eksploatacji w zakładzie i krótko o maszynach.</p>
+<p><b>Sterowanie:</b> ← → slajdy, N — notatki, F — pełny ekran, T — motyw.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-dzien" data-blok="Start">
+  <div class="kicker">Plan dnia</div>
+  <h2>Siedem godzin — przeplatamy</h2>
+  <table class="cmp">
+    <tr><th>godz.</th><th>co</th><th>forma</th></tr>
+    <tr><td>1</td><td>Kto i kiedy sprawdza instalację</td><td>wykład</td></tr>
+    <tr><td>2</td><td>Jak wygląda sprawdzenie i protokół</td><td>wykład</td></tr>
+    <tr><td>3</td><td><b>Wypełnij protokół</b> — Twoje wyniki pomiarów</td><td>ćwiczenie (oddawane)</td></tr>
+    <tr><td>4</td><td>Dokumenty w zakładzie, maszyny w skrócie</td><td>wykład</td></tr>
+    <tr><td>5–7</td><td><b>Ćwiczenia 2</b>: od wyrobu do deklaracji, mierniki, maszyny</td><td>ćwiczenia</td></tr>
+  </table>
+  <p class="info">przerwy: po 2., po 4. i w trakcie ćwiczeń 2<br>pytania zawsze na czacie</p>
+  <aside class="notes">
+    <p>Plan dnia: dwie godziny wykładu (kto, kiedy, jak sprawdza instalację), godzina ćwiczenia z protokołu (oddawane), godzina wykładu (dokumenty w zakładzie, maszyny), trzy godziny ćwiczeń 2.</p>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-system" data-blok="Start">
+  <div class="kicker">Słowo z nazwy przedmiotu · najpierw czat</div>
+  <h2>„Systemy oceny zgodności” — co to za „system”?</h2>
+  <div class="cols c64">
+    <div>
+      <div id="sys-chain" class="chain"></div>
+      <div class="card"><h3 id="sys-t"></h3><p id="sys-d"></p>
+        <table class="cmp"><tr><td>wyrób</td><td id="sys-w"></td></tr><tr><td>instalacja</td><td id="sys-i"></td></tr><tr><td>ludzie</td><td id="sys-l"></td></tr></table></div>
+    </div>
+    <div class="card"><h3>To nie jest urządzenie ani program</h3>
+      <p>„System” to <b>całość</b>: przepisy i normy, instytucje, procedury oceny i dokumenty, które z nich powstają.</p>
+      <p><b>Dlaczego „systemy”?</b><br>obowiązkowy — wynika z prawa (CE, kontrole, świadectwa)<br>dobrowolny — firma sama chce certyfikatu (np. ISO 9001)</p>
+      <p><b>Łańcuch zaufania:</b><br>akredytacja sprawdza jednostki,<br>jednostki sprawdzają wyroby i firmy,<br>nadzór sprawdza rynek.</p></div>
+  </div>
+  <p class="info"><span class="src">[SOZ1]</span></p>
+  <aside class="notes">
+    <p><b>„System” w nazwie przedmiotu</b> to nie urządzenie ani program, lecz całość złożona z czterech warstw:</p>
+<ol><li><b>zasady</b> — przepisy i normy (co trzeba spełnić);</li>
+<li><b>instytucje</b> — kto ocenia i kto pilnuje (producent, jednostki notyfikowane, Polskie Centrum Akredytacji, organy nadzoru rynku, nadzór budowlany, UDT, komisje kwalifikacyjne);</li>
+<li><b>procedury</b> — jak się ocenia (moduły oceny zgodności, pomiary, egzaminy, audyty);</li>
+<li><b>dowody</b> — dokumenty, które powstają (deklaracja zgodności UE, certyfikat, protokół, świadectwo kwalifikacyjne, decyzja UDT).</li></ol>
+<p><b>Dlaczego „systemy”?</b> Obok siebie działają system obowiązkowy (wynikający z prawa) i dobrowolny (np. certyfikacja ISO 9001). <b>Łańcuch zaufania:</b> akredytacja sprawdza jednostki oceniające, jednostki sprawdzają wyroby i firmy, nadzór rynku sprawdza, co trafia do sprzedaży [SOZ1].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[SOZ1]</b> Ustawa z 13 kwietnia 2016 r. o systemach oceny zgodności i nadzoru rynku, art. 1 — zakres: zasady oceny zgodności wyrobów, obowiązki podmiotów gospodarczych, akredytacja (Polskie Centrum Akredytacji), autoryzacja i notyfikacja jednostek, nadzór rynku (tekst jedn. Dz.U. 2025 poz. 568) — <a href="https://eli.gov.pl/api/acts/DU/2016/542/text.html" target="_blank">https://eli.gov.pl/api/acts/DU/2016/542/text.html</a></li></ul>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-start" data-blok="Start">
+  <div class="kicker">Rozgrzewka · odpowiedz na czacie</div>
+  <h2>Kiedy ostatnio ktoś sprawdzał instalację elektryczną w Twoim domu?</h2>
+  <div class="cols c3">
+    <div class="card"><h3>A</h3><p>w ostatnich 5 latach</p></div>
+    <div class="card"><h3>B</h3><p>dawniej</p></div>
+    <div class="card"><h3>C</h3><p>nie wiem / nigdy</p></div>
+  </div>
+  <p class="info">wpisz na czacie literę</p>
+  <aside class="notes">
+    <p>Instalację elektryczną w każdym budynku — także w domu jednorodzinnym — trzeba sprawdzać <b>co najmniej raz na 5 lat</b>. Obowiązek ma właściciel lub zarządca [PB62].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li></ul>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-daty" data-blok="Start">
+  <div class="kicker">Jedna zasada na cały dzień</div>
+  <h2>Na protokole wszystko ma „datę ważności”</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Człowiek</h3><p>świadectwo kwalifikacyjne — ważne 5 lat</p></div>
+    <div class="card"><h3>Miernik</h3><p>świadectwo wzorcowania — zwykle co rok</p></div>
+    <div class="card"><h3>Norma</h3><p>zawsze z rokiem wydania</p></div>
+  </div>
+  <p class="info">jeśli choć jedna z tych rzeczy jest „po terminie”, protokół można podważyć <span class="src">[PE54, M61557]</span></p>
+  <aside class="notes">
+    <p><b>Najważniejsze.</b> Protokół ze sprawdzenia jest dowodem tylko wtedy, gdy każdy jego element jest aktualny: osoba ma ważne świadectwo kwalifikacyjne (ważne 5 lat; dawne bezterminowe świadectwa straciły ważność w lipcu 2026 r.) [PE54, SEP], przyrząd ma aktualne świadectwo wzorcowania, a w protokole podano normę z rokiem wydania.</p>
+<p><b>Warto wiedzieć.</b> Odstępu wzorcowania mierników nie ustala przepis — wynika z zaleceń producenta i wymagań klienta; w praktyce zwykle co 12 miesięcy. Przyrządy do sprawdzania instalacji powinny spełniać normy serii PN-EN 61557 [M61557].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[SEP]</b> SEP Oddział Warszawski: „Bezterminowe świadectwa kwalifikacyjne SEP utraciły ważność 3 lipca 2026 r.” — <a href="https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r" target="_blank">https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r</a></li><li><b>[M61557]</b> PN-EN 61557 (seria) Bezpieczeństwo elektryczne w niskonapięciowych sieciach elektroenergetycznych — przyrządy do sprawdzania, pomiarów lub monitorowania środków ochronnych (norma PKN) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-rodzaje" data-blok="Kto i kiedy">
+  <div class="kicker">Dwa rodzaje sprawdzeń · kliknij</div>
+  <h2>Odbiorcze czy okresowe?</h2>
+  <div id="rodz-chain" class="chain"></div>
+  <div class="card"><h3 id="rodz-t"></h3><p id="rodz-a"></p><p id="rodz-b"></p><p id="rodz-c"></p></div>
+  <p class="info">technika pomiarów w obu przypadkach ta sama — norma PN-HD 60364-6:2016 <span class="src">[HD, PB62]</span></p>
+  <aside class="notes">
+    <p><b>Sprawdzenie odbiorcze</b> — dla nowej instalacji oraz po rozbudowie lub przeróbce, przed oddaniem do użytku; wykonuje je wykonawca.</p>
+<p><b>Sprawdzenie okresowe</b> — w czasie użytkowania, co najmniej raz na 5 lat; zleca je właściciel lub zarządca obiektu [PB62].</p>
+<p>Technikę obu opisuje norma PN-HD 60364-6 „Sprawdzanie”: oględziny, próby i pomiary, ocena, protokół [HD].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-kiedy" data-blok="Kto i kiedy">
+  <div class="kicker">Kiedy · kliknij obiekt</div>
+  <h2>Jak często?</h2>
+  <div id="kiedy-chain" class="chain"></div>
+  <div class="cols">
+    <div class="card"><h3 id="kiedy-t"></h3><p><b>Elektryka:</b> <span id="kiedy-a"></span></p><p><b>Inne kontrole:</b> <span id="kiedy-b"></span></p></div>
+    <div class="card"><h3>Kto odpowiada</h3><p id="kiedy-c"></p></div>
+  </div>
+  <p class="info"><span class="src">[PB62]</span></p>
+  <aside class="notes">
+    <p><b>Najważniejsze.</b> Prawo budowlane (art. 62) wymaga badania instalacji elektrycznej i piorunochronnej <b>co najmniej raz na 5 lat</b> w każdym obiekcie [PB62]. Zakres: sprawność połączeń, osprzętu, zabezpieczeń i środków ochrony od porażeń, rezystancja izolacji przewodów i uziemień.</p>
+<p><b>Warto wiedzieć.</b> Dodatkowo: co roku — m.in. instalacje gazowe i przewody kominowe; w dużych budynkach (powierzchnia zabudowy ponad 2000 m²) ta kontrola budowlana odbywa się dwa razy w roku. Instalacji elektrycznej te dodatkowe kontrole nie dotyczą — ona zawsze „co 5 lat”.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li></ul>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-kto" data-blok="Kto i kiedy">
+  <div class="kicker">Kto może · najpierw typujesz na czacie: TAK / NIE</div>
+  <h2>Czy ta osoba może przeprowadzić 5-letnią kontrolę i podpisać protokół?</h2>
+  <div class="cols">
+    <div class="you"><h3>1. Elektryk ze świadectwem <b>E</b> (eksploatacja), ważnym</h3><details><summary>odpowiedź</summary><p><b>NIE</b> — do kontroli potrzebne świadectwo <b>D</b> (dozór) lub uprawnienia budowlane.</p></details></div>
+    <div class="you"><h3>2. Inżynier ze świadectwem <b>D</b>, ważnym, grupa 1 (elektryczne)</h3><details><summary>odpowiedź</summary><p><b>TAK</b>.</p></details></div>
+    <div class="you"><h3>3. Elektryk z „bezterminowym” świadectwem D z 1998 r.</h3><details><summary>odpowiedź</summary><p><b>NIE</b> — bezterminowe świadectwa straciły ważność w lipcu 2026 r.</p></details></div>
+    <div class="you"><h3>4. Osoba z uprawnieniami budowlanymi w specjalności instalacyjnej elektrycznej</h3><details><summary>odpowiedź</summary><p><b>TAK</b> — uprawnienia budowlane też dają to prawo.</p></details></div>
+  </div>
+  <p class="info"><span class="src">[PB62, PE54, SEP]</span></p>
+  <aside class="notes">
+    <p><b>Najważniejsze.</b> Kontrolę instalacji elektrycznej wymaganą przez Prawo budowlane (art. 62) może przeprowadzić osoba z kwalifikacjami <b>dozoru</b> (świadectwo <b>D</b>) albo z uprawnieniami budowlanymi w specjalności instalacyjnej w zakresie instalacji elektrycznych [PB62].</p>
+<ul><li>Świadectwo <b>E</b> (eksploatacja) uprawnia do wykonywania prac, np. pomiarów, ale nie do samodzielnego podpisania kontroli.</li>
+<li>Świadectwa są ważne <b>5 lat</b> [PE54]; dawne bezterminowe świadectwa straciły ważność w lipcu 2026 r. [SEP].</li></ul>
+<p><b>Częsty błąd:</b> „mam uprawnienia SEP, więc mogę wszystko” — liczy się rodzaj (E/D), grupa urządzeń i data ważności.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[SEP]</b> SEP Oddział Warszawski: „Bezterminowe świadectwa kwalifikacyjne SEP utraciły ważność 3 lipca 2026 r.” — <a href="https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r" target="_blank">https://mailing.sep.warszawa.pl/aktualnosci/1992-bezterminowe-swiadectwa-kwalifikacyjne-sep-utracily-waznosc-3-lipca-2026-r</a></li></ul>
+  </aside>
+</section>
+<!-- 9 -->
+<section class="slide" id="s-swiad" data-blok="Kto i kiedy">
+  <div class="kicker">Przeczytaj świadectwo</div>
+  <h2>Co jest napisane na świadectwie kwalifikacyjnym?</h2>
+  <div class="cols c64">
+    <div class="card" style="border:2px dashed var(--muted)">
+      <h3>ŚWIADECTWO KWALIFIKACYJNE (przykład)</h3>
+      <p>stanowisko: <b>DOZORU</b> (D)</p>
+      <p>grupa: <b>1</b> — urządzenia, instalacje i sieci elektroenergetyczne</p>
+      <p>zakres: urządzenia do 1 kV …</p><p>rodzaj prac: m.in. <b>czynności kontrolno-pomiarowe</b></p>
+      <p>ważne do: <b>za 5 lat od wydania</b></p>
+    </div>
+    <div class="card"><h3>Trzy pytania przy każdym protokole</h3><ol><li>czy to D (dozór), a nie tylko E (eksploatacja)?</li><li>czy grupa (1 = elektryczne) i zakres pasują do instalacji?</li><li>czy świadectwo było ważne w dniu pomiarów?</li></ol></div>
+  </div>
+  <p class="info"><span class="src">[KWAL, PE54]</span></p>
+  <aside class="notes">
+    <p>Świadectwo kwalifikacyjne określa: <b>stanowisko</b> — eksploatacji (E) lub dozoru (D); <b>grupę</b> urządzeń — 1 elektryczne, 2 cieplne, 3 gazowe; <b>zakres</b> urządzeń i <b>rodzaj prac</b> (obsługa, konserwacja, remont lub naprawa, montaż lub demontaż, czynności kontrolno-pomiarowe); <b>datę ważności</b> (5 lat) [KWAL, PE54].</p>
+<p><b>Przy każdym protokole sprawdź:</b> E czy D? właściwa grupa i zakres? ważne w dniu pomiarów?</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[KWAL]</b> Rozporządzenie MKiŚ z 1 lipca 2022 r. w sprawie szczegółowych zasad stwierdzania posiadania kwalifikacji przez osoby zajmujące się eksploatacją urządzeń, instalacji i sieci (Dz.U. 2022 poz. 1392), § 4–5 — <a href="https://eli.gov.pl/eli/DU/2022/1392/ogl" target="_blank">https://eli.gov.pl/eli/DU/2022/1392/ogl</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li></ul>
+  </aside>
+</section>
+<!-- 10 -->
+<section class="slide" id="s-quiz1" data-blok="Kto i kiedy">
+  <div class="kicker">Podsumowanie części 1 · TAK / NIE na czacie</div>
+  <h2>Trzy szybkie pytania</h2>
+  <div class="cols c3">
+    <div class="you"><h3>1. Dom jednorodzinny nie musi mieć kontroli instalacji elektrycznej.</h3><details><summary>odpowiedź</summary><p>NIE — każdy budynek, co najmniej raz na 5 lat.</p></details></div>
+    <div class="you"><h3>2. Kontrolę okresową zleca wykonawca instalacji.</h3><details><summary>odpowiedź</summary><p>NIE — właściciel lub zarządca. Wykonawca robi sprawdzenie odbiorcze.</p></details></div>
+    <div class="you"><h3>3. Do podpisania kontroli wystarczy świadectwo E.</h3><details><summary>odpowiedź</summary><p>NIE — potrzebne D (lub uprawnienia budowlane).</p></details></div>
+  </div>
+  <aside class="notes">
+    <p><b>Odpowiedzi:</b> (1) nie — każdy budynek, co najmniej raz na 5 lat [PB62]; (2) nie — kontrolę okresową zleca właściciel lub zarządca, wykonawca robi sprawdzenie odbiorcze; (3) nie — potrzebne świadectwo D lub uprawnienia budowlane [PB62].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li></ul>
+  </aside>
+</section>
+<!-- 11 -->
+<section class="slide" id="s-etapy" data-blok="Jak — protokół">
+  <div class="kicker">Część 2 · jak wygląda sprawdzenie</div>
+  <h2>Trzy etapy</h2>
+  <div class="cols c3">
+    <div class="card"><h3>1. Oględziny</h3><p>oglądam instalację, zanim cokolwiek zmierzę</p></div>
+    <div class="card"><h3>2. Próby i pomiary</h3><p>miernikiem: przewód ochronny, izolacja, czy wyłącznik zadziała przy zwarciu, wyłączniki różnicowoprądowe (RCD)</p></div>
+    <div class="card"><h3>3. Ocena i protokół</h3><p>każdy wynik porównany z wymaganiem → wniosek</p></div>
+  </div>
+  <p class="info"><span class="src">[HD]</span></p>
+  <aside class="notes">
+    <p>Sprawdzenie instalacji według PN-HD 60364-6 ma trzy etapy [HD]:</p>
+<ol><li><b>Oględziny</b> — przed pomiarami: czy instalacja jest kompletna, poprawnie dobrana i nieuszkodzona.</li>
+<li><b>Próby i pomiary</b> — m.in. ciągłość przewodów ochronnych, rezystancja izolacji, skuteczność samoczynnego wyłączenia zasilania, działanie wyłączników różnicowoprądowych (RCD); norma wymienia też np. biegunowość, kolejność faz, próby funkcjonalne.</li>
+<li><b>Ocena i protokół</b> — każdy wynik porównany z wymaganiem, wniosek końcowy.</li></ol><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 12 -->
+<section class="slide" id="s-ogl" data-blok="Jak — protokół">
+  <div class="kicker">Oględziny · kliknij, żeby zobaczyć dlaczego</div>
+  <h2>Na co patrzę, zanim włączę miernik?</h2>
+  <ol class="doc">
+    <li data-ok="1">obwody w rozdzielnicy są opisane <div class="why">bez opisu nie wiadomo, co wyłączyć — i co mierzyć</div></li>
+    <li data-ok="1">zabezpieczenie pasuje do przekroju przewodu <div class="why">np. przewód 1,5 mm² za wyłącznikiem 25 A — przewód może się przegrzać, zanim wyłącznik zadziała</div></li>
+    <li data-ok="1">przewody ochronne (żółto-zielone) są podłączone <div class="why">bez przewodu ochronnego PE metalowa obudowa urządzenia może znaleźć się pod napięciem</div></li>
+    <li data-ok="1">osłony, puszki, gniazda — całe, bez śladów nadpalenia <div class="why">ślady nadpalenia zwykle oznaczają luźne połączenie, które się grzeje</div></li>
+    <li data-ok="1">jest wyłącznik różnicowoprądowy tam, gdzie wymagany (np. gniazda, łazienka) <div class="why">RCD chroni człowieka przy dotyku</div></li>
+    <li data-ok="1">jest schemat / dokumentacja <div class="why">punkt odniesienia — co miało być wykonane</div></li>
+  </ol>
+  <aside class="notes">
+    <p><b>Oględziny</b> wykonuje się przed pomiarami. Najczęstsze punkty: opis obwodów w rozdzielnicy; dobór zabezpieczenia do przekroju przewodu (np. 1,5 mm² za wyłącznikiem 25 A — źle); podłączone przewody ochronne PE; stan osłon i osprzętu (ślady nadpalenia = luźne połączenie); obecność wyłączników różnicowoprądowych tam, gdzie są wymagane; dostępność schematu i dokumentacji [HD].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 13 -->
+<section class="slide" id="s-iso" data-blok="Jak — protokół">
+  <div class="kicker">Pomiar · przewody ochronne i izolacja</div>
+  <h2>Czy prąd płynie tam, gdzie ma płynąć — i nigdzie indziej?</h2>
+  <div class="cols">
+    <div class="card"><h3>Jak mierzy się izolację</h3>
+      <svg viewBox="0 0 380 190" font-family="system-ui" font-size="12" style="width:100%;max-height:34vh">
+        <rect x="10" y="20" width="70" height="140" rx="6" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="45" y="14" text-anchor="middle" font-weight="700">rozdzielnica</text>
+        <line x1="30" y1="45" x2="48" y2="35" stroke="currentColor" stroke-width="2.5"/><text x="45" y="62" text-anchor="middle" font-size="10" fill="var(--muted)">wyłączone</text>
+        <line x1="50" y1="45" x2="300" y2="45" stroke="currentColor" stroke-width="2.5"/><text x="90" y="40" font-weight="700">L</text>
+        <line x1="50" y1="95" x2="300" y2="95" stroke="var(--accent)" stroke-width="2.5"/><text x="90" y="90" font-weight="700" fill="var(--accent)">N</text>
+        <line x1="50" y1="145" x2="300" y2="145" stroke="#1f9a5a" stroke-width="3"/><line x1="50" y1="145" x2="300" y2="145" stroke="#e8c21a" stroke-width="3" stroke-dasharray="7 9"/><text x="90" y="140" font-weight="700" fill="#1f9a5a">PE</text>
+        <rect x="300" y="30" width="70" height="130" rx="6" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="335" y="86" text-anchor="middle" font-size="11">odbiorniki</text><text x="335" y="100" text-anchor="middle" font-size="11" font-weight="700">odłączone</text>
+        <g stroke="var(--danger,#d23b3b)" stroke-width="1.6" fill="none"><path d="M240 95 v10 l-5 3 l10 6 l-10 6 l10 6 l-5 3 v16"/><path d="M270 45 v10 l-5 3 l10 6 l-10 6 l10 6 l-5 3 v16"/></g>
+        <text x="372" y="182" text-anchor="end" font-size="11" fill="var(--danger,#d23b3b)">izolacja = bardzo duży opór (MΩ)</text>
+        <line x1="150" y1="45" x2="150" y2="95" stroke="var(--violet,#7b4fd0)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="150" cy="45" r="4" fill="var(--violet,#7b4fd0)"/><circle cx="150" cy="95" r="4" fill="var(--violet,#7b4fd0)"/>
+        <line x1="150" y1="95" x2="150" y2="108" stroke="var(--violet,#7b4fd0)" stroke-width="2"/>
+        <rect x="112" y="108" width="76" height="26" rx="5" fill="var(--panel)" stroke="var(--violet,#7b4fd0)" stroke-width="2"/><text x="150" y="126" text-anchor="middle" font-weight="700" fill="var(--violet,#7b4fd0)">500 V DC</text>
+        <line x1="150" y1="134" x2="150" y2="145" stroke="var(--violet,#7b4fd0)" stroke-width="2"/><circle cx="150" cy="145" r="4" fill="var(--violet,#7b4fd0)"/>
+        <text x="158" y="74" font-size="11" fill="var(--violet,#7b4fd0)">L+N razem ↔ PE</text>
+      </svg>
+      <p class="small">Osobny pomiar: <b>ciągłość przewodu ochronnego PE</b> — czy PE dochodzi do każdego gniazda i obudowy. Dobry wynik to mała rezystancja.</p></div>
+    <div class="card"><h3>Rezystancja izolacji</h3><p>miernik podaje 500 V między przewodami; wynik w MΩ</p>
+      <p>wymaganie: <b>co najmniej 1 MΩ</b></p>
+      <p>Twój wynik: <input id="iso-r" type="text" value="0,6" style="width:5em"> MΩ</p>
+      <p id="iso-v" class="res"></p></div>
+  </div>
+  <p class="info">dotyczy zwykłych obwodów 230/400 V <span class="src">[HD]</span></p>
+  <aside class="notes">
+    <p><b>Ciągłość przewodów ochronnych</b> — sprawdza, czy przewód PE dochodzi do każdego gniazda i obudowy (mała rezystancja = dobrze).</p>
+<p><b>Rezystancja izolacji</b> — przy wyłączonej instalacji i odłączonych odbiornikach miernik podaje napięcie stałe między przewodami (np. L+N a PE) i mierzy rezystancję izolacji między nimi. Dla zwykłych obwodów 230/400 V: napięcie probiercze 500 V, wymaganie <b>co najmniej 1 MΩ</b> [HD]. (Obwody bardzo niskiego napięcia SELV/PELV: 250 V i 0,5 MΩ.)</p>
+<p><b>Warto wiedzieć.</b> Dobra instalacja ma zwykle setki MΩ. Wynik tuż powyżej 1 MΩ jest formalnie poprawny, ale wskazuje na problem — warto go opisać w uwagach. Przed pomiarem odłącza się odbiorniki elektroniczne.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 14 -->
+<section class="slide" id="s-zs" data-blok="Jak — protokół">
+  <div class="kicker">Pomiar · najważniejszy w protokole · przełącz: praca normalna / zwarcie</div>
+  <h2>Czy wyłącznik zadziała na czas, gdy obudowa „dostanie” napięcie?</h2>
+  <div class="card" style="padding:.4em .8em">
+    <div class="scbtn"><button id="sc-norm">praca normalna</button> <button id="sc-fault">⚡ zwarcie do obudowy</button></div>
+    <svg id="sc" data-mode="fault" viewBox="0 0 760 330" font-family="system-ui" font-size="13" style="width:100%;max-height:40vh">
+            <!-- sieć / transformator -->
+      <rect x="20" y="55" width="100" height="235" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <text x="70" y="47" text-anchor="middle" font-weight="700">sieć, U0 = 230 V</text>
+      <circle cx="60" cy="165" r="26" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><text x="60" y="172" text-anchor="middle" font-size="22">~</text>
+      
+      <line x1="60" y1="139" x2="60" y2="80" stroke="currentColor" stroke-width="2"/>
+      <line x1="60" y1="191" x2="60" y2="250" stroke="currentColor" stroke-width="2"/>
+      <circle cx="60" cy="250" r="4" fill="currentColor"/>
+      <line x1="60" y1="250" x2="60" y2="268" stroke="currentColor" stroke-width="2"/>
+      <line x1="46" y1="268" x2="74" y2="268" stroke="currentColor" stroke-width="2"/><line x1="51" y1="274" x2="69" y2="274" stroke="currentColor" stroke-width="2"/><line x1="56" y1="280" x2="64" y2="280" stroke="currentColor" stroke-width="2"/>
+      <!-- przewody -->
+      <line x1="60" y1="80" x2="630" y2="80" stroke="currentColor" stroke-width="2.5"/>
+      <polyline points="95,250 95,170 710,170 710,80 690,80" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      <polyline points="60,250 660,250 660,235" fill="none" stroke="#1f9a5a" stroke-width="3"/>
+      <polyline points="60,250 660,250" fill="none" stroke="#e8c21a" stroke-width="3" stroke-dasharray="7 9"/>
+      <text x="135" y="74" font-weight="700">L</text><text x="135" y="164" font-weight="700" fill="var(--accent)">N</text><text x="135" y="244" font-weight="700" fill="#1f9a5a">PE (żółto-zielony)</text>
+      <!-- rozdzielnica -->
+      <rect x="230" y="55" width="120" height="235" rx="8" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <text x="290" y="47" text-anchor="middle" font-weight="700">rozdzielnica</text>
+      <rect x="262" y="68" width="56" height="24" rx="4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/>
+      <text id="zs-lbl" x="290" y="85" text-anchor="middle" font-weight="700">B16</text>
+      <text x="290" y="110" text-anchor="middle" font-size="11" fill="var(--muted)">wyłącznik nadprądowy</text>
+      <text x="290" y="282" text-anchor="middle" font-size="10" fill="var(--muted)">(RCD — następny slajd)</text>
+      <!-- dom -->
+      <polygon points="400,110 575,28 750,110 750,305 400,305" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+      <text x="575" y="62" text-anchor="middle" font-weight="700">dom</text>
+      <!-- odbiornik w metalowej obudowie -->
+      <rect x="590" y="62" width="140" height="173" rx="8" fill="color-mix(in srgb,var(--muted) 10%,transparent)" stroke="currentColor" stroke-width="3" id="sc-case"/>
+      <rect x="630" y="72" width="60" height="16" rx="3" fill="var(--panel)" stroke="currentColor" stroke-width="2"/>
+      <text x="660" y="108" text-anchor="middle" font-size="11">silnik / grzałka</text>
+      <text x="660" y="215" text-anchor="middle" font-size="12" font-weight="700">metalowa obudowa</text>
+      <text x="660" y="229" text-anchor="middle" font-size="11">(np. pralka)</text>
+      <circle cx="660" cy="235" r="4" fill="#1f9a5a"/>
+      <g class="p-fault"><polyline points="615,80 604,98 622,106 600,122 592,128" fill="none" stroke="var(--danger,#d23b3b)" stroke-width="3"/>
+        <text x="600" y="150" font-size="12" font-weight="700" fill="var(--danger,#d23b3b)">zwarcie</text><text x="600" y="164" font-size="12" font-weight="700" fill="var(--danger,#d23b3b)">L → obudowa</text></g>
+      <!-- miernik -->
+      <line x1="440" y1="80" x2="440" y2="190" stroke="var(--violet,#7b4fd0)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="440" cy="80" r="4" fill="var(--violet,#7b4fd0)"/>
+      <line x1="500" y1="240" x2="500" y2="250" stroke="var(--violet,#7b4fd0)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="500" cy="250" r="4" fill="var(--violet,#7b4fd0)"/>
+      <rect x="420" y="190" width="100" height="50" rx="6" fill="var(--panel)" stroke="var(--violet,#7b4fd0)" stroke-width="2"/>
+      <text x="470" y="211" text-anchor="middle" font-weight="700" fill="var(--violet,#7b4fd0)">miernik Zs</text><text x="470" y="229" text-anchor="middle" font-size="11">w gniazdku: L–PE</text>
+      <text x="470" y="290" text-anchor="middle" font-size="12" fill="var(--violet,#7b4fd0)">tu mierzymy</text>
+      <!-- drogi prądu -->
+      <path class="p-norm flow" d="M60 139 L60 80 L630 80 M690 80 L710 80 L710 170 L95 170 L95 250 L60 250 L60 191" fill="none" stroke="var(--accent)" stroke-width="7" stroke-opacity=".35"/>
+      <path class="p-fault flow" d="M60 139 L60 80 L615 80 L604 98 L622 106 L592 128 L592 233 L660 233 L660 250 L60 250 L60 191" fill="none" stroke="var(--accent2)" stroke-width="7" stroke-opacity=".55"/>
+      <g class="p-fault" fill="var(--accent2)"><polygon points="196,74 208,80 196,86"/><polygon points="476,74 488,80 476,86"/><polygon points="586,170 592,182 598,170"/><polygon points="464,244 452,250 464,256"/><polygon points="214,244 202,250 214,256"/><polygon points="54,120 60,108 66,120"/></g>
+      <g class="p-fault" font-size="12" fill="var(--accent2)" font-weight="700"><text x="20" y="306">Z sieci</text><text x="380" y="72" text-anchor="middle">Z przewodu L</text><text x="300" y="268" text-anchor="middle">Z przewodu PE</text></g>
+      <text class="p-fault" x="380" y="325" text-anchor="middle" font-weight="700" fill="var(--accent2)">pętla zwarcia: Zs = Z sieci + Z przewodu L + Z przewodu PE  →  prąd zwarcia Ik = 230 V / Zs</text>
+      <text class="p-norm" x="380" y="325" text-anchor="middle" font-weight="700" fill="var(--accent)">praca normalna: prąd płynie L → odbiornik → N; przewodem PE nie płynie nic</text>
+    </svg>
+  </div>
+  <div class="cols c64" style="margin-top:.5em">
+    <div class="card" style="display:flex;gap:.6em;align-items:center">
+      <svg viewBox="0 0 300 152" font-family="system-ui" font-size="12" style="width:55%;flex:none">
+        <line x1="40" y1="8" x2="40" y2="118" stroke="currentColor"/><line x1="40" y1="118" x2="292" y2="118" stroke="currentColor"/>
+        <text x="4" y="14">długo</text><text x="4" y="114">0,01 s</text><text x="292" y="148" text-anchor="end">prąd →</text>
+        <text x="40" y="132" text-anchor="middle">In</text><text x="132" y="132" text-anchor="middle">3 × In</text><text x="174" y="132" text-anchor="middle" font-weight="700">5 × In</text><text x="232" y="132" text-anchor="middle">10 × In</text>
+        <rect x="132" y="66" width="42" height="46" fill="var(--accent2)" fill-opacity=".15"/>
+        <path d="M48 8 Q72 52 132 66 L174 72 L174 112 L290 112" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <line x1="40" y1="86" x2="292" y2="86" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="290" y="82" text-anchor="end" fill="var(--muted)">0,4 s</text>
+        <line x1="174" y1="8" x2="174" y2="118" stroke="var(--accent2)" stroke-dasharray="4 3"/><text x="180" y="22" fill="var(--accent2)" font-weight="700">Ia (B)</text>
+        <text x="46" y="80" fill="var(--accent)" font-weight="700">przeciążenie:</text><text x="46" y="102" fill="var(--accent)" font-weight="700">powoli</text>
+        <text x="180" y="102" fill="var(--accent)" font-weight="700">zwarcie: od razu</text>
+      </svg>
+      <div><p><b>In</b> — liczba na wyłączniku (B<b>16</b> → 16 A)</p><p><b>Ia</b> — prąd, przy którym wyłącza <b>natychmiast</b><br><small>B: Ia = 5 × In<br>C: Ia = 10 × In</small></p>
+      <p class="formula" style="font-size:1.05em;white-space:nowrap">Zs ≤ 230 V / Ia</p></div></div>
+    <div class="card"><p>wyłącznik <select id="zs-ch"><option>B</option><option>C</option></select>
+         <select id="zs-in"><option>6</option><option>10</option><option selected>16</option><option>20</option><option>25</option><option>32</option></select> A</p>
+      <p>zmierzone Zs: <input id="zs-z" type="text" value="1,9" style="width:4em"> Ω</p>
+      <p><span id="zs-ia"></span><br><span id="zs-max"></span></p>
+      <p id="zs-ik"></p>
+      <p id="zs-v" class="res"></p></div>
+  </div>
+  <p class="info">to samo policzysz za chwilę w swoim protokole <span class="src">[HD441, HD]</span></p>
+  <aside class="notes">
+    <p><b>Schemat.</b> W normalnej pracy prąd płynie przewodem L do odbiornika i wraca przewodem N; przewodem ochronnym PE nie płynie nic. Gdy izolacja się uszkodzi i L dotknie metalowej obudowy, prąd wraca przewodem PE — powstaje <b>pętla zwarcia</b>: sieć → L → obudowa → PE → sieć. Miernik w gniazdku (między L a PE) mierzy impedancję tej pętli, zanim dojdzie do awarii.</p>
+<p><b>Najważniejsze.</b> Przy zwarciu do obudowy prąd płynie przez pętlę zwarcia o impedancji <b>Zs</b>; prąd zwarcia Ik = 230 V / Zs. Wyłącznik nadprądowy wyłącza natychmiast, gdy prąd osiągnie <b>Ia</b>: dla charakterystyki B — 5 × In, dla C — 10 × In. (<b>In</b> to prąd znamionowy z napisu na wyłączniku, np. B16 → 16 A. Przy niewielkim przeciążeniu wyłącznik też zadziała, ale powoli — przez bimetal; natychmiast wyłącza dopiero elektromagnes, od prądu Ia.) Ochrona jest skuteczna, gdy [HD441]:</p>
+<p style="text-align:center"><b>Zs ≤ U0 / Ia</b>, gdzie U0 = 230 V</p>
+<p><b>Przykład.</b> B16: Ia = 80 A, Zs,max = 230/80 = 2,88 Ω. Zmierzone 1,9 Ω — spełnia. Dla C16 (Ia = 160 A) Zs,max = 1,44 Ω — ten sam obwód nie spełnia. Zamiana wyłącznika na „mocniejszy” może więc pogorszyć ochronę.</p>
+<p><b>Warto wiedzieć.</b> Wymagany czas wyłączenia dla obwodów odbiorczych do 32 A w układzie TN 230 V wynosi 0,4 s. W praktyce stosuje się często dodatkowy zapas, bo nagrzane przewody mają większą rezystancję niż w chwili pomiaru.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[HD441]</b> PN-HD 60364-4-41 Instalacje elektryczne niskiego napięcia — Część 4-41: Ochrona przed porażeniem elektrycznym (norma PKN, płatna) — warunek samoczynnego wyłączenia, maksymalne czasy wyłączenia — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 15 -->
+<section class="slide" id="s-rcd" data-blok="Jak — protokół">
+  <div class="kicker">Pomiar · wyłącznik różnicowoprądowy (RCD) 30 mA · przełącz sytuację</div>
+  <h2>Czy RCD zadziała szybko i przy właściwym prądzie?</h2>
+  <div class="card" style="padding:.4em .8em">
+    <div class="scbtn"><button id="rc-norm">praca normalna</button> <button id="rc-fault">⚡ zwarcie do obudowy</button> <button id="rc-touch">✋ dotyk, przerwany PE</button></div>
+    <svg id="rc" data-mode="norm" viewBox="0 0 760 330" font-family="system-ui" font-size="13" style="width:100%;max-height:40vh">
+      <rect x="20" y="55" width="100" height="235" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <text x="70" y="47" text-anchor="middle" font-weight="700">sieć, U0 = 230 V</text>
+      <circle cx="60" cy="165" r="26" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><text x="60" y="172" text-anchor="middle" font-size="22">~</text>
+      <line x1="60" y1="139" x2="60" y2="80" stroke="currentColor" stroke-width="2"/><line x1="60" y1="191" x2="60" y2="250" stroke="currentColor" stroke-width="2"/>
+      <circle cx="60" cy="250" r="4" fill="currentColor"/><line x1="60" y1="250" x2="60" y2="268" stroke="currentColor" stroke-width="2"/>
+      <line x1="46" y1="268" x2="74" y2="268" stroke="currentColor" stroke-width="2"/><line x1="51" y1="274" x2="69" y2="274" stroke="currentColor" stroke-width="2"/><line x1="56" y1="280" x2="64" y2="280" stroke="currentColor" stroke-width="2"/>
+      <line x1="60" y1="80" x2="630" y2="80" stroke="currentColor" stroke-width="2.5"/>
+      <polyline points="95,250 95,170 710,170 710,80 690,80" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      <polyline points="60,250 660,250 660,235" fill="none" stroke="#1f9a5a" stroke-width="3"/>
+      <polyline points="60,250 660,250" fill="none" stroke="#e8c21a" stroke-width="3" stroke-dasharray="7 9"/>
+      <text x="135" y="74" font-weight="700">L</text><text x="135" y="164" font-weight="700" fill="var(--accent)">N</text><text x="135" y="244" font-weight="700" fill="#1f9a5a">PE</text>
+      <!-- rozdzielnica: B16 + RCD -->
+      <rect x="200" y="55" width="160" height="235" rx="8" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <text x="280" y="47" text-anchor="middle" font-weight="700">rozdzielnica</text>
+      <rect x="212" y="68" width="44" height="24" rx="4" fill="var(--panel)" stroke="currentColor" stroke-width="2"/><text x="234" y="85" text-anchor="middle" font-weight="700" font-size="12">B16</text>
+      <rect id="rc-box" x="275" y="62" width="74" height="125" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <ellipse cx="312" cy="125" rx="12" ry="56" fill="none" stroke="var(--accent2)" stroke-width="5" stroke-opacity=".6"/>
+      <text x="312" y="205" text-anchor="middle" font-weight="700">RCD 30 mA</text>
+      <text x="312" y="221" text-anchor="middle" font-size="11" fill="var(--muted)">porównuje L i N</text>
+      <g class="m-fault m-touch"><text x="312" y="240" text-anchor="middle" font-weight="700" fill="var(--danger,#d23b3b)">ΔI ≠ 0 → WYŁĄCZA</text></g>
+      <g class="m-norm"><text x="312" y="240" text-anchor="middle" font-weight="700" fill="#1f9a5a">I₁ = I₂ → spokój</text></g>
+      <!-- dom i odbiornik -->
+      <polygon points="400,110 575,28 750,110 750,305 400,305" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+      <text x="460" y="128" font-weight="700">dom</text>
+      <rect x="590" y="62" width="140" height="173" rx="8" fill="color-mix(in srgb,var(--muted) 10%,transparent)" stroke="currentColor" stroke-width="3" id="rc-case"/>
+      <rect x="630" y="72" width="60" height="16" rx="3" fill="var(--panel)" stroke="currentColor" stroke-width="2"/>
+      <text x="660" y="108" text-anchor="middle" font-size="11">silnik / grzałka</text>
+      <text x="660" y="215" text-anchor="middle" font-size="12" font-weight="700">metalowa obudowa</text>
+      <circle cx="660" cy="235" r="4" fill="#1f9a5a"/>
+      <g class="m-fault m-touch"><polyline points="615,80 604,98 622,106 600,122 592,128" fill="none" stroke="var(--danger,#d23b3b)" stroke-width="3"/>
+        <text x="600" y="150" font-size="12" font-weight="700" fill="var(--danger,#d23b3b)">zwarcie</text><text x="600" y="164" font-size="12" font-weight="700" fill="var(--danger,#d23b3b)">L → obudowa</text></g>
+      <!-- przerwany PE + człowiek -->
+      <g class="m-touch"><path d="M622 240 l16 20 M638 240 l-16 20" stroke="var(--danger,#d23b3b)" stroke-width="4"/><text x="630" y="280" text-anchor="middle" font-size="11" font-weight="700" fill="var(--danger,#d23b3b)">przerwany PE</text></g>
+      <g class="m-touch" stroke="currentColor" stroke-width="2.5" fill="none">
+        <circle cx="545" cy="160" r="9" fill="var(--panel)"/><path d="M545 169 v40 M545 180 l45 -2 M545 180 l-14 18 M545 209 l-10 28 M545 209 l10 28"/></g>
+      <g class="m-touch"><line x1="520" y1="238" x2="570" y2="238" stroke="currentColor" stroke-width="2"/></g>
+      <!-- drogi prądu -->
+      <path class="m-norm flow" d="M60 139 L60 80 L630 80 M690 80 L710 80 L710 170 L95 170 L95 250 L60 250 L60 191" fill="none" stroke="var(--accent)" stroke-width="7" stroke-opacity=".35"/>
+      <path class="m-fault flow" d="M60 139 L60 80 L615 80 L604 98 L622 106 L592 128 L592 233 L660 233 L660 250 L60 250 L60 191" fill="none" stroke="var(--accent2)" stroke-width="7" stroke-opacity=".55"/>
+      <path class="m-touch flow" d="M60 139 L60 80 L615 80 L604 98 L622 106 L592 128 L592 178 L545 180 L545 238 L545 298 L60 298 L60 280" fill="none" stroke="var(--danger,#d23b3b)" stroke-width="7" stroke-opacity=".45"/>
+      <g class="m-touch"><text x="470" y="291" text-anchor="middle" font-size="11" font-weight="700" fill="var(--danger,#d23b3b)">ziemia</text></g>
+      <text class="m-norm" x="380" y="325" text-anchor="middle" font-weight="700" fill="var(--accent)">praca normalna: ile prądu płynie L „tam”, tyle wraca N — RCD nic nie robi</text>
+      <text class="m-fault" x="380" y="325" text-anchor="middle" font-weight="700" fill="var(--accent2)">zwarcie: prąd wraca przewodem PE, a nie N → w RCD powstaje różnica → wyłącza</text>
+      <text class="m-touch" x="380" y="325" text-anchor="middle" font-weight="700" fill="var(--danger,#d23b3b)">PE przerwany: prąd przez człowieka do ziemi; RCD wyłącza przy ≤ 30 mA, zanim stanie się krzywda</text>
+    </svg>
+  </div>
+  <div class="cols c64" style="margin-top:.5em">
+    <div class="card"><p><b>Dwa wymagania</b> (RCD 30 mA): zadziała przy prądzie <b>15–30 mA</b> i w czasie <b>do 300 ms</b> — oba naraz.</p>
+      <p class="small">Miernik w gniazdku sam wytwarza kontrolowany „upływ” prądu z L do PE.<br>Przycisk TEST na RCD sprawdza tylko mechanizm — to nie jest pomiar.</p></div>
+    <div class="card"><p>prąd zadziałania: <input id="rcd-i" type="text" value="24" style="width:4em"> mA</p><p>czas zadziałania: <input id="rcd-t" type="text" value="410" style="width:4em"> ms</p>
+      <p id="rcd-v" class="res"></p></div>
+  </div>
+  <p class="info"><span class="src">[RCD, HD]</span></p>
+  <aside class="notes">
+    <p><b>Schemat.</b> W normalnej pracy prąd płynący przewodem L wraca przewodem N. Przy zwarciu do obudowy prąd wraca przewodem PE — RCD widzi różnicę i wyłącza. Najgroźniejsza sytuacja: przerwany PE i człowiek dotykający obudowy pod napięciem — prąd płynie przez ciało do ziemi; wyłącznik nadprądowy nie zareaguje (prąd za mały), RCD 30 mA — tak. <b>Wyłącznik nadprądowy chroni przewody, RCD chroni człowieka.</b></p>
+<p><b>Jak działa RCD.</b> Porównuje prąd płynący przewodem L (do odbiornika) z prądem wracającym przewodem N. Jeśli część prądu „ucieka” inną drogą — przez człowieka lub przez PE do ziemi — powstaje różnica ΔI; przy 30 mA wyłącznik odłącza zasilanie. Miernik podczas badania sam wytwarza taki kontrolowany upływ.</p>
+<p><b>Wyłącznik różnicowoprądowy (RCD) 30 mA</b> — dwa wymagania [RCD, HD]:</p>
+<ul><li>prąd zadziałania między połową a pełną wartością znamionową: <b>15–30 mA</b>;</li>
+<li>czas zadziałania przy 30 mA: <b>nie dłużej niż 300 ms</b> (wyłączniki ogólnego typu, bez zwłoki).</li></ul>
+<p><b>Częsty błąd.</b> Przycisk TEST sprawdza tylko mechanizm — nie zastępuje pomiaru prądu i czasu zadziałania.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[RCD]</b> PN-EN 61008-1 Wyłączniki różnicowoprądowe bez wbudowanego zabezpieczenia nadprądowego (RCCB) — czasy zadziałania (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 16 -->
+<section class="slide" id="s-prot" data-blok="Jak — protokół">
+  <div class="kicker">Protokół · znajdź błędy (kliknij wiersz)</div>
+  <h2>Ten protokół ma 5 błędów — znajdź je</h2>
+  <div class="cols c64">
+    <ol class="doc" data-count="#prot-cnt">
+      <li data-ok="1">Obiekt: warsztat, ul. Polna 3; data pomiarów: 05.12.2026 <div class="why">poprawne — obiekt i data są</div></li>
+      <li data-ok="0">Wykonał: J. Nowak, świadectwo <b>E</b> nr …, ważne do 2029 — i on podpisał kontrolę okresową <div class="why">BŁĄD: do podpisania kontroli potrzebne D (lub uprawnienia budowlane)</div></li>
+      <li data-ok="0">Miernik: MPI-…, świadectwo wzorcowania z 10.10.2025 <div class="why">BŁĄD: wzorcowanie starsze niż rok — przyrząd „po terminie” w dniu pomiarów</div></li>
+      <li data-ok="0">Pomiary wykonano „zgodnie z obowiązującymi normami” <div class="why">BŁĄD: trzeba podać normę z numerem i rokiem wydania (PN-HD 60364-6:…)</div></li>
+      <li data-ok="1">Obwód 3 (gniazda, B16): Zs = 1,9 Ω, Zs,max = 2,88 Ω — ocena: pozytywna <div class="why">poprawne</div></li>
+      <li data-ok="0">Obwód 4: izolacja 0,4 MΩ — ocena: pozytywna <div class="why">BŁĄD: 0,4 MΩ &lt; 1 MΩ — ocena negatywna</div></li>
+      <li data-ok="0">Wniosek końcowy: brak <div class="why">BŁĄD: protokół musi kończyć się wnioskiem — czy instalacja nadaje się do eksploatacji, co poprawić</div></li>
+    </ol>
+    <div class="card"><h3 id="prot-cnt"></h3><p>Dobry protokół zawiera:</p><ul class="small"><li>obiekt, datę, rodzaj sprawdzenia</li><li>kto mierzył, kto podpisał i ich świadectwa</li><li>miernik i data jego wzorcowania</li><li>normę z rokiem</li><li>wyniki <b>z wymaganiem i oceną</b></li><li>wniosek i zalecenia</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>Dobry protokół ze sprawdzenia instalacji zawiera:</b> obiekt, datę i rodzaj sprawdzenia (odbiorcze / okresowe); kto wykonał pomiary i kto podpisał — z numerami i datami ważności świadectw (do podpisu kontroli okresowej — D); przyrząd pomiarowy z datą wzorcowania; normę z numerem i rokiem wydania; wyniki <b>razem z wymaganiem i oceną</b> dla każdego obwodu; wniosek końcowy i zalecenia [HD, PB62].</p>
+<p><b>Typowe błędy:</b> podpis osoby ze świadectwem E; miernik po terminie wzorcowania; „zgodnie z obowiązującymi normami” zamiast konkretnej normy; wynik niezgodny z wymaganiem oceniony pozytywnie; brak wniosku.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li></ul>
+  </aside>
+</section>
+<!-- 17 -->
+<section class="slide" id="s-cw" data-blok="Jak — protokół">
+  <div class="kicker">Teraz Ty · ćwiczenie (oddawane)</div>
+  <h2>Wypełnij protokół sprawdzenia instalacji</h2>
+  <div class="cols c46">
+    <div class="card"><h3>Jak</h3><ol><li>otwórz plik <b>C3_Karta_protokolu.html</b> (Teams → Pliki)</li><li>wpisz numer albumu — dostaniesz <b>swój</b> obiekt i wyniki pomiarów</li><li>oceń każdy obwód i elementy „z datą ważności”</li><li>wniosek końcowy</li><li>zapisz plik i oddaj w Teams → Zadania</li></ol></div>
+    <div class="card"><h3>Ściąga</h3><table class="cmp sciaga"><tr><td><b>izolacja</b></td><td>≥ 1 MΩ</td><td class="muted">rezystancja izolacji obwodu 230/400 V; mniej oznacza obwód do naprawy</td></tr><tr><td><b>In</b></td><td>liczba na wyłączniku</td><td class="muted">prąd znamionowy, np. B16 oznacza In = 16 A</td></tr><tr><td><b>Ia</b></td><td>B: Ia = 5 × In<br>C: Ia = 10 × In</td><td class="muted">prąd, przy którym wyłącznik wyłącza natychmiast</td></tr><tr><td><b>Zs,max</b></td><td>Zs,max = 230 V / Ia</td><td class="muted">największa dopuszczalna impedancja pętli zwarcia</td></tr><tr><td><b>ocena Zs</b></td><td>jeśli Zs ≤ Zs,max — ocena pozytywna</td><td class="muted">Zs = zmierzona impedancja pętli zwarcia</td></tr><tr><td><b>RCD 30 mA</b></td><td>prąd 15–30 mA <b>i</b> czas ≤ 300 ms</td><td class="muted">oba warunki naraz; gdy RCD jest niesprawny, jego obwody idą do naprawy</td></tr><tr><td><b>świadectwo</b></td><td>ważne 5 lat od wydania</td><td class="muted">„bezterminowe” — już nieważne</td></tr><tr><td><b>podpis kontroli</b></td><td>świadectwo D</td><td class="muted">samo E (eksploatacja) nie wystarcza</td></tr><tr><td><b>miernik</b></td><td>wzorcowanie ważne 12 miesięcy</td><td class="muted">liczone od daty wzorcowania do dnia pomiarów</td></tr><tr><td><b>norma</b></td><td>numer i rok wydania</td><td class="muted">„obowiązujące normy” — zapis błędny</td></tr><tr><td><b>następna kontrola</b></td><td>data pomiarów + 5 lat</td><td class="muted"></td></tr></table></div>
+  </div>
+  <p class="info">czas na zajęciach: ok. 35 min; pytania na czacie</p>
+  <aside class="notes">
+    <p><b>Ćwiczenie:</b> protokół sprawdzenia instalacji — każdy numer albumu daje inny obiekt i inne wyniki pomiarów. Ściąga: izolacja ≥ 1 MΩ; Zs ≤ 230 V / Ia (B: Ia = 5 × In, C: 10 × In); RCD 30 mA: 15–30 mA i ≤ 300 ms; świadectwo ważne 5 lat, kontrolę podpisuje osoba z D; wzorcowanie miernika — przyjmij 12 miesięcy.</p>
+  </aside>
+</section>
+<!-- 18 -->
+<section class="slide" id="s-zaklad" data-blok="Zakład i maszyny">
+  <div class="kicker">Część 3 · eksploatacja w zakładzie</div>
+  <h2>Co powinno leżeć w „segregatorze energetyka”? Kliknij</h2>
+  <ol class="doc" data-count="#seg-cnt">
+    <li data-ok="1">dokumentacja techniczna instalacji (schematy, projekt powykonawczy) <div class="why">TAK — podstawa każdej pracy i każdego sprawdzenia</div></li>
+    <li data-ok="1">protokoły ze sprawdzeń odbiorczych i okresowych <div class="why">TAK — dowód, że obowiązek z Prawa budowlanego spełniono</div></li>
+    <li data-ok="1">instrukcja eksploatacji urządzeń i instalacji <div class="why">TAK — pracodawca ma obowiązek ją opracować (przepisy BHP przy urządzeniach energetycznych)</div></li>
+    <li data-ok="1">lista osób ze świadectwami E i D oraz datami ich ważności <div class="why">TAK — kto może pracować przy urządzeniach</div></li>
+    <li data-ok="1">książka obiektu budowlanego (papierowa lub elektroniczna c-KOB) <div class="why">TAK — wpisuje się do niej m.in. kontrole okresowe</div></li>
+    <li data-ok="0">faktury za energię z ostatnich 10 lat <div class="why">NIE — to dokumenty księgowe, nie eksploatacyjne</div></li>
+  </ol>
+  <p class="info" id="seg-cnt"></p>
+  <aside class="notes">
+    <p><b>Dokumenty eksploatacji w zakładzie:</b> dokumentacja techniczna (schematy, projekt powykonawczy); protokoły ze sprawdzeń odbiorczych i okresowych; instrukcja eksploatacji urządzeń i instalacji (wymagana przez przepisy BHP przy urządzeniach energetycznych) [BHP13]; wykaz osób z uprawnieniami E/D i datami ważności; książka obiektu budowlanego — papierowa lub elektroniczna c-KOB, do której wpisuje się m.in. kontrole okresowe [KOB].</p>
+<p><b>Warto wiedzieć.</b> Prace przy urządzeniach w warunkach szczególnego zagrożenia wykonuje się na polecenie pisemne, w zespole co najmniej dwuosobowym [BHP13]. Nowe książki obiektu zakłada się od 2024 r. wyłącznie elektronicznie (c-KOB) [KOB].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[BHP13]</b> Rozporządzenie Ministra Energii z 28 sierpnia 2019 r. w sprawie bezpieczeństwa i higieny pracy przy urządzeniach energetycznych (Dz.U. 2019 poz. 1830, zm.) — § 4 instrukcja eksploatacji, § 27 polecenie pisemne i zespół; zastąpiło rozporządzenie z 2013 r. — <a href="https://api.sejm.gov.pl/eli/acts/DU/2019/1830/text.html" target="_blank">https://api.sejm.gov.pl/eli/acts/DU/2019/1830/text.html</a></li><li><b>[KOB]</b> Prawo budowlane (tekst jedn. Dz.U. 2026 poz. 524), art. 60a–60h — książka obiektu budowlanego, c-KOB; art. 64 ust. 3; ustawa z 4.12.2025 (Dz.U. 2025 poz. 1847) — książki papierowe do 31.12.2031 — <a href="https://eli.gov.pl/api/acts/DU/2026/524/text/U/D20260524Lj.pdf" target="_blank">https://eli.gov.pl/api/acts/DU/2026/524/text/U/D20260524Lj.pdf</a></li></ul>
+  </aside>
+</section>
+<!-- 19 -->
+<section class="slide" id="s-masz" data-blok="Zakład i maszyny">
+  <div class="kicker">Maszyny w skrócie · kliknij sytuację</div>
+  <h2>Trzy sytuacje, trzy różne obowiązki</h2>
+  <div id="masz-chain" class="chain"></div>
+  <div class="card"><h3 id="masz-t"></h3><p id="masz-a"></p><p class="muted" id="masz-b"></p></div>
+  <p class="info"><span class="src">[MAS, MASZ02]</span></p>
+  <aside class="notes">
+    <ul><li><b>Nowa maszyna</b> — producent przeprowadza ocenę ryzyka i ocenę zgodności, wystawia deklarację zgodności UE i znakuje CE; od 20.01.2027 według rozporządzenia (UE) 2023/1230 [MAS].</li>
+<li><b>Stara maszyna w zakładzie</b> (bez CE) — pracodawca zapewnia spełnienie minimalnych wymagań BHP (osłony, zatrzymanie awaryjne, oznakowanie, instrukcja) [MASZ02].</li>
+<li><b>Istotnie przerobiona maszyna</b> — kto ją przerobił, staje się producentem i przeprowadza ocenę zgodności od nowa.</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[MAS]</b> Rozporządzenie (UE) 2023/1230 w sprawie maszyn — stosowane od 20 stycznia 2027 r., zastępuje dyrektywę 2006/42/WE — <a href="https://eur-lex.europa.eu/eli/reg/2023/1230/oj" target="_blank">https://eur-lex.europa.eu/eli/reg/2023/1230/oj</a></li><li><b>[MASZ02]</b> Rozporządzenie Ministra Gospodarki z 30 października 2002 r. w sprawie minimalnych wymagań dotyczących bezpieczeństwa i higieny pracy w zakresie użytkowania maszyn przez pracowników podczas pracy (Dz.U. 2002 nr 191 poz. 1596) — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20021911596" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20021911596</a></li></ul>
+  </aside>
+</section>
+<!-- 20 -->
+<section class="slide" id="s-udt" data-blok="Zakład i maszyny">
+  <div class="kicker">Urządzenia pod dozorem</div>
+  <h2>Suwnica, wózek widłowy, zbiornik ciśnieniowy — tu wchodzi UDT</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Przed uruchomieniem</h3><p>badanie przez inspektora UDT → <b>decyzja</b> zezwalająca na eksploatację</p></div>
+    <div class="card"><h3>W czasie pracy</h3><p>badania okresowe przez UDT; konserwator z uprawnieniami</p></div>
+    <div class="card"><h3>Operator</h3><p>zaświadczenie kwalifikacyjne UDT (np. wózek widłowy, suwnica)</p></div>
+  </div>
+  <p class="info">znak CE dotyczy wyrobu, a decyzja UDT — jego eksploatacji w konkretnym miejscu; to dwie różne sprawy <span class="src">[UDT]</span></p>
+  <aside class="notes">
+    <p><b>Dozór techniczny.</b> Urządzenia stwarzające szczególne zagrożenie (m.in. suwnice i inne dźwignice, wózki jezdniowe podnośnikowe, zbiorniki ciśnieniowe, dźwigi) wolno eksploatować dopiero po decyzji organu dozoru technicznego (UDT); podlegają też badaniom okresowym, a obsługujący muszą mieć zaświadczenia kwalifikacyjne [UDT].</p>
+<p><b>Najważniejsze:</b> znak CE dotyczy wyrobu wprowadzanego do obrotu; decyzja UDT dotyczy eksploatacji konkretnego urządzenia w konkretnym miejscu.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[UDT]</b> Ustawa z 21 grudnia 2000 r. o dozorze technicznym (tekst jedn.) — urządzenia podlegające dozorowi, decyzja zezwalająca na eksploatację; UDT — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20011221321" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20011221321</a></li></ul>
+  </aside>
+</section>
+<!-- 21 -->
+<section class="slide" id="s-hala" data-blok="Zakład i maszyny">
+  <div class="kicker">Synteza · na czacie: kto i co?</div>
+  <h2>Firma uruchamia nową halę z suwnicą i liniami produkcyjnymi</h2>
+  <div class="cols">
+    <div class="you"><h3>Instalacja elektryczna hali</h3><details><summary>odpowiedź</summary><p>na start sprawdzenie odbiorcze i protokół (robi wykonawca); potem kontrola co najmniej co 5 lat (zleca właściciel)</p></details></div>
+    <div class="you"><h3>Nowe maszyny na linii</h3><details><summary>odpowiedź</summary><p>producent każdej maszyny daje deklarację zgodności UE i znak CE; jeśli maszyny połączono w jedną linię („zespół maszyn”), trzeba ocenić całą linię</p></details></div>
+    <div class="you"><h3>Suwnica</h3><details><summary>odpowiedź</summary><p>znak CE od producenta, przed uruchomieniem decyzja UDT, a operatorzy z zaświadczeniem kwalifikacyjnym UDT</p></details></div>
+    <div class="you"><h3>Ludzie od utrzymania ruchu</h3><details><summary>odpowiedź</summary><p>świadectwa E do wykonywania prac, D do nadzoru i podpisywania kontroli; do tego instrukcja eksploatacji</p></details></div>
+  </div>
+  <aside class="notes">
+    <p><b>Jedna hala — wszystkie obszary:</b> instalacja — sprawdzenie odbiorcze przez wykonawcę, potem kontrole okresowe co najmniej co 5 lat [PB62]; maszyny — deklaracja zgodności UE i CE od producenta, a linia działająca jako całość to „zespół maszyn” oceniany łącznie [MAS]; suwnica — CE + decyzja UDT + operatorzy z zaświadczeniami [UDT]; ludzie — świadectwa E i D, instrukcja eksploatacji [PE54, BHP13].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[MAS]</b> Rozporządzenie (UE) 2023/1230 w sprawie maszyn — stosowane od 20 stycznia 2027 r., zastępuje dyrektywę 2006/42/WE — <a href="https://eur-lex.europa.eu/eli/reg/2023/1230/oj" target="_blank">https://eur-lex.europa.eu/eli/reg/2023/1230/oj</a></li><li><b>[UDT]</b> Ustawa z 21 grudnia 2000 r. o dozorze technicznym (tekst jedn.) — urządzenia podlegające dozorowi, decyzja zezwalająca na eksploatację; UDT — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20011221321" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20011221321</a></li><li><b>[PE54]</b> Ustawa z 10 kwietnia 1997 r. – Prawo energetyczne, art. 54 (kwalifikacje osób eksploatujących urządzenia, świadectwa ważne 5 lat) — <a href="https://dlajurysty.pl/prawo/art/54prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/54prawo-energetyczne</a></li><li><b>[BHP13]</b> Rozporządzenie Ministra Energii z 28 sierpnia 2019 r. w sprawie bezpieczeństwa i higieny pracy przy urządzeniach energetycznych (Dz.U. 2019 poz. 1830, zm.) — § 4 instrukcja eksploatacji, § 27 polecenie pisemne i zespół; zastąpiło rozporządzenie z 2013 r. — <a href="https://api.sejm.gov.pl/eli/acts/DU/2019/1830/text.html" target="_blank">https://api.sejm.gov.pl/eli/acts/DU/2019/1830/text.html</a></li></ul>
+  </aside>
+</section>
+<!-- 22 -->
+<section class="slide" id="s-koniec" data-blok="Zakład i maszyny">
+  <div class="kicker">Do zapamiętania</div>
+  <h2>Pięć zdań z dzisiejszego wykładu</h2>
+  <ol class="big">
+    <li>Instalację w każdym budynku sprawdza się co najmniej raz na 5 lat.</li>
+    <li>Kontrolę podpisuje osoba ze świadectwem D (lub z uprawnieniami budowlanymi).</li>
+    <li>Sprawdzenie ma trzy etapy: oględziny, pomiary, ocena i protokół.</li>
+    <li>Każdy wynik w protokole ma wymaganie i ocenę; na końcu — wniosek.</li>
+    <li>Znak CE dotyczy wyrobu; o bezpiecznej eksploatacji decydują protokoły i instrukcje, a dla suwnic czy zbiorników ciśnieniowych — także decyzja UDT.</li>
+  </ol>
+  <p class="info">przerwa 10 min, potem ćwiczenia 2</p>
+  <aside class="notes">
+    <ol><li>Instalację elektryczną w każdym budynku sprawdza się co najmniej raz na 5 lat [PB62].</li>
+<li>Kontrolę podpisuje osoba ze świadectwem D lub z uprawnieniami budowlanymi [PB62].</li>
+<li>Sprawdzenie: oględziny → próby i pomiary → ocena i protokół [HD].</li>
+<li>Każdy wynik w protokole ma wymaganie i ocenę; protokół kończy się wnioskiem.</li>
+<li>CE dotyczy wyrobu; o bezpiecznej eksploatacji decydują protokoły, instrukcje i — dla urządzeń dozorowych — decyzja UDT [UDT].</li></ol><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[PB62]</b> Prawo budowlane, art. 62 — tekst artykułu (serwis dlajurysty.pl, wersja z ostatnią zmianą 27.05.2026) — <a href="https://dlajurysty.pl/prawo/art/62prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/62prawo-budowlane</a></li><li><b>[HD]</b> PN-HD 60364-6 Instalacje elektryczne niskiego napięcia — Część 6: Sprawdzanie (norma PKN, płatna) — <a href="https://sklep.pkn.pl/" target="_blank">https://sklep.pkn.pl/</a></li><li><b>[UDT]</b> Ustawa z 21 grudnia 2000 r. o dozorze technicznym (tekst jedn.) — urządzenia podlegające dozorowi, decyzja zezwalająca na eksploatację; UDT — <a href="https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20011221321" target="_blank">https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20011221321</a></li></ul>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+function chain(id,data,on){ const el=$(id); if(!el) return; el.innerHTML=data.map((c,i)=>(i?'<span class="arr">→</span>':'')+`<button data-i="${i}">${c[0]}<small>${c[1]}</small></button>`).join('');
+  const bs=[...el.querySelectorAll('button')]; bs.forEach(b=>b.onclick=()=>{ bs.forEach(x=>x.classList.toggle('sel',x===b)); on(data[+b.dataset.i]); }); bs[0].click(); }
+const nv=id=>{ const v=parseFloat(String($(id).value).replace(',','.')); return isFinite(v)?v:NaN; };
+const verdict=(id,ok,txt)=>{ const el=$(id); el.innerHTML=txt; el.className='res '+(ok===null?'':ok?'okv':'badv'); };
+
+/* ===== odbiorcze / okresowe ===== */
+chain('#rodz-chain',[
+ ['sprawdzenie odbiorcze','nowa lub zmieniona instalacja','Kiedy: zanim instalacja zostanie oddana do użytku — także po rozbudowie lub przeróbce.','Kto zleca / robi: wykonawca instalacji (osoba z kwalifikacjami).','Po co: dowód, że instalację wykonano poprawnie i jest bezpieczna od pierwszego dnia.'],
+ ['sprawdzenie okresowe','instalacja w użytkowaniu','Kiedy: co najmniej raz na 5 lat (każdy budynek, także dom jednorodzinny).','Kto zleca: właściciel lub zarządca obiektu. Kto robi: osoba z uprawnieniami dozoru (świadectwo D).','Po co: instalacja się starzeje — izolacja, połączenia, zmiany dokonane „po cichu”.'],
+],c=>{ $('#rodz-t').textContent=c[0]; $('#rodz-a').textContent=c[2]; $('#rodz-b').textContent=c[3]; $('#rodz-c').textContent=c[4]; });
+
+/* ===== kiedy kontrola ===== */
+chain('#kiedy-chain',[
+ ['dom jednorodzinny','','instalacja elektryczna i piorunochronna — co najmniej raz na 5 lat','—','właściciel'],
+ ['blok mieszkalny','','co 5 lat — instalacja elektryczna i piorunochronna','raz w roku — m.in. instalacje gazowe, przewody kominowe','zarządca (wspólnota, spółdzielnia)'],
+ ['hala > 2000 m²','duża powierzchnia zabudowy','co 5 lat — tak samo jak wszędzie','dwa razy w roku — kontrola budowlana (dach, konstrukcja, gaz, kominy), bez elektryki','właściciel lub zarządca'],
+],c=>{ $('#kiedy-t').textContent=c[0]; $('#kiedy-a').textContent=c[2]; $('#kiedy-b').textContent=c[3]; $('#kiedy-c').textContent=c[4]; });
+
+/* ===== samoczynne wyłączenie ===== */
+function zsCalc(){
+  const ch=$('#zs-ch').value, In=+$('#zs-in').value, k=ch==='B'?5:10, Ia=k*In, Zmax=230/Ia, Z=nv('#zs-z');
+  $('#zs-ia').textContent=`Ia = ${k} × ${In} A = ${Ia} A`;
+  $('#zs-max').textContent=`Zs,max = 230 V / ${Ia} A = ${fmt(Zmax,2)} Ω`;
+  if($('#zs-lbl')) $('#zs-lbl').textContent=ch+In;
+  if($('#zs-ik')) $('#zs-ik').innerHTML=isFinite(Z)&&Z>0?`przy zwarciu: Ik = 230 V / ${fmt(Z,2)} Ω = <b>${fmt(230/Z,0)} A</b> ${230/Z>=Ia?'≥':'<'} Ia = ${Ia} A`:'';
+  if(!isFinite(Z)) verdict('#zs-v',null,'wpisz zmierzone Zs');
+  else verdict('#zs-v',Z<=Zmax, Z<=Zmax?`✔ ${fmt(Z,2)} Ω ≤ ${fmt(Zmax,2)} Ω — wyłącznik zadziała na czas`:`✘ ${fmt(Z,2)} Ω > ${fmt(Zmax,2)} Ω — ochrona NIESKUTECZNA`);
+}
+['#zs-ch','#zs-in','#zs-z'].forEach(s=>{ const e=$(s); if(e){ e.oninput=zsCalc; e.onchange=zsCalc; } }); if($('#zs-ch')) zsCalc();
+
+/* ===== izolacja ===== */
+function isoCalc(){ const R=nv('#iso-r'); if(!isFinite(R)) return verdict('#iso-v',null,'wpisz wynik w MΩ');
+  verdict('#iso-v',R>=1, R>=1?`✔ ${fmt(R,2)} MΩ ≥ 1 MΩ — izolacja dobra`:`✘ ${fmt(R,2)} MΩ < 1 MΩ — izolacja zła, obwód do naprawy`); }
+if($('#iso-r')){ $('#iso-r').oninput=isoCalc; isoCalc(); }
+
+/* ===== RCD ===== */
+function rcdCalc(){ const I=nv('#rcd-i'), t=nv('#rcd-t'); if(!isFinite(I)||!isFinite(t)) return verdict('#rcd-v',null,'wpisz prąd i czas zadziałania');
+  const okI=I>=15&&I<=30, okT=t<=300, msg=[];
+  msg.push(okI?`prąd ${fmt(I,1)} mA — w przedziale 15–30 mA`:`prąd ${fmt(I,1)} mA — POZA przedziałem 15–30 mA`);
+  msg.push(okT?`czas ${fmt(t,0)} ms ≤ 300 ms`:`czas ${fmt(t,0)} ms > 300 ms — za wolno`);
+  verdict('#rcd-v',okI&&okT,(okI&&okT?'✔ RCD sprawny: ':'✘ RCD niesprawny: ')+msg.join('; ')); }
+['#rcd-i','#rcd-t'].forEach(s=>{ const e=$(s); if(e) e.oninput=rcdCalc; }); if($('#rcd-i')) rcdCalc();
+
+/* ===== listy klikane (błędy w protokole, segregator, oględziny) ===== */
+$$('ol.doc').forEach(ol=>{ const cnt=ol.dataset.count?$(ol.dataset.count):null;
+  const upd=()=>{ if(cnt){ const f=ol.querySelectorAll('li.rev[data-ok="0"]').length, all=ol.querySelectorAll('li[data-ok="0"]').length; cnt.textContent=`znalezione: ${f} z ${all}`; } };
+  ol.querySelectorAll('li').forEach(li=>li.onclick=()=>{ li.classList.toggle('rev'); upd(); }); upd(); });
+
+/* ===== maszyny — trzy sytuacje ===== */
+chain('#masz-chain',[
+ ['nowa maszyna','kupujesz od producenta','Producent: ocena ryzyka, dokumentacja techniczna, deklaracja zgodności UE, znak CE.','Od 20.01.2027 według nowego rozporządzenia UE w sprawie maszyn — zasada ta sama.'],
+ ['stara maszyna','w zakładzie od lat, bez CE','Nie trzeba jej „certyfikować”. Pracodawca zapewnia minimalne wymagania BHP: osłony, zatrzymanie awaryjne, oznakowanie, instrukcja.','Przepisy o minimalnych wymaganiach dla użytkowania maszyn.'],
+ ['przerobiona maszyna','zmiana wpływa na bezpieczeństwo','Kto istotnie przerobił maszynę, staje się jej producentem — ocena zgodności od nowa.','Przypadki do rozstrzygnięcia — na ćwiczeniach 2.'],
+],c=>{ $('#masz-t').textContent=c[0]+' — '+c[1]; $('#masz-a').textContent=c[2]; $('#masz-b').textContent=c[3]; });
+
+/* ===== schemat pętli zwarcia ===== */
+{ const sv=$('#sc'); if(sv){ const set=m=>{ sv.dataset.mode=m; $('#sc-norm').classList.toggle('sec',m!=='norm'); $('#sc-fault').classList.toggle('sec',m!=='fault'); };
+  $('#sc-norm').onclick=()=>set('norm'); $('#sc-fault').onclick=()=>set('fault'); set('norm'); } }
+
+/* ===== schemat RCD ===== */
+{ const sv=$('#rc'); if(sv){ const M=['norm','fault','touch']; const set=m=>{ sv.dataset.mode=m; M.forEach(x=>$('#rc-'+x).classList.toggle('sec',x!==m)); };
+  M.forEach(x=>$('#rc-'+x).onclick=()=>set(x)); set('norm'); } }
+
+/* ===== co to jest system ===== */
+chain('#sys-chain',[
+ ['zasady','co spełnić','Przepisy i normy — wymagania, według których się ocenia.','dyrektywy i rozporządzenia UE, normy zharmonizowane','Prawo budowlane, norma PN-HD 60364','Prawo energetyczne, rozporządzenie o kwalifikacjach'],
+ ['instytucje','kto','Kto ocenia i kto pilnuje. Polskie Centrum Akredytacji sprawdza samych sprawdzających.','producent, jednostki notyfikowane, nadzór rynku (np. Inspekcja Handlowa)','właściciel, wykonawca, nadzór budowlany','komisje kwalifikacyjne, UDT'],
+ ['procedury','jak','Sposób oceny — kolejne kroki, badania, pomiary.','procedury oceny (moduły oznaczane literami), badania','oględziny, pomiary, ocena','egzamin kwalifikacyjny'],
+ ['dowody','co zostaje','Dokumenty, które powstają w systemie — i które ktoś może sprawdzić.','deklaracja zgodności UE, znak CE, certyfikat','protokół ze sprawdzenia, wpis w książce obiektu','świadectwo kwalifikacyjne, zaświadczenie UDT'],
+],c=>{ $('#sys-t').textContent=c[0]+' — '+c[1]; $('#sys-d').textContent=c[2]; $('#sys-w').textContent=c[3]; $('#sys-i').textContent=c[4]; $('#sys-l').textContent=c[5]; });
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_soz_w4','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>

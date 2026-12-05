@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systemy oceny zgodności — ćwiczenia 2</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.12vw,19px)}
+table.cmp td:first-child{font-weight:600}
+.you h3{font-size:clamp(15px,1.4vw,23px)!important;line-height:1.35} .you p{font-size:clamp(14px,1.3vw,21px)}
+.src{color:var(--muted);font-size:.9em}
+
+#notes .srcl li{font-size:.85em} #notes a{color:var(--accent)}</style>
+</head>
+<body>
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Blok 1–2 · wyrób">
+  <div class="title-wrap">
+    <div class="kicker">Systemy oceny zgodności, certyfikacja instalacji i urządzeń · ćwiczenia 2</div>
+    <h1>Od wyrobu do systemu: deklaracja, NANDO, mierniki, maszyny</h1>
+    <p class="big muted">praca indywidualna · formularz C2_formularz.html · oddanie w Teams do niedzieli 6.12, 23:59</p>
+    <p class="muted">Energetyka · III rok · studia stacjonarne · mgr inż. Marcin Okarmus · zajęcia zdalne</p>
+  </div>
+  <aside class="notes">
+    <p><b>Ćwiczenia 2</b> — praca indywidualna. Każdy wypełnia formularz <b>C2_formularz.html</b> (odpowiedzi zapisują się w przeglądarce). Wyrób do analizy formularz przydziela z ostatniej cyfry numeru albumu. Na koniec: „💾 Zapisz plik” → plik <b>SOZ_C2_&lt;album&gt;.html</b> → MS Teams → Zadania „Ćwiczenia 2”, do niedzieli 6.12.2026, 23:59.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-plan" data-blok="Blok 1–2 · wyrób">
+  <div class="kicker">Plan · ok. 2 h 15 min z przerwą</div>
+  <h2>Cztery bloki</h2>
+  <table class="cmp">
+    <tr><th>blok</th><th>co robimy</th><th>czas</th></tr>
+    <tr><td>1. wyrób</td><td>Twój wyrób: akty UE, procedura, norma, <b>szkic deklaracji zgodności UE</b></td><td>45 min</td></tr>
+    <tr><td>2. NANDO</td><td>wyszukiwanie jednostek notyfikowanych</td><td>15 min</td></tr>
+    <tr><td colspan="3" style="text-align:center">przerwa</td></tr>
+    <tr><td>3. mierniki</td><td>czy wolno użyć miernika? które protokoły sprawdzić? karta niezgodności</td><td>40 min</td></tr>
+    <tr><td>4. maszyny</td><td>trzy krótkie przypadki</td><td>15 min</td></tr>
+  </table>
+  <p class="info">Wynik: plik <b>SOZ_C2_&lt;album&gt;.html</b> — w Teams do niedzieli wieczorem</p>
+  <aside class="notes">
+    <p><b>Plan ćwiczeń 2:</b> (1) analiza wyrobu i szkic deklaracji zgodności UE, (2) wyszukiwanie jednostek notyfikowanych w NANDO, (3) nadzór nad wyposażeniem pomiarowym, (4) maszyny — przypadki.</p>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-z1" data-blok="Blok 1–2 · wyrób">
+  <div class="kicker">Blok 1 · analiza wyrobu (45 min)</div>
+  <h2>Twój wyrób: od aktów UE do deklaracji</h2>
+  <div class="cols c64">
+    <div class="card"><h3>Kroki</h3><ol>
+      <li><b>Kto jest producentem?</b></li>
+      <li><b>Które akty UE?</b> (dyrektywy i rozporządzenia)<br><small><b>LVD</b> — sprzęt niskiego napięcia<br><b>EMC</b> — zakłócenia elektromagnetyczne<br><b>RED</b> — urządzenia radiowe<br><b>MID</b> — przyrządy pomiarowe, np. liczniki<br><b>ATEX</b> — strefy zagrożenia wybuchem</small></li>
+      <li><b>Procedura oceny</b>: czy producent może ocenić wyrób sam, czy musi wziąć udział <b>jednostka notyfikowana</b> (niezależna firma badająca wyrób, wyznaczona przez państwo)?</li>
+      <li><b>Norma zharmonizowana</b> — norma, której spełnienie oznacza zgodność z aktem; znajdź ją w wykazie Komisji</li>
+      <li><b>Szkic deklaracji zgodności UE</b> — wzór ma 8 obowiązkowych punktów i podpis (pola są w formularzu)</li></ol></div>
+    <div class="card"><h3>Wyroby (litera z formularza)</h3><ul>
+      <li><b>A</b> stycznik</li><li><b>B</b> zasilacz na szynę DIN</li><li><b>C</b> router przemysłowy LTE + Wi-Fi</li>
+      <li><b>D</b> licznik energii do rozliczeń</li><li><b>E</b> czujnik do strefy zagrożenia wybuchem</li><li><b>F</b> szafa sterownicza od integratora</li></ul></div>
+  </div>
+  <p class="info">wykazy norm: strona Komisji „Harmonised standards” → wybrany akt <span class="src">[HSLIST, NLFR]</span></p>
+  <aside class="notes">
+    <p><b>Analiza wyrobu</b> — kolejność kroków:</p>
+<ol><li>kto jest producentem (wytwarza albo zleca wytworzenie i sprzedaje pod własną nazwą; integrator zestawu jest producentem zestawu);</li>
+<li>które akty UE obejmują wyrób — np. LVD, EMC, RED (urządzenia radiowe; obejmuje też cele bezpieczeństwa i EMC), MID (przyrządy pomiarowe), ATEX (strefy zagrożone wybuchem), <b>RoHS</b> (ograniczenie substancji niebezpiecznych — też wymaga deklaracji i CE) [ROHS];</li>
+<li>jaka procedura oceny zgodności i czy uczestniczy jednostka notyfikowana (np. ATEX, urządzenia elektryczne kat. 2: badanie typu + badanie produktów pod nadzorem albo zapewnienie jakości produktu, art. 13) [ATEXT];</li>
+<li>jakie normy zharmonizowane — wykazy na stronie Komisji Europejskiej, osobno dla każdego aktu [HSLIST];</li>
+<li>deklaracja zgodności UE według wzoru (8 punktów + podpis) [NLFR].</li></ol>
+<p><b>Częsty błąd:</b> wpisanie numeru jednostki notyfikowanej w deklaracji wyrobu, który przechodzi tylko moduł A (np. stycznik) — przy module A jednostka nie uczestniczy.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ROHS]</b> Dyrektywa 2011/65/UE (RoHS) — art. 7 (moduł A, deklaracja zgodności UE i oznakowanie CE na produkcie końcowym), art. 15–16, zał. I (kategorie EEE, m.in. 9 — przyrządy do nadzoru i sterowania, także przemysłowe) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32011L0065" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32011L0065</a></li><li><b>[ATEXT]</b> Dyrektywa 2014/34/UE (ATEX) — art. 13 ust. 1: kat. 1 — badanie typu (zał. III) + zapewnienie jakości produkcji (zał. IV) lub weryfikacja produktu (zał. V); kat. 2 urządzenia elektryczne — badanie typu + badanie produktów pod nadzorem (zał. VI) lub zapewnienie jakości produktu (zał. VII); kat. 3 — wewnętrzna kontrola produkcji (zał. VIII) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0034" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32014L0034</a></li><li><b>[HSLIST]</b> Komisja Europejska — wykazy norm zharmonizowanych (wg aktów: LVD, EMC, RED, ATEX, MID, maszyny…) — <a href="https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards_en" target="_blank">https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards_en</a></li><li><b>[NLFR]</b> Decyzja nr 768/2008/WE — załącznik I (art. R1 definicje, art. R6, art. R12 zasady oznakowania CE), załącznik II (moduły A–H1), załącznik III (wzór deklaracji zgodności) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32008D0768</a></li></ul>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-rohs" data-blok="Blok 1–2 · wyrób">
+  <div class="kicker">Niespodzianka · napisz na czacie: masz RoHS w deklaracji?</div>
+  <h2>RoHS — kolejny akt „do CE”, o którym łatwo zapomnieć</h2>
+  <div class="cols">
+    <div class="card"><h3>Co wymaga</h3><ul><li>ograniczenie substancji niebezpiecznych w sprzęcie elektrycznym i elektronicznym (ołów, rtęć, kadm…)</li><li>producent sam sprawdza wyrób (bez jednostki notyfikowanej), wystawia <b>deklarację zgodności UE</b> i umieszcza znak <b>CE</b></li></ul></div>
+    <div class="card"><h3>Kogo dotyczy</h3><ul><li>praktycznie cały sprzęt elektryczny i elektroniczny — także <b>przemysłowe przyrządy do nadzoru i sterowania</b></li><li>czyli: stycznik, zasilacz, router, licznik, czujnik — w deklaracji obok LVD / EMC / RED</li></ul></div>
+  </div>
+  <p class="info">dyrektywa RoHS <span class="src">[ROHS]</span></p>
+  <aside class="notes">
+    <p><b>RoHS</b> (dyrektywa 2011/65/UE) ogranicza stosowanie substancji niebezpiecznych w sprzęcie elektrycznym i elektronicznym. Producent przeprowadza wewnętrzną kontrolę produkcji (moduł A), sporządza deklarację zgodności UE i umieszcza CE (art. 7) [ROHS]. Dotyczy to m.in. przyrządów do nadzoru i sterowania, także przemysłowych — dlatego RoHS pojawia się w deklaracjach styczników, zasilaczy, routerów czy liczników obok LVD, EMC lub RED.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ROHS]</b> Dyrektywa 2011/65/UE (RoHS) — art. 7 (moduł A, deklaracja zgodności UE i oznakowanie CE na produkcie końcowym), art. 15–16, zał. I (kategorie EEE, m.in. 9 — przyrządy do nadzoru i sterowania, także przemysłowe) — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32011L0065" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32011L0065</a></li></ul>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-z2" data-blok="Blok 1–2 · wyrób">
+  <div class="kicker">Blok 2 · NANDO (15 min)</div>
+  <h2>Kto może być jednostką notyfikowaną?</h2>
+  <div class="cols c64">
+    <div class="card"><h3>Jak szukać</h3><ol><li>menu <b>Notified Bodies</b> → <b>Search by legislation</b></li><li>kliknij akt, np. <b>2014/32/EU Measuring Instruments</b> (MID)</li><li>po lewej: <b>Country</b> → <b>Poland</b> → <b>Refine results</b></li><li>w kolumnie <b>Body type</b> jest numer jednostki („NB” i 4 cyfry)</li><li>kliknij nazwę: jakie wyroby i jakie procedury (moduły)</li></ol><p class="small">instrukcja i gotowe linki są też w formularzu, przy zadaniu 2</p></div>
+    <div class="card"><h3>Zadanie 2 w formularzu</h3><ul><li>polska jednostka dla <b>MID</b> (przyrządy pomiarowe) — nazwa, numer, procedury oceny (tzw. moduły, oznaczane literami, np. B, D)</li><li>polska jednostka dla <b>ATEX</b> (strefy wybuchowe) — nazwa, numer</li><li>czy dla aktu Twojego wyrobu są jednostki?</li></ul></div>
+  </div>
+  <p class="info">Ten 4-cyfrowy numer stoi obok znaku CE, np. na licznikach i urządzeniach do stref wybuchowych <span class="src">[NANDO]</span></p>
+  <aside class="notes">
+    <p><b>NANDO</b> — baza jednostek notyfikowanych prowadzona przez Komisję Europejską [NANDO]. Wyszukiwanie: menu „Notified Bodies” → „Search by legislation” → wybór aktu (np. MID 2014/32/UE, ATEX 2014/34/UE) → filtr „Country” po lewej → „Refine results”; przy jednostce widać jej 4-cyfrowy numer (ten sam, który stoi obok znaku CE) oraz zakres: rodzaje wyrobów i procedury (moduły), dla których jest notyfikowana.</p>
+<p><b>Warto wiedzieć:</b> dla wyrobów objętych tylko LVD nie ma procedury z jednostką notyfikowaną — producent sam ocenia zgodność (moduł A).</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[NANDO]</b> Komisja Europejska — baza jednostek notyfikowanych NANDO — <a href="https://webgate.ec.europa.eu/single-market-compliance-space/notified-bodies" target="_blank">https://webgate.ec.europa.eu/single-market-compliance-space/notified-bodies</a></li></ul>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-z3" data-blok="Blok 3 · mierniki">
+  <div class="kicker">Blok 3 · mierniki (40 min)</div>
+  <h2>Firma robi pomiary instalacji — czy jej mierniki są „ważne”?</h2>
+  <div class="cols">
+    <div class="card"><h3>Wymagania (ISO 9001 — zasoby do pomiarów)</h3><ul>
+      <li>wzorcowanie <b>w określonych odstępach</b>, z odniesieniem do wzorców państwowych lub międzynarodowych</li>
+      <li>od razu widać, czy przyrząd wolno używać (ewidencja, naklejka z datą następnego wzorcowania)</li>
+      <li>ochrona przed rozregulowaniem i uszkodzeniem</li>
+      <li>jeśli przyrząd okazał się niesprawny → <b>sprawdź pomiary, które nim wcześniej wykonano</b></li></ul></div>
+    <div class="card"><h3>W praktyce</h3><ul>
+      <li>świadectwo wzorcowania — najlepiej z laboratorium akredytowanego</li>
+      <li>odstęp ustala firma — typowo co rok</li>
+      <li>w protokole z pomiarów: jaki przyrząd i kiedy wzorcowany</li></ul></div>
+  </div>
+  <p class="info">zadanie 3 w formularzu: 5 mierników, 5 protokołów, karta niezgodności <span class="src">[ISO9001, PCAL]</span></p>
+  <aside class="notes">
+    <p><b>Nadzór nad wyposażeniem pomiarowym</b> (ISO 9001, rozdział o zasobach do monitorowania i pomiarów) [ISO9001]:</p>
+<ul><li>przyrządy wzorcuje się lub sprawdza w określonych odstępach względem wzorców powiązanych z wzorcami międzynarodowymi lub państwowymi (spójność pomiarowa);</li>
+<li>status przyrządu musi być rozpoznawalny (ewidencja, etykieta); przyrząd chroni się przed regulacją i uszkodzeniem;</li>
+<li>jeśli przyrząd okaże się niesprawny, trzeba ustalić, czy <b>wcześniejsze wyniki</b> są nadal ważne, i podjąć działania (np. powtórzyć pomiary, poinformować klientów).</li></ul>
+<p>Świadectwo wzorcowania najlepiej uzyskać z laboratorium akredytowanego według ISO/IEC 17025 (w Polsce — wykaz w Polskim Centrum Akredytacji) [PCAL]. Odstęp wzorcowania ustala organizacja, typowo rok.</p>
+<p><b>Korekcja a działanie korygujące:</b> korekcja usuwa skutek (np. powtórny pomiar), działanie korygujące — przyczynę, żeby niezgodność się nie powtórzyła.</p>
+<p><b>Częsty błąd:</b> uznanie, że skoro miernik po regulacji jest sprawny, sprawa jest zamknięta — trzeba jeszcze ocenić wyniki z okresu, w którym mógł mierzyć błędnie.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[ISO9001]</b> ISO/TC 176 — informacja o publikacji ISO 9001:2026 (16.09.2026) i okresie przejściowym (certyfikaty wg wydania 2015 do 30.09.2029) — <a href="https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html" target="_blank">https://committee.iso.org/sites/tc176/home/news/content-left-area/news-and-updates/news.html</a></li><li><b>[PCAL]</b> Polskie Centrum Akredytacji — wyszukiwarka akredytowanych podmiotów (m.in. laboratoria wzorcujące wg ISO/IEC 17025) — <a href="https://www.pca.gov.pl/" target="_blank">https://www.pca.gov.pl/</a></li></ul>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-z5" data-blok="Blok 4 · maszyny">
+  <div class="kicker">Blok 4 · maszyny (15 min) · najpierw typujesz na czacie</div>
+  <h2>Kto jest producentem — i czy potrzebna nowa ocena?</h2>
+  <div class="cols">
+    <div class="you"><h3>1. Zakład łączy prasę i robota (obie maszyny z CE) w gniazdo ze wspólnym sterowaniem i osłonami.</h3><details><summary>rozstrzygnięcie</summary><p>To <b>zespół maszyn</b> działający jako całość — traktuje się go jak jedną maszynę. Kto go zestawia, odpowiada za ocenę ryzyka całości, deklarację i CE dla zespołu.</p></details></div>
+    <div class="you"><h3>2. Utrzymanie ruchu montuje w maszynie mocniejszy napęd i zwiększa prędkość — producent tego nie przewidział, zmienia się zagrożenie.</h3><details><summary>rozstrzygnięcie</summary><p><b>Istotna modyfikacja</b> → zakład staje się <b>producentem</b> zmienionej maszyny: nowa ocena zgodności.</p></details></div>
+    <div class="you"><h3>3. Firma sprowadza dla siebie używaną tokarkę spoza UE.</h3><details><summary>rozstrzygnięcie</summary><p>To pierwsze udostępnienie na rynku UE = <b>wprowadzenie do obrotu</b> — wymagania jak dla nowej maszyny: deklaracja, CE.</p></details></div>
+  </div>
+  <p class="info">nowe rozporządzenie maszynowe UE — stosowane od 2027 r.; do tego czasu dyrektywa maszynowa <span class="src">[MAS3]</span></p>
+  <aside class="notes">
+    <p><b>Maszyny</b> — rozporządzenie (UE) 2023/1230, stosowane od 20 stycznia 2027 r. (do tego czasu dyrektywa 2006/42/WE) [MAS3]:</p>
+<ul><li><b>zespół maszyn</b>, które są zestawione i sterowane tak, że działają jako zintegrowana całość, jest maszyną (art. 3 pkt 1 lit. d) — wymaga oceny zgodności jako całość;</li>
+<li><b>istotna modyfikacja</b> — zmiana nieprzewidziana przez producenta, wpływająca na bezpieczeństwo (art. 3 pkt 16); kto jej dokonuje, jest uznawany za producenta (art. 18 ust. 1);</li>
+<li>maszyna <b>używana sprowadzona spoza UE</b> jest wprowadzana do obrotu po raz pierwszy — musi spełniać wymagania jak nowa (art. 3 pkt 12, motyw 10).</li></ul><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[MAS3]</b> Rozporządzenie (UE) 2023/1230 w sprawie maszyn — art. 3 pkt 1 lit. d (zespół maszyn działający jako zintegrowana całość), art. 3 pkt 12 (wprowadzenie do obrotu), art. 3 pkt 16 (istotna modyfikacja), art. 17, art. 18 ust. 1 (kto dokonuje istotnej modyfikacji — uznawany za producenta), motyw 10 (także maszyny używane z państw trzecich); stosowane od 20.01.2027 — <a href="https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R1230" target="_blank">https://eur-lex.europa.eu/legal-content/PL/TXT/HTML/?uri=CELEX:32023R1230</a></li></ul>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-end" data-blok="Blok 4 · maszyny">
+  <div class="kicker">Zakończenie</div>
+  <h2>Zapisz plik i oddaj w Teams</h2>
+  <div class="cols">
+    <div class="card"><h3>Oddanie — do niedzieli 6.12, 23:59</h3><ol><li>C2_formularz.html → „💾 Zapisz plik”</li><li>plik <b>SOZ_C2_&lt;album&gt;.html</b> (folder „Pobrane”)</li><li>Teams → Zadania „Ćwiczenia 2” → dołącz plik → oddaj</li></ol></div>
+    <div class="card"><h3>Co zabieramy</h3><ul><li>deklaracja zgodności UE ma 8 obowiązkowych punktów i podpis</li><li>RoHS (substancje niebezpieczne) też trzeba wpisać do deklaracji</li><li>numer jednostki notyfikowanej sprawdzisz w bazie NANDO</li><li>miernik okazał się niesprawny → sprawdź protokoły wykonane nim wcześniej</li><li>kto istotnie przerobi maszynę, staje się jej producentem</li></ul></div>
+  </div>
+  <p class="info">Nie zamykaj formularza przed zapisem pliku — odpowiedzi są tylko w tej przeglądarce</p>
+  <aside class="notes">
+    <p><b>Najważniejsze z ćwiczeń 2:</b> deklaracja zgodności UE ma 8 punktów i podpis; RoHS to kolejny akt wymagający deklaracji i CE; numer jednostki notyfikowanej sprawdzisz w NANDO; gdy przyrząd pomiarowy okaże się niesprawny, trzeba ocenić wcześniejsze wyniki; kto istotnie modyfikuje maszynę, staje się jej producentem.</p>
+<p><b>Oddanie:</b> plik SOZ_C2_&lt;album&gt;.html w MS Teams → Zadania „Ćwiczenia 2”, do niedzieli 6.12.2026, 23:59.</p>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_soz_c2','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>
