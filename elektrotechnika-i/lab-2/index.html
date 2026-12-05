@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorium 2 — wirtualna pracownia — Elektrotechnika I</title>
+<style>
+:root{--fg:#1d2330;--muted:#5d6675;--grid:#d9dce2;--accent:#1f6fd1;--accent2:#e2741d;--ok:#1f9a5a;--bad:#d23b3b;--bg:#f2f3ef;--panel:#fff;--lcd:#c9d8b6;--lcdfg:#18240f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 70px}
+h1{font-size:25px;margin:.1em 0} h2{font-size:19px;margin:1em 0 .3em} h3{font-size:16.5px;margin:.8em 0 .3em}
+.box{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:10px 0}
+.muted{color:var(--muted)} .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.hdr{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;align-items:baseline}
+button{font:inherit;padding:.4em .9em;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#fff;color:var(--accent)} button:disabled{opacity:.45;cursor:default}
+button.warn{background:var(--bad);border-color:var(--bad)}
+input[type=text]{font:inherit;padding:.35em .6em;border:1px solid var(--grid);border-radius:8px;min-width:12em}
+label{display:inline-flex;gap:.45em;align-items:center;margin-right:1em}
+table{border-collapse:collapse;margin:.4em 0}
+th,td{border:1px solid var(--grid);padding:.25em .45em;text-align:left;vertical-align:middle}
+th{background:#f0f2f6;font-weight:600}
+.f{font:inherit;font-size:14.5px;padding:.2em .35em;border:1px solid #b9bfca;border-radius:6px;background:#fff;color:var(--fg);width:7.5em}
+select.f{width:auto} textarea.f{width:100%;min-height:5em;resize:vertical;display:block}
+.f:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;border-bottom:2px solid var(--accent)}
+.tabs button{border-radius:10px 10px 0 0;background:#e4e8ef;color:var(--fg);border:1px solid var(--grid);border-bottom:none;font-weight:600}
+.tabs button.on{background:var(--accent);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.wz{background:#eef4fc;border:1px solid #c9dbf3;border-radius:10px;padding:6px 10px;margin:.3em 0 .6em}.wz summary{cursor:pointer;font-weight:700;color:#1f4f99}.wz td.sym{font-weight:700;white-space:nowrap;width:4.5em}.wz table{width:100%;background:#fff}.wzl{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;margin-top:.3em;line-height:1.6}
+.sep{color:#8aa3c7;font-weight:400;padding:0 .35em}
+.ccap{font-size:14.5px;padding:4px 8px 2px;line-height:1.45}.ccap b.o{color:#d2600f}.ccap b.b{color:#1f6fd1}
+.flow{stroke-dasharray:9 7;animation:flw 1s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+.bench{display:grid;grid-template-columns:minmax(330px,1fr) minmax(330px,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.bench{grid-template-columns:1fr}}
+.dev{background:#2c3138;color:#e9edf2;border-radius:14px;padding:10px 14px;margin:8px 0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.dev .t{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#aeb7c2;display:flex;justify-content:space-between;gap:1em}
+.dev.y{background:#d9a21b;color:#1c1c1c}.dev.y .t{color:#4a3a07}
+.dev.r{background:#9c2a22}.dev.r .t{color:#f2c9c4}
+.lcd{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--lcd);color:var(--lcdfg);border-radius:6px;padding:.1em .4em;font-size:30px;font-weight:700;text-align:right;min-width:6.2em;display:inline-block;box-shadow:inset 0 2px 4px rgba(0,0,0,.35);letter-spacing:.03em}
+.lcd small{font-size:15px;margin-left:.3em}
+.lcd.off{color:#9fb08c}.lcd.red{background:#2b0d0b;color:#ff5a3c}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:.35em 0}
+.dev select,.dev input{font:inherit;font-size:14px}
+.dev input[type=range]{width:180px}
+.led{display:inline-block;width:11px;height:11px;border-radius:50%;background:#555;margin-right:4px;vertical-align:-1px}
+.led.on{background:#3ee06b;box-shadow:0 0 6px #3ee06b}.led.cc{background:#ff8a1f;box-shadow:0 0 6px #ff8a1f}
+.msg{min-height:1.5em;font-weight:600}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.rep{background:#fffdf6;border:1px solid #e6dcb8;border-radius:12px;padding:10px 14px;margin:8px 0}
+.rep h3{margin-top:0;display:flex;justify-content:space-between}.pts{color:var(--muted);font-weight:600}
+.schem{background:#fff;border:1px solid var(--grid);border-radius:12px;padding:6px;margin:8px 0;color:var(--fg)}
+.spec td,.spec th{font-size:13.5px}
+.chart{background:#fff;border:1px solid var(--grid);border-radius:10px;margin:.4em 0}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--grid);border-radius:12px;padding:8px 12px;margin-top:12px;box-shadow:0 -2px 12px rgba(0,0,0,.08);z-index:5}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--accent2)}
+.smoke{animation:smk 1.6s ease-out}
+@keyframes smk{0%{box-shadow:0 0 0 0 rgba(90,90,90,.0)}20%{box-shadow:0 -10px 40px 20px rgba(90,90,90,.65)}100%{box-shadow:0 -40px 60px 40px rgba(90,90,90,0)}}
+span.odp{display:inline-block;min-width:2em;padding:0 .35em;border-bottom:2px solid var(--accent);color:#0b3d91;font-weight:600}
+span.odp.long{display:block;white-space:pre-wrap;font-weight:500;border:1px solid var(--grid);border-radius:6px;padding:.2em .4em}
+span.odp.empty{color:#999;font-weight:400}
+.story{border-left:5px solid var(--accent2);background:#fff7ef}
+@media print{.noprint{display:none!important}body{background:#fff}}
+</style></head>
+<body><div class="wrap">
+<div class="hdr"><h1>Laboratorium 2: wirtualna pracownia</h1><span class="muted">Elektrotechnika I · Energetyka, I rok · 5.12.2026</span></div>
+
+<div class="tabs noprint" id="tabs">
+ <button data-p="p0" class="on">0 · Zlecenie</button><button data-p="pA">A · Akumulator</button>
+ <button data-p="pB">B · Pomiar R: V + A</button><button data-p="pC">C · PT100</button><button data-p="pW">Wnioski i oddanie</button>
+</div>
+
+<!-- ============ 0 ============ -->
+<div class="pane on" id="p0">
+ <div class="box">
+  <p><label>Imię i nazwisko <input type="text" id="nm"></label><label>Nr albumu <input type="text" id="al"></label>
+  <button id="go">Otwórz moje stanowisko</button></p>
+  <p class="muted" style="margin:0">Każdy numer albumu to <b>inne egzemplarze</b>: inny akumulator, inne rezystory, inny kabel, przyrządy z innymi (dopuszczalnymi) błędami. Wyniki kolegi nie będą pasować do Twojego stanowiska — klucz to sprawdza.</p>
+ </div>
+ <div class="box story" id="story" style="display:none"></div>
+ <div class="box">
+  <h2 style="margin-top:0">Jak pracujemy</h2>
+  <ol>
+   <li>Przechodzisz kolejno przez stanowiska <b>A, B, C</b>. Na każdym ustawiasz przyrządy, odczytujesz wskazania i wpisujesz je do <b>sprawozdania</b> (żółte ramki pod stanowiskiem). Przycisk <b>„📋 Wpisz do tabeli”</b> przepisuje bieżące wskazanie — ale obliczenia robisz sam(a).</li>
+   <li>Wskazania „pływają” o ±1 cyfrę jak w prawdziwym mierniku — to normalne. Przyrządy mają <b>skończoną dokładność</b> i <b>własną rezystancję</b> (dane w kartach katalogowych przy stanowiskach).</li>
+   <li>Pilnuj zakresów. Za duży prąd na zakresie mA <b>przepala bezpiecznik</b> miernika — trzeba go wymienić (trwa to chwilę), a zdarzenie trafia do protokołu.</li>
+   <li>Odpowiedzi zapisują się same w przeglądarce. Na koniec w zakładce <b>„Wnioski i oddanie”</b> klikasz „💾 Zapisz sprawozdanie” i oddajesz plik <span class="mono">ET_Lab2_&lt;album&gt;.html</span> w Teams → Zadania do <b>niedzieli 6.12.2026, godz. 23:59</b>.</li>
+   <li>Ocena: sprawozdanie <b>20 pkt</b> + krótka <b>ustna obrona</b> (losowe osoby na zajęciach, pozostałe na ćwiczeniach 18.12). ★ Zadania z gwiazdką — bonus „na szóstkę”.</li>
+  </ol>
+  <p class="muted">Liczby wpisuj z przecinkiem lub kropką, w jednostkach podanych w nagłówku kolumny. Zaokrąglaj rozsądnie (3–4 cyfry znaczące).</p>
+ </div>
+</div>
+
+<!-- ============ A ============ -->
+<div class="pane" id="pA">
+ <div class="bench">
+  <div>
+   <div class="schem"><svg viewBox="0 0 420 170" width="100%" style="max-width:440px" font-family="system-ui" font-size="13">
+ <g stroke="currentColor" stroke-width="2" fill="none">
+  <path d="M60 40 H330 M60 140 H330"/>
+  <path d="M60 40 V75 M60 105 V140"/><path d="M42 75 H78 M50 85 H70" stroke-width="3"/><path d="M42 95 H78 M50 105 H70" stroke-width="3"/>
+  <rect x="300" y="65" width="60" height="50" rx="6"/><path d="M330 40 V65 M330 115 V140"/>
+  <circle cx="180" cy="90" r="18"/><path d="M180 40 V72 M180 108 V140"/>
+  <ellipse cx="250" cy="40" rx="16" ry="11" stroke="var(--accent2)" stroke-width="3"/>
+ </g>
+ <text x="12" y="72" fill="currentColor">E</text><text x="10" y="112" fill="currentColor">R<tspan font-size="10" dy="3">w</tspan></text>
+ <text x="174" y="95" font-weight="700" fill="currentColor">V</text>
+ <text x="232" y="22" fill="var(--accent2)" font-weight="600">cęgi A</text>
+ <text x="304" y="88" fill="currentColor">obciąż-</text><text x="310" y="104" fill="currentColor">nica</text>
+ <text x="88" y="160" fill="var(--muted)" font-size="12">akumulator 12 V (E, R_w wewnątrz)</text>
+</svg></div>
+   <div class="dev y"><div class="t"><span>Obciążnica akumulatorów OBC-150</span><span>prąd nastawiany</span></div>
+    <div class="row">Prąd obciążenia:
+     <select id="a_load"><option value="0">0 A (bez obciążenia)</option><option value="1">10 A</option><option value="2">20 A</option><option value="3">40 A</option><option value="4">60 A</option><option value="5">80 A</option><option value="6">100 A</option><option value="7">120 A</option><option value="8">150 A</option></select>
+     <span class="muted" style="color:#4a3a07">Nie trzymaj &gt; 100 A dłużej niż kilka sekund — w prawdziwej próbie akumulator i obciążnica się grzeją.</span></div></div>
+   <div class="row" style="align-items:stretch">
+    <div class="dev" style="flex:1"><div class="t"><span>Woltomierz na zaciskach</span><span>DC V</span></div><div class="lcd" id="a_V">—</div></div>
+    <div class="dev r" style="flex:1"><div class="t"><span>Miernik cęgowy</span><span>DC A · 200 A</span></div><div class="lcd" id="a_A">—</div>
+     <div class="row"><button class="sec" id="a_zero" style="padding:.15em .6em">ZERO (DCA)</button><span id="a_zst" style="font-size:12.5px"></span></div></div>
+   </div>
+   <div class="row"><button id="a_rec">📋 Wpisz do tabeli</button><span class="msg" id="a_msg"></span></div>
+   <details class="box"><summary><b>Karta katalogowa przyrządów</b></summary>
+    <table class="spec"><tr><th>przyrząd</th><th>rozdzielczość</th><th>dokładność</th></tr>
+     <tr><td>woltomierz DC (20 V)</td><td>0,01 V</td><td>±(0,5% + 2 cyfry), R<sub>V</sub> = 10 MΩ</td></tr>
+     <tr><td>cęgi DC (200 A)</td><td>0,1 A</td><td>±(2% + 5 cyfr); przed pomiarem DC wyzeruj (ZERO), bo czujnik Halla ma dryf</td></tr></table></details>
+  </div>
+  <div class="rep" id="repA">
+   <h3><span>Zadanie 1. Akumulator rozruchowy agregatu</span><span class="pts">6 pkt</span></h3>
+   <details class="wz" open><summary>📘 Symbole i wzory</summary><table class="spec"><tr><td class='sym'>E</td><td>SEM akumulatora — napięcie „w środku” źródła; widać je na zaciskach, gdy nic nie pobiera prądu (I = 0) [V]</td></tr><tr><td class='sym'>R<sub>w</sub></td><td>rezystancja wewnętrzna akumulatora (płyty, elektrolit, połączenia) [Ω]; tu bardzo mała, wpisujemy w mΩ (1 mΩ = 0,001 Ω)</td></tr><tr><td class='sym'>U, I</td><td>napięcie na zaciskach [V] i prąd pobierany przez obciążnicę [A]</td></tr><tr><td class='sym'>ΔU, ΔI</td><td>różnica napięć i prądów między dwoma punktami pomiarowymi</td></tr></table><div class="wzl">U = E − R<sub>w</sub>·I &nbsp;(im większy prąd, tym większy spadek wewnątrz)<br>R<sub>w</sub> = −ΔU/ΔI = (U<sub>1</sub> − U<sub>2</sub>) / (I<sub>2</sub> − I<sub>1</sub>) &nbsp;— np. z punktu 0 A i 150 A<br>Przykład: 12,60 V przy 0 A i 10,35 V przy 150 A → R<sub>w</sub> = 2,25/150 = 0,015 Ω = 15 mΩ</div></details>
+   <p>Zmierz napięcie na zaciskach przy <b>co najmniej 6 różnych prądach</b> (w tym 0 A). Wykres rysuje się sam z Twojej tabeli.</p>
+   <table><tr><th>#</th><th>I [A]</th><th>U [V]</th></tr><tr><td>1</td><td><input class="f" data-k="t1_I1"></td><td><input class="f" data-k="t1_U1"></td></tr><tr><td>2</td><td><input class="f" data-k="t1_I2"></td><td><input class="f" data-k="t1_U2"></td></tr><tr><td>3</td><td><input class="f" data-k="t1_I3"></td><td><input class="f" data-k="t1_U3"></td></tr><tr><td>4</td><td><input class="f" data-k="t1_I4"></td><td><input class="f" data-k="t1_U4"></td></tr><tr><td>5</td><td><input class="f" data-k="t1_I5"></td><td><input class="f" data-k="t1_U5"></td></tr><tr><td>6</td><td><input class="f" data-k="t1_I6"></td><td><input class="f" data-k="t1_U6"></td></tr><tr><td>7</td><td><input class="f" data-k="t1_I7"></td><td><input class="f" data-k="t1_U7"></td></tr><tr><td>8</td><td><input class="f" data-k="t1_I8"></td><td><input class="f" data-k="t1_U8"></td></tr></table>
+   <svg class="chart" id="chA" viewBox="0 0 460 250" width="100%" style="max-width:480px"></svg>
+   <table>
+    <tr><td>SEM (napięcie w stanie jałowym) E [V]</td><td><input class="f" data-k="t1_E"></td></tr>
+    <tr><td>Rezystancja wewnętrzna R<sub>w</sub> = −ΔU/ΔI [mΩ]</td><td><input class="f" data-k="t1_Rw"></td></tr>
+    <tr><td>Napięcie przy rozruchu agregatu I = 200 A: U = E − R<sub>w</sub>·I [V]</td><td><input class="f" data-k="t1_U200"></td></tr>
+    <tr><td>Ocena (kryterium serwisowe: przy rozruchu U ≥ 9,6 V)</td><td><select class="f" data-k="t1_ocena"><option value=""></option><option value="sprawny">sprawny</option><option value="niesprawny">niesprawny — do wymiany</option></select></td></tr>
+   </table>
+   <p class="muted" style="margin:.2em 0">Uzasadnienie / tok obliczeń:</p><textarea class="f" data-k="t1_uz"></textarea>
+  </div>
+ </div>
+</div>
+
+<!-- ============ B ============ -->
+<div class="pane" id="pB">
+ <div class="bench">
+  <div>
+   <div class="dev"><div class="t"><span>Rezystor i układ pomiarowy</span><span></span></div>
+    <div class="row"><label><input type="radio" name="b_rx" value="1" checked> <span id="b_rx1l">R<sub>x1</sub></span></label><label><input type="radio" name="b_rx" value="2"> <span id="b_rx2l">R<sub>x2</sub></span></label></div>
+    <div class="row"><label><input type="radio" name="b_uk" value="a" checked> układ a — poprawnie mierzone <b>napięcie</b></label></div>
+    <div class="row"><label><input type="radio" name="b_uk" value="b"> układ b — poprawnie mierzony <b>prąd</b></label></div></div>
+   <div class="schem" id="b_svg"></div>
+   <div class="dev"><div class="t"><span>Zasilacz laboratoryjny 0–30 V / 1 A</span><span><span class="led" id="b_led"></span><span id="b_mode">OFF</span></span></div>
+    <div class="row">U<sub>nast</sub> <input type="range" id="b_u" min="0" max="30" step="0.1" value="5"> <input id="b_un" class="f" style="width:5em" value="5,0"> V</div>
+    <div class="row">I<sub>ogr</sub> <input type="range" id="b_i" min="0.01" max="1" step="0.01" value="0.1"> <span id="b_in" class="mono">0,10</span> A
+     <button id="b_on" class="sec">Wyjście ON/OFF</button></div>
+    <div class="row"><span class="lcd" style="font-size:20px;min-width:4.5em" id="b_zU">—</span><span class="lcd" style="font-size:20px;min-width:4.5em" id="b_zI">—</span></div></div>
+   <div class="row" style="align-items:stretch">
+    <div class="dev" style="flex:1"><div class="t"><span>Amperomierz</span><span id="b_fuse">bezpiecznik OK</span></div>
+     <div class="lcd" id="b_A">—</div>
+     <div class="row">zakres <select id="b_amp"><option value="0">200 µA</option><option value="1">2 mA</option><option value="2">20 mA</option><option value="3">200 mA</option><option value="4">10 A</option></select><button class="warn" id="b_fix" style="display:none;padding:.15em .6em">Wymień bezpiecznik</button></div></div>
+    <div class="dev" style="flex:1"><div class="t"><span>Woltomierz</span><span>DC V · auto</span></div><div class="lcd" id="b_V">—</div></div>
+   </div>
+   <div class="row"><button id="b_rec">📋 Wpisz do tabeli</button><span class="msg" id="b_msg"></span></div>
+   <details class="box"><summary><b>Karta katalogowa multimetrów</b></summary>
+    <p style="margin:.3em 0">Woltomierz: R<sub>V</sub> = 10 MΩ na każdym zakresie, ±(0,5% + 2 cyfry). Amperomierz: ±(1% + 3 cyfry), bezpiecznik F 400 mA dla zakresów µA/mA.</p>
+    <table class="spec"><tr><th>zakres A</th><th>rozdzielczość</th><th>R<sub>A</sub> (bocznik + bezpiecznik)</th></tr><tr><td>200 µA</td><td>0,1 µA</td><td>1 kΩ</td></tr><tr><td>2 mA</td><td>0,001 mA</td><td>100 Ω</td></tr><tr><td>20 mA</td><td>0,01 mA</td><td>10 Ω</td></tr><tr><td>200 mA</td><td>0,1 mA</td><td>1 Ω</td></tr><tr><td>10 A</td><td>0,01 A</td><td>0,02 Ω</td></tr></table></details>
+  </div>
+  <div class="rep" id="repB">
+   <h3><span>Zadanie 2. Pomiar rezystancji woltomierzem i amperomierzem</span><span class="pts">7 pkt</span></h3>
+   <p class="muted" style="margin-top:0">Mierzymy U i I, liczymy R = U/I i sprawdzamy, jak same mierniki zmieniają wynik (w podręcznikach: <i>metoda techniczna</i>).</p>
+   <details class="wz" open><summary>📘 Symbole i wzory</summary><table class="spec"><tr><td class='sym'>R<sub>x</sub></td><td>rezystor, którego wartość mierzymy [Ω]</td></tr><tr><td class='sym'>U, I</td><td>wskazania woltomierza [V] i amperomierza (w tabeli w mA; 1 mA = 0,001 A)</td></tr><tr><td class='sym'>R<sub>A</sub></td><td>rezystancja własna amperomierza — zależy od zakresu (karta katalogowa po lewej)</td></tr><tr><td class='sym'>R<sub>V</sub></td><td>rezystancja własna woltomierza = 10 MΩ = 10 000 000 Ω</td></tr><tr><td class='sym'>R<sub>gr</sub></td><td>rezystancja graniczna — powyżej niej lepszy układ b, poniżej układ a</td></tr><tr><td class='sym'>P</td><td>moc wydzielana w rezystorze [W] — nie może przekroczyć mocy znamionowej</td></tr></table><div class="wzl">R = U/I &nbsp;(uwaga: I zamień na ampery!)<br>układ a: R<sub>x</sub> = U / (I − U/R<sub>V</sub>) &nbsp;<span class="sep">|</span>&nbsp;układ b: R<sub>x</sub> = U/I − R<sub>A</sub><br>R<sub>gr</sub> = √(R<sub>A</sub>·R<sub>V</sub>) &nbsp;<span class="sep">|</span>&nbsp;P = U²/R = I²·R</div></details>
+   <p>Zmierz każdy rezystor w <b>obu układach</b>. Dobierz napięcie i zakres amperomierza tak, by wskazanie miało jak najwięcej cyfr — i nie spalić bezpiecznika.</p>
+   <table><tr><th>pomiar</th><th>U [V]</th><th>I [mA]</th><th>zakres A</th><th>R = U/I [Ω]</th></tr><tr><td>R<sub>x1</sub>, układ a</td><td><input class="f" data-k="t2_U_1a"></td><td><input class="f" data-k="t2_I_1a"></td><td><select class="f" data-k="t2_z_1a"><option value=""></option><option value="0">200 µA</option><option value="1">2 mA</option><option value="2">20 mA</option><option value="3">200 mA</option><option value="4">10 A</option></select></td><td><input class="f" data-k="t2_R_1a"></td></tr><tr><td>R<sub>x1</sub>, układ b</td><td><input class="f" data-k="t2_U_1b"></td><td><input class="f" data-k="t2_I_1b"></td><td><select class="f" data-k="t2_z_1b"><option value=""></option><option value="0">200 µA</option><option value="1">2 mA</option><option value="2">20 mA</option><option value="3">200 mA</option><option value="4">10 A</option></select></td><td><input class="f" data-k="t2_R_1b"></td></tr><tr><td>R<sub>x2</sub>, układ a</td><td><input class="f" data-k="t2_U_2a"></td><td><input class="f" data-k="t2_I_2a"></td><td><select class="f" data-k="t2_z_2a"><option value=""></option><option value="0">200 µA</option><option value="1">2 mA</option><option value="2">20 mA</option><option value="3">200 mA</option><option value="4">10 A</option></select></td><td><input class="f" data-k="t2_R_2a"></td></tr><tr><td>R<sub>x2</sub>, układ b</td><td><input class="f" data-k="t2_U_2b"></td><td><input class="f" data-k="t2_I_2b"></td><td><select class="f" data-k="t2_z_2b"><option value=""></option><option value="0">200 µA</option><option value="1">2 mA</option><option value="2">20 mA</option><option value="3">200 mA</option><option value="4">10 A</option></select></td><td><input class="f" data-k="t2_R_2b"></td></tr></table>
+   <p class="muted" style="margin:.2em 0">Poprawki: układ a → R<sub>x</sub> = U / (I − U/R<sub>V</sub>) &nbsp;|&nbsp; układ b → R<sub>x</sub> = U/I − R<sub>A</sub></p>
+   <table>
+    <tr><td>R<sub>x1</sub> po poprawce [Ω]</td><td><input class="f" data-k="t2_Rx1"></td></tr>
+    <tr><td>R<sub>x2</sub> po poprawce [kΩ]</td><td><input class="f" data-k="t2_Rx2"></td></tr>
+    <tr><td>Lepszy układ dla R<sub>x1</sub> (mały rezystor)</td><td><select class="f" data-k="t2_wyb1"><option value=""></option><option value="a">układ a (V na Rₓ)</option><option value="b">układ b (A w gałęzi Rₓ)</option></select></td></tr>
+    <tr><td>Lepszy układ dla R<sub>x2</sub> (duży rezystor)</td><td><select class="f" data-k="t2_wyb2"><option value=""></option><option value="a">układ a (V na Rₓ)</option><option value="b">układ b (A w gałęzi Rₓ)</option></select></td></tr>
+    <tr><td>Rezystancja graniczna R<sub>gr</sub> = √(R<sub>A</sub>·R<sub>V</sub>) dla zakresu użytego przy R<sub>x1</sub>, układ b [kΩ]</td><td><input class="f" data-k="t2_Rgr"></td></tr>
+   </table>
+   <p class="muted" style="margin:.2em 0">Tok obliczeń / komentarz (jaki błąd metody popełniłbyś bez poprawki?):</p><textarea class="f" data-k="t2_uz"></textarea>
+  </div>
+ </div>
+</div>
+
+<!-- ============ C ============ -->
+<div class="pane" id="pC">
+ <div class="box story" style="margin-top:8px">
+  <b>Co tu robimy?</b> Czujnik PT100 z transformatora (razem z jego kablem) trafił do pracowni. Zanim cokolwiek zmienimy w stacji, sprawdzamy go w <b>kalibratorze temperatury</b> — to <b>przyrząd laboratoryjny</b>: wanienka z olejem silikonowym, grzałką i regulatorem, do której wkłada się czujnik badany obok <b>termometru wzorcowego</b>. Kalibrator utrzymuje zadaną temperaturę, więc wiemy, ile <i>naprawdę</i> jest stopni, i możemy porównać to z tym, co „mówi” czujnik.
+  <br><b>Dlaczego sami wybieramy nastawę?</b> Bo sprawdzamy czujnik w kilku punktach z zakresu, w jakim pracuje olej transformatora (od temperatury otoczenia do ok. 100 °C; ostrzeżenie zwykle ok. 90 °C). Jeden punkt nie wystarczy — z kilku punktów widać charakterystykę R(T), a z niej α. Po zmianie nastawy olej nagrzewa się chwilę: notuj dopiero, gdy wskazanie termometru wzorcowego przestanie się zmieniać.
+ </div>
+ <div class="bench">
+  <div>
+   <div class="schem"><div id="c_svg"></div><div id="c_cap" class="ccap"></div></div>
+   <div class="dev y"><div class="t"><span>Kalibrator temperatury (łaźnia olejowa) — przyrząd laboratoryjny</span><span>czas przyspieszony ×60</span></div>
+    <div class="row">Nastawa: <select id="c_set"><option value="amb">wyłączona (temp. otoczenia)</option><option>40</option><option>60</option><option>80</option><option>100</option><option>120</option></select> °C
+     <span>Termometr wzorcowy: <b class="lcd" style="font-size:20px;min-width:4.5em" id="c_T">—</b></span></div></div>
+   <div class="dev"><div class="t"><span>Omomierz precyzyjny</span><span>200 Ω · 0,01 Ω</span></div>
+    <div class="lcd" id="c_O">—</div>
+    <div class="row"><label><input type="radio" name="c_m" value="2" checked> 2-przewodowo</label><label><input type="radio" name="c_m" value="4"> 4-przewodowo (Kelvin)</label></div>
+    <div class="row"><label><input type="checkbox" id="c_z"> zwora zamiast czujnika (na końcu kabla)</label></div><p style="margin:.2em 0 0;font-size:13.5px;color:#c9d1db"><b>Po co zwora?</b> Na końcu kabla odłączamy czujnik i zwieramy żyły kawałkiem drutu. Omomierz mierzy wtedy <b>same przewody</b> — dostajemy R<sub>p</sub> wprost. Tę wartość można potem odjąć od każdego pomiaru 2-przewodowego (tak kompensuje się linię przed uruchomieniem).</p></div>
+   <div class="row"><button id="c_rec">📋 Wpisz do tabeli</button><span class="msg" id="c_msg"></span></div>
+   <details class="box"><summary><b>Dane</b></summary><p style="margin:.3em 0">Czujnik PT100 klasy B (R<sub>0</sub> = 100 Ω ± 0,12 Ω). Kabel miedziany, ρ = 0,0175 Ω·mm²/m. Omomierz ±(0,05% + 2 cyfry). Czekaj, aż temperatura się ustali — dopiero wtedy notuj.</p></details>
+  </div>
+  <div class="rep" id="repC">
+   <h3><span>Zadanie 3. Czujnik temperatury transformatora</span><span class="pts">6 pkt</span></h3>
+   <details class="wz" open><summary>📘 Symbole i wzory</summary><table class="spec"><tr><td class='sym'>R<sub>0</sub></td><td>rezystancja czujnika w 0 °C; PT100 → R<sub>0</sub> = 100 Ω (stąd nazwa)</td></tr><tr><td class='sym'>α</td><td>współczynnik temperaturowy: o jaką część R<sub>0</sub> rośnie rezystancja na każdy 1 °C; platyna α = 0,00385 1/K → PT100 rośnie o 0,385 Ω na 1 °C</td></tr><tr><td class='sym'>T, ΔT</td><td>temperatura [°C] i różnica temperatur (1 K = 1 °C różnicy)</td></tr><tr><td class='sym'>R<sub>p</sub></td><td>rezystancja pętli przewodów = obu żył razem (prąd płynie do czujnika jedną żyłą, wraca drugą) [Ω]</td></tr><tr><td class='sym'>ρ</td><td>rezystywność miedzi = 0,0175 Ω·mm²/m (1 m żyły o przekroju 1 mm² ma 0,0175 Ω)</td></tr><tr><td class='sym'>l</td><td>długość kabla [m] — podana na schemacie</td></tr><tr><td class='sym'>2l</td><td>długość drogi prądu: tam i z powrotem = dwie żyły</td></tr><tr><td class='sym'>S</td><td>przekrój jednej żyły [mm²] — podany na schemacie</td></tr><tr><td class='sym'>Δt</td><td>o ile stopni zawyża odczyt połączenie 2-przewodowe [°C]</td></tr></table><div class="wzl">R(T) = R<sub>0</sub>·(1 + α·T) &nbsp;<span class="sep">|</span>&nbsp;α = (R<sub>2</sub> − R<sub>1</sub>) / (R<sub>0</sub>·(T<sub>2</sub> − T<sub>1</sub>))<br>R<sub>p</sub> = ρ·2l/S &nbsp;— np. 25 m, 1 mm²: 0,0175·50/1 = 0,875 Ω<br>Δt = R<sub>p</sub>/(R<sub>0</sub>·α) = R<sub>p</sub>/0,385 &nbsp;— np. 0,875 Ω → ok. 2,3 °C za dużo</div></details>
+   <p>Dla <b>co najmniej 4 temperatur</b> (w tym otoczenia) zmierz R 2- i 4-przewodowo. „Wpisz do tabeli” dopisuje wynik do wiersza z tą samą temperaturą.</p>
+   <table><tr><th>#</th><th>T<sub>wz</sub> [°C]</th><th>R 2-przew. [Ω]</th><th>R 4-przew. [Ω]</th></tr><tr><td>1</td><td><input class="f" data-k="t3_T1"></td><td><input class="f" data-k="t3_R2_1"></td><td><input class="f" data-k="t3_R4_1"></td></tr><tr><td>2</td><td><input class="f" data-k="t3_T2"></td><td><input class="f" data-k="t3_R2_2"></td><td><input class="f" data-k="t3_R4_2"></td></tr><tr><td>3</td><td><input class="f" data-k="t3_T3"></td><td><input class="f" data-k="t3_R2_3"></td><td><input class="f" data-k="t3_R4_3"></td></tr><tr><td>4</td><td><input class="f" data-k="t3_T4"></td><td><input class="f" data-k="t3_R2_4"></td><td><input class="f" data-k="t3_R4_4"></td></tr><tr><td>5</td><td><input class="f" data-k="t3_T5"></td><td><input class="f" data-k="t3_R2_5"></td><td><input class="f" data-k="t3_R4_5"></td></tr><tr><td>6</td><td><input class="f" data-k="t3_T6"></td><td><input class="f" data-k="t3_R2_6"></td><td><input class="f" data-k="t3_R4_6"></td></tr></table>
+   <svg class="chart" id="chC" viewBox="0 0 460 250" width="100%" style="max-width:480px"></svg>
+   <table>
+    <tr><td>Rezystancja pętli przewodów R<sub>p</sub> zmierzona (zwora lub R<sub>2W</sub> − R<sub>4W</sub>) [Ω]</td><td><input class="f" data-k="t3_Rpz"></td></tr>
+    <tr><td>R<sub>p</sub> obliczona = ρ·2l/S [Ω]</td><td><input class="f" data-k="t3_Rpo"></td></tr>
+    <tr><td>Współczynnik α z pomiarów 4-przew.: α = ΔR / (R<sub>0</sub>·ΔT) [1/K]</td><td><input class="f" data-k="t3_alfa"></td></tr>
+    <tr><td>O ile stopni zawyża odczyt połączenie 2-przew.: Δt = R<sub>p</sub>/(R<sub>0</sub>·α) [°C]</td><td><input class="f" data-k="t3_dt"></td></tr>
+   </table>
+   <h3 style="margin-top:.8em"><span>★ Na szóstkę</span><span class="pts">bonus</span></h3>
+   <table>
+    <tr><td>Jaki przekrój żył S dałby przy Twojej długości kabla błąd 2-przew. ≤ 0,5 °C? [mm²]</td><td><input class="f" data-k="b_S"></td></tr>
+    <tr><td>Jaki byłby błąd Δt z czujnikiem PT1000 na tym samym kablu? [°C]</td><td><input class="f" data-k="b_dt1000"></td></tr>
+   </table>
+  </div>
+ </div>
+</div>
+
+<!-- ============ W ============ -->
+<div class="pane" id="pW">
+ <div class="rep" id="repW">
+  <h3><span>Wnioski</span><span class="pts">1 pkt</span></h3>
+  <p>3–5 zdań dla kierownika stacji: co z akumulatorem, który układ pomiarowy do jakich rezystancji i co zrobić z czujnikiem temperatury (o ile stopni się myli i jak to naprawić).</p>
+  <textarea class="f" data-k="t4_wn" style="min-height:9em"></textarea>
+ </div>
+ <div class="box"><h3 style="margin-top:0">Protokół stanowiska</h3><div id="log" class="muted">—</div></div>
+ <div class="box"><p>Sprawdź, czy wszystko wypełnione, i kliknij <b>„💾 Zapisz sprawozdanie”</b> (pasek na dole). Plik <span class="mono">ET_Lab2_&lt;album&gt;.html</span> oddaj w <b>MS Teams → Zadania</b> do <b>niedzieli 6.12.2026, godz. 23:59</b>.</p></div>
+</div>
+
+<div id="bar" class="savebar noprint" style="display:none">
+ <span><span class="code" id="o-code"></span> <span id="prog" class="muted"></span></span>
+ <span><button id="save">💾 Zapisz sprawozdanie</button> <button class="sec" id="clr">Usuń moje dane z tego komputera</button></span>
+</div>
+</div>
+<script>
+
+function seedFrom(s){ let h=2166136261>>>0; for(const c of s){h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0;} return h; }
+function rngOf(a){ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+function normAlbum(s){ return String(s||'').replace(/\s+/g,'').toUpperCase(); }
+function variantCode(al){ return (seedFrom('KOD-ETL2-'+normAlbum(al))%9000+1000).toString(); }
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; return (Math.round(x*10**d)/10**d).toFixed(d).replace('.',','); }
+function f3(x){ if(!isFinite(x)) return '—'; if(x===0) return '0'; const d=Math.max(0,2-Math.floor(Math.log10(Math.abs(x)))); return fmt(x,Math.min(d,5)); }
+function num(s){ if(s==null) return NaN; s=String(s).trim().replace(/\s/g,'').replace(',','.'); if(!s) return NaN; const v=Number(s); return isFinite(v)?v:NaN; }
+function par(a,b){ return a*b/(a+b); }
+const RV=10e6, RHO=0.0175, ALFA=0.00385, CVD_A=3.9083e-3, CVD_B=-5.775e-7, U_MIN=9.6;
+function rpt(R0,t){ return R0*(1+CVD_A*t+CVD_B*t*t); }
+const AMP=[
+ {n:'200 µA',max:199.9e-6,res:0.1e-6,RA:1000,div:1e-6,u:'µA',d:1,F:true},
+ {n:'2 mA',  max:1.999e-3,res:1e-6,  RA:100, div:1e-3,u:'mA',d:3,F:true},
+ {n:'20 mA', max:19.99e-3,res:1e-5,  RA:10,  div:1e-3,u:'mA',d:2,F:true},
+ {n:'200 mA',max:199.9e-3,res:1e-4,  RA:1,   div:1e-3,u:'mA',d:1,F:true},
+ {n:'10 A',  max:9.99,    res:0.01,  RA:0.02,div:1,   u:'A', d:2,F:false}];
+const LOADS=[0,10,20,40,60,80,100,120,150];
+function stationOf(al){
+  const R=rngOf(seedFrom('ETL2-'+normAlbum(al))), U=(a,b)=>a+(b-a)*R(), pick=a=>a[Math.floor(R()*a.length)], S={};
+  S.E=U(12.45,12.80); S.Rw=U(0.009,0.022);
+  S.jit=LOADS.map(()=>1+U(-0.03,0.03)); S.cOff=U(0.3,0.9)*(R()<.5?-1:1);
+  S.Rx1n=pick([3.3,3.9,4.7,5.6,6.8]); S.Rx1=S.Rx1n*(1+U(-0.045,0.045));
+  S.Rx2n=pick([150e3,220e3,330e3,470e3,680e3]); S.Rx2=S.Rx2n*(1+U(-0.045,0.045));
+  S.L=pick([30,35,40,45,50,55,60,70,80]); S.Sc=pick([0.5,0.75]);
+  S.Rpo=RHO*2*S.L/S.Sc; S.Rp=S.Rpo+U(0.02,0.05);           // + styki
+  S.R0=100*(1+U(-0.0012,0.0012)); S.tAmb=U(19.5,23);
+  S.kV=1+U(-0.002,0.002); S.kA=1+U(-0.003,0.003); S.kO=1+U(-0.0004,0.0004); S.kC=1+U(-0.012,0.012);
+  S.nr='ZS/'+(seedFrom('NR'+normAlbum(al))%900+100)+'/12/2026';
+  S.stacja=pick(['GPZ Wola','RS Zabłocie','stacji SN/nn „Północ”','GPZ Bieżanów','RPZ Kokotów']);
+  return S;
+}
+// stanowisko B: wartości prawdziwe (bez błędów przyrządów)
+function circuitB(S,st){
+  const Rx=st.rx==1?S.Rx1:S.Rx2, A=AMP[st.amp], open=A.F&&!st.fuse;
+  if(!st.on) return {U:0,I:0,Uz:0,Iz:0,cc:false,P:0};
+  let Rl;
+  if(st.uk=='a') Rl= open?Infinity:A.RA+par(Rx,RV); else Rl= open?RV:par(Rx+A.RA,RV);
+  let Iz=st.Uset/Rl, Uz=st.Uset, cc=false;
+  if(Iz>st.Ilim){ Iz=st.Ilim; Uz=Iz*Rl; cc=true; }
+  let U,I,P;
+  if(st.uk=='a'){ I=Iz; U=open?0:Uz-Iz*A.RA; P=U*U/Rx; } else { U=Uz; I=open?0:Uz/(Rx+A.RA); P=I*I*Rx; }
+  return {U,I,Uz,Iz,cc,P};
+}
+// wartości wzorcowe do klucza
+function reference(al){
+  const S=stationOf(al), U200=S.E-200*S.Rw;
+  return {S,E:S.E*S.kV,Rw:S.Rw*S.kV/S.kC*1000,U200:(S.E-200*S.Rw)*S.kV,sprawny:U200>=U_MIN,Iz:S.E/S.Rw,
+    Rx1:S.Rx1,Rx2:S.Rx2,Rgr:AMP.map(a=>Math.sqrt(a.RA*RV)/1000),
+    Rp:S.Rp*S.kO,Rpo:S.Rpo,dt:S.Rp/(S.R0*ALFA),Smin:RHO*2*S.L/(0.5*100*ALFA),dt1000:S.Rp/(1000*ALFA)};
+}
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let AL='', S=null, LOG=[];
+const KEY=()=>'etl2-'+AL;
+const gauss=()=>{ let u=0,v=0; while(!u)u=Math.random(); v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+function rd(x,res){ return Math.round(x/res+gauss()*0.35)*res; }
+function vRead(x){ const a=Math.abs(x); const [res,d,u,m]= a<0.1999?[1e-4,1,'mV',1e3]: a<1.999?[1e-3,3,'V',1]: a<19.99?[1e-2,2,'V',1]:[1e-1,1,'V',1];
+  const r=rd(x*S.kV,res); return {txt:(r*m).toFixed(d).replace('.',','),u,val:r}; }
+function lcd(el,txt,u,cls){ el.innerHTML=txt+(u?'<small>'+u+'</small>':''); el.className='lcd'+(cls?' '+cls:''); }
+function log(t){ const ts=new Date().toLocaleTimeString('pl-PL'); LOG.push(ts+' — '+t); store(); showLog(); }
+function showLog(){ $('#log').innerHTML=LOG.length?LOG.map(esc).join('<br>'):'brak zdarzeń (żadnego spalonego bezpiecznika — brawo)'; }
+function setVal(k,v){ const el=$(`[data-k="${k}"]`); if(el){ el.value=v; el.dispatchEvent(new Event('input')); } }
+function msg(id,t,cls){ const m=$(id); m.textContent=t; m.className='msg '+(cls||''); }
+
+/* ---------- A ---------- */
+const stA={load:0,zero:false};
+function tickA(){ if(!S) return;
+  const I=LOADS[stA.load]*S.jit[stA.load]*(stA.load?1:0), U=S.E-S.Rw*I;
+  const v=vRead(U); lcd($('#a_V'),v.txt,'V');
+  const c=rd(I*S.kC+(stA.zero?0:S.cOff),0.1); stA.lastI=c; stA.lastU=v.val;
+  lcd($('#a_A'),c.toFixed(1).replace('.',','),'A');
+}
+/* ---------- B ---------- */
+const stB={rx:1,uk:'a',Uset:5,Ilim:0.1,on:false,amp:3,fuse:true,hot:false};
+function tickB(){ if(!S) return;
+  const c=circuitB(S,stB), A=AMP[stB.amp];
+  if(stB.on && A.F && stB.fuse && c.I>0.4){ stB.fuse=false; $('#b_A').parentElement.classList.add('smoke'); setTimeout(()=>$('#b_A').parentElement.classList.remove('smoke'),1700);
+    log(`PRZEPALONY BEZPIECZNIK amperomierza (R_x${stB.rx}, układ ${stB.uk}, zakres ${A.n}, U_nast = ${fmt(stB.Uset,1)} V, I_ogr = ${fmt(stB.Ilim,2)} A)`);
+    msg('#b_msg','Trzask! Przepalony bezpiecznik amperomierza. Wyłącz zasilacz i wymień bezpiecznik.','bad'); return tickB(); }
+  $('#b_fuse').textContent=stB.fuse?'bezpiecznik OK':'BEZPIECZNIK PRZEPALONY'; $('#b_fix').style.display=stB.fuse?'none':'';
+  $('#b_led').className='led'+(stB.on?(c.cc?' cc':' on'):''); $('#b_mode').textContent=stB.on?(c.cc?'CC — ograniczenie prądu':'CV'):'OFF';
+  lcd($('#b_zU'),stB.on?c.Uz.toFixed(1).replace('.',','):'—','V',stB.on?'':'off'); lcd($('#b_zI'),stB.on?c.Iz.toFixed(2).replace('.',','):'—','A',stB.on?'':'off');
+  const v=vRead(c.U); lcd($('#b_V'),v.txt,v.u);
+  let ia=c.I*S.kA; stB.lastU=v.val; stB.lastI=null;
+  if(A.F&&!stB.fuse) lcd($('#b_A'),'0'+(A.d?','+'0'.repeat(A.d):''),A.u);
+  else if(ia>A.max) lcd($('#b_A'),'OL','', 'red');
+  else { const r=rd(ia,A.res); stB.lastI=r; lcd($('#b_A'),(r/A.div).toFixed(A.d).replace('.',','),A.u); }
+  const Pmax=stB.rx==1?5:0.25;
+  if(c.P>Pmax){ if(!stB.hot){ stB.hot=true; log(`Przeciążony rezystor R_x${stB.rx}: P = ${f3(c.P)} W > ${Pmax} W`); }
+    msg('#b_msg',`Rezystor parzy i czuć swąd: P = ${f3(c.P)} W > ${String(Pmax).replace('.',',')} W. Zmniejsz napięcie!`,'bad'); }
+  else { stB.hot=false; if($('#b_msg').classList.contains('bad')&&stB.fuse) msg('#b_msg',''); }
+}
+function drawB(){ $('#b_svg').innerHTML=stB.uk=='a'?SVG_BA:SVG_BB; }
+/* ---------- C ---------- */
+const stC={set:'amb',T:null,mode:'2',zw:false};
+function tickC(dt){ if(!S) return;
+  if(stC.T==null) stC.T=S.tAmb;
+  const tgt=stC.set=='amb'?S.tAmb:+stC.set; stC.T+= (tgt-stC.T)*(1-Math.exp(-dt/6));
+  const Tw=Math.round((stC.T+gauss()*0.02)*10)/10; stC.lastT=Tw;
+  lcd($('#c_T'),Tw.toFixed(1).replace('.',','),'°C');
+  let R=(stC.zw?0.003:rpt(S.R0,stC.T)) + (stC.mode=='2'?S.Rp:0);
+  const r=rd(R*S.kO,0.01); stC.lastR=r; lcd($('#c_O'),r.toFixed(2).replace('.',','),'Ω');
+  const ov=$('#oven'); if(ov){ const k=Math.min(1,Math.max(0,(stC.T-20)/100)); ov.setAttribute('fill',`rgb(255,${Math.round(243-120*k)},${Math.round(232-200*k)})`); }
+}
+
+function drawC(){
+  const zw=stC.zw, m4=stC.mode=='4', r=S?S.Rp/2:NaN, rs=isFinite(r)?fmt(r,2).replace('.',',')+' Ω':'?';
+  const O='#d2600f', B='#1f6fd1', G='#b8bec8', y=[60,105,155,200], X0=150, X1=470;
+  const wire=(i)=>{ const cur=(i==0||i==3), on=cur||m4, col=cur?O:(m4?B:G);
+    return `<path d="M${X0} ${y[i]} H275 M325 ${y[i]} H${X1}" stroke="${col}" stroke-width="${on?3:2}" fill="none" ${cur?'class="flow"':(on?'':'stroke-dasharray="5 5"')}/>
+      <rect x="275" y="${y[i]-8}" width="50" height="16" fill="#fff" stroke="${col}" stroke-width="2"/>`; };
+  let h=`<svg viewBox="0 0 620 262" width="100%" font-family="system-ui" font-size="14">
+  <rect x="10" y="25" width="140" height="205" rx="10" fill="#f4f6f9" stroke="currentColor" stroke-width="2"/>
+  <text x="18" y="18" font-weight="700" fill="currentColor">Omomierz (${m4?'4-przew.':'2-przew.'})</text>
+  <circle cx="45" cy="130" r="16" fill="#fff" stroke="${O}" stroke-width="2.5"/><path d="M45 140 V120 M39 126 L45 119 L51 126" stroke="${O}" stroke-width="2" fill="none"/>
+  <path d="M45 114 V${y[0]} H${X0} M45 146 V${y[3]} H${X0}" stroke="${O}" stroke-width="2.5" fill="none"/>
+  <text x="18" y="176" font-size="12" fill="${O}">źródło I</text>
+  <circle cx="105" cy="130" r="16" fill="#fff" stroke="${B}" stroke-width="2.5"/><text x="99" y="135" font-weight="700" fill="${B}">V</text>
+  <path d="M105 114 V${y[1]} H${X0} M105 146 V${y[2]} H${X0}" stroke="${B}" stroke-width="2.5" fill="none"/>
+  ${m4?'':`<path d="M128 ${y[0]} V${y[1]} M128 ${y[3]} V${y[2]}" stroke="${O}" stroke-width="3"/><circle cx="128" cy="${y[0]}" r="3.5" fill="${O}"/><circle cx="128" cy="${y[1]}" r="3.5" fill="${O}"/><circle cx="128" cy="${y[2]}" r="3.5" fill="${O}"/><circle cx="128" cy="${y[3]}" r="3.5" fill="${O}"/>`}
+  ${[0,1,2,3].map(i=>`<circle cx="${X0}" cy="${y[i]}" r="5" fill="#fff" stroke="currentColor" stroke-width="2"/>`).join('')}
+  <text x="155" y="${y[0]-8}" font-size="12" fill="currentColor">I+</text><text x="155" y="${y[1]-8}" font-size="12" fill="currentColor">U+</text>
+  <text x="155" y="${y[2]-8}" font-size="12" fill="currentColor">U−</text><text x="155" y="${y[3]-8}" font-size="12" fill="currentColor">I−</text>
+  <rect id="oven" x="455" y="25" width="155" height="205" rx="10" fill="#fff3e8" stroke="#e2741d" stroke-width="2"/>
+  <text x="468" y="45" fill="#b8540c" font-weight="600" font-size="13">kalibrator (łaźnia)</text>
+  ${[0,1,2,3].map(wire).join('')}
+  <path d="M${X1} ${y[0]} H520 V${y[1]} M${X1} ${y[1]} H520 M${X1} ${y[2]} H520 M${X1} ${y[3]} H520 V${y[2]}" stroke="currentColor" stroke-width="2" fill="none"/>
+  <path d="M520 ${y[1]} V112 M520 ${y[2]} V148" stroke="${O}" stroke-width="3" class="flow" fill="none"/>
+  ${zw?`<path d="M520 110 V150" stroke="#222" stroke-width="7" stroke-linecap="round"/><text x="532" y="128" font-weight="700" fill="#222">zwora</text><text x="532" y="144" font-size="12" fill="#222">(drut, R ≈ 0)</text>
+     <rect x="545" y="172" width="36" height="16" fill="none" stroke="#aaa" stroke-dasharray="4 3" stroke-width="2"/><text x="530" y="204" font-size="11.5" fill="#999">PT100</text><text x="530" y="218" font-size="11.5" fill="#999">odłączony</text>`
+     :`<rect x="508" y="112" width="24" height="36" fill="#fff" stroke="currentColor" stroke-width="2.5"/><text x="537" y="135" font-weight="700" fill="currentColor">PT100</text>`}
+  <circle cx="520" cy="${y[1]}" r="3.5" fill="currentColor"/><circle cx="520" cy="${y[2]}" r="3.5" fill="currentColor"/>
+  <text x="275" y="${y[0]-13}" font-size="12" fill="${O}">r = ${rs}</text>
+  <text x="335" y="${y[1]-6}" font-size="12" fill="${m4?B:G}">${m4?'I ≈ 0 → brak spadku':'nieużywana'}</text>
+  <text x="335" y="${y[2]-6}" font-size="12" fill="${m4?B:G}">${m4?'I ≈ 0 → brak spadku':'nieużywana'}</text>
+  <text x="240" y="${y[3]+20}" font-size="12" fill="${O}">spadek I·r ${m4?'— poza woltomierzem':'— wliczony w wynik!'}</text>
+  <text x="160" y="252" font-size="12.5" fill="var(--muted)">kabel Cu 4-żyłowy · l = ${S?S.L:'?'} m · S = ${S?String(S.Sc).replace('.',','):'?'} mm² · każda żyła r = ρ·l/S</text>
+  </svg>`;
+  $('#c_svg').innerHTML=h;
+  let cap;
+  if(zw&&!m4) cap=`<b class="o">Zwora, 2-przew.:</b> prąd płynie żyłą tam i z powrotem, czujnika nie ma → omomierz pokazuje <b>samą pętlę przewodów R<sub>p</sub> = 2r</b>. Wpisz ją do sprawozdania jako R<sub>p</sub>.`;
+  else if(zw) cap=`<b class="b">Zwora, 4-przew.:</b> woltomierz mierzy napięcie na samej zworze → wynik ≈ 0. Przewody „znikają” — dokładnie po to jest pomiar 4-przewodowy.`;
+  else if(m4) cap=`<b class="b">4-przewodowo (Kelvin):</b> prąd płynie <b class="o">żyłami I+ / I−</b>, napięcie mierzone jest <b class="b">żyłami U+ / U−</b> bezpośrednio na czujniku. Przez żyły napięciowe prąd prawie nie płynie, więc nie ma na nich spadku → <b>R = R<sub>PT100</sub></b>.`;
+  else cap=`<b class="o">2-przewodowo:</b> omomierz łączy wewnętrznie U z I (zworki w mierniku) i używa tylko dwóch żył. Mierzy napięcie na swoich zaciskach, więc do wyniku dochodzą spadki na obu żyłach → <b>R = R<sub>PT100</sub> + 2r = R<sub>PT100</sub> + R<sub>p</sub></b>. Odczyt temperatury będzie zawyżony.`;
+  $('#c_cap').innerHTML=cap;
+}
+/* ---------- wykresy ---------- */
+function plot(svg,pts,xl,yl,fit){
+  const W=460,H=250,l=56,r=12,t=12,b=40; let h='';
+  if(pts.length<1){ svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#999" font-size="13">wykres pojawi się po wpisaniu punktów</text>`; return; }
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  let x0=Math.min(0,...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  if(x1==x0) x1=x0+1; const dy=(y1-y0)||Math.abs(y1)*0.1||1; y0-=dy*0.15; y1+=dy*0.15;
+  const X=x=>l+(x-x0)/(x1-x0)*(W-l-r), Y=y=>H-b-(y-y0)/(y1-y0)*(H-t-b);
+  const nice=(a,c,n)=>{ const s=(c-a)/n, p=10**Math.floor(Math.log10(s)), m=[1,2,2.5,5,10].find(m=>m*p>=s)*p; const o=[]; for(let v=Math.ceil(a/m)*m; v<=c+1e-9; v+=m) o.push(+v.toFixed(10)); return o; };
+  for(const v of nice(x0,x1,6)) h+=`<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${H-b}" stroke="#eee"/><text x="${X(v)}" y="${H-b+15}" text-anchor="middle" font-size="11" fill="#555">${String(v).replace('.',',')}</text>`;
+  for(const v of nice(y0,y1,5)) h+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${l-5}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#555">${String(v).replace('.',',')}</text>`;
+  h+=`<rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" fill="none" stroke="#999"/>`;
+  h+=`<text x="${(W+l)/2}" y="${H-6}" text-anchor="middle" font-size="12">${xl}</text><text transform="translate(13,${(H-b+t)/2}) rotate(-90)" text-anchor="middle" font-size="12">${yl}</text>`;
+  for(const s of fit||[]){ if(s.pts.length<2) continue; const n=s.pts.length, mx=s.pts.reduce((a,p)=>a+p[0],0)/n, my=s.pts.reduce((a,p)=>a+p[1],0)/n;
+    const sxx=s.pts.reduce((a,p)=>a+(p[0]-mx)**2,0); if(!sxx) continue; const k=s.pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/sxx, q=my-k*mx;
+    h+=`<line x1="${X(x0)}" y1="${Y(q+k*x0)}" x2="${X(x1)}" y2="${Y(q+k*x1)}" stroke="${s.c}" stroke-dasharray="5 4" stroke-width="1.5"/>`; }
+  for(const p of pts) h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${p[2]||'#1f6fd1'}"/>`;
+  svg.innerHTML=h;
+}
+function charts(){
+  const A=collect(), pa=[];
+  for(let i=1;i<=8;i++){ const I=num(A['t1_I'+i]), U=num(A['t1_U'+i]); if(isFinite(I)&&isFinite(U)) pa.push([I,U]); }
+  plot($('#chA'),pa,'I [A]','U [V]',[{pts:pa,c:'#e2741d'}]);
+  const p2=[],p4=[];
+  for(let i=1;i<=6;i++){ const T=num(A['t3_T'+i]), a=num(A['t3_R2_'+i]), b=num(A['t3_R4_'+i]); if(isFinite(T)){ if(isFinite(a)) p2.push([T,a,'#e2741d']); if(isFinite(b)) p4.push([T,b,'#1f6fd1']); } }
+  plot($('#chC'),p2.concat(p4),'T [°C]   (● 4-przew.  ● 2-przew.)','R [Ω]',[{pts:p2,c:'#e2741d'},{pts:p4,c:'#1f6fd1'}]);
+}
+/* ---------- sprawozdanie ---------- */
+function collect(){ const A={}; $$('[data-k]').forEach(el=>{ A[el.dataset.k]=el.value; }); return A; }
+function progress(){ const f=$$('[data-k]'), n=f.filter(el=>el.value.trim()).length; $('#prog').textContent=`wypełniono ${n} z ${f.length} pól · zapis automatyczny`; }
+function store(){ if(!AL) return; try{ localStorage.setItem(KEY(),JSON.stringify({A:collect(),LOG})); }catch(e){} progress(); }
+function openStation(){
+  const al=normAlbum($('#al').value); if(!al){ $('#al').focus(); return; }
+  AL=al; S=stationOf(al);
+  let D={}; try{ D=JSON.parse(localStorage.getItem(KEY())||'{}')||{}; }catch(e){}
+  $$('[data-k]').forEach(el=>{ el.value=(D.A&&D.A[el.dataset.k]!=null)?D.A[el.dataset.k]:''; });
+  LOG=D.LOG||[]; showLog();
+  $('#story').style.display='block';
+  $('#story').innerHTML=`<h2 style="margin-top:0">Zlecenie serwisowe ${S.nr}</h2>
+   <p>Kierownik <b>${S.stacja}</b> zgłasza dwa problemy: <b>agregat prądotwórczy</b> rezerwowego zasilania „ciężko kręci” przy próbnym rozruchu, a odczyt <b>temperatury oleju transformatora</b> w systemie nadzoru jest podejrzanie wysoki, choć termometr na kadzi pokazuje mniej. Masz do dyspozycji pracownię pomiarową:</p>
+   <ul><li><b>A</b> — akumulator rozruchowy agregatu + obciążnica: czy nadaje się do rozruchu (200 A)?</li>
+   <li><b>B</b> — zanim zaufasz przyrządom: sprawdź, jak sam pomiar zmienia wynik (pomiar rezystancji woltomierzem i amperomierzem, dwa rezystory).</li>
+   <li><b>C</b> — czujnik PT100 na kablu <b>${S.L} m</b> (${String(S.Sc).replace('.',',')} mm²) sprawdzany w kalibratorze temperatury: o ile się myli i dlaczego?</li></ul>
+   <p class="muted" style="margin:0">Student: <b>${esc($('#nm').value.trim()||'—')}</b> · nr albumu <b>${esc(al)}</b> · kod stanowiska <span class="code">${variantCode(al)}</span></p>`;
+  $('#b_rx1l').innerHTML=`R<sub>x1</sub> = ${String(S.Rx1n).replace('.',',')} Ω ±5%, 5 W`;
+  $('#b_rx2l').innerHTML=`R<sub>x2</sub> = ${S.Rx2n/1000} kΩ ±5%, 0,25 W`;
+  drawC();
+  $('#o-code').textContent=variantCode(al); $('#bar').style.display='flex';
+  stC.T=null; progress(); charts();
+  try{ localStorage.setItem('etl2-who',JSON.stringify({nm:$('#nm').value,al})); }catch(e){}
+}
+function saveFile(){
+  if(!AL){ $('#al').focus(); return; }
+  const nm=$('#nm').value.trim(); if(!nm){ showPane('p0'); $('#nm').focus(); $('#prog').textContent='Wpisz imię i nazwisko przed zapisaniem.'; return; }
+  const A=collect(), now=new Date();
+  const parts=['#story','#repA','#repB','#repC','#repW'].map(id=>{ const c=$(id).cloneNode(true);
+    c.querySelectorAll('[data-k]').forEach(el=>{ const v=A[el.dataset.k]||'', s=document.createElement('span');
+      s.className='odp'+(el.tagName==='TEXTAREA'?' long':''); if(v.trim()) s.textContent=(el.tagName==='SELECT'?el.options[el.selectedIndex].text:v); else { s.textContent='—'; s.classList.add('empty'); } el.replaceWith(s); });
+    return `<div class="${id=='#story'?'box story':'rep'}">${c.innerHTML}</div>`; }).join('');
+  const data={kurs:'eti-ene1-lab2',wersja:1,nm,al:AL,kod:variantCode(AL),zapisano:now.toISOString(),A,LOG};
+  const html=`<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><title>Sprawozdanie Lab 2 — ${esc(nm)} — ${esc(AL)}</title><style>${document.querySelector('style').textContent}</style></head>
+<body><div class="wrap"><div class="hdr"><h1>Sprawozdanie: laboratorium 2 (Elektrotechnika I)</h1><span class="muted">zapisano ${now.toLocaleString('pl-PL')}</span></div>
+${parts}<div class="box"><h3 style="margin-top:0">Protokół stanowiska</h3>${LOG.length?LOG.map(esc).join('<br>'):'brak zdarzeń'}</div></div>
+<script type="application/json" id="odp">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script></body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download=`ET_Lab2_${AL.replace(/[^A-Z0-9_-]/gi,'_')}.html`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  $('#prog').textContent=`Zapisano ${a.download} (folder „Pobrane”). Oddaj w Teams → Zadania.`;
+}
+function showPane(id){ $$('.pane').forEach(p=>p.classList.toggle('on',p.id==id)); $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p==id)); }
+$$('#tabs button').forEach(b=>b.onclick=()=>{ if(b.dataset.p!='p0'&&!S){ $('#al').focus(); msg0(); return; } showPane(b.dataset.p); });
+function msg0(){ $('#al').style.outline='3px solid var(--bad)'; setTimeout(()=>$('#al').style.outline='',1500); }
+$('#go').onclick=openStation; $('#al').addEventListener('keydown',e=>{ if(e.key==='Enter') openStation(); });
+$$('[data-k]').forEach(el=>{ el.addEventListener('input',()=>{ store(); charts(); }); el.addEventListener('change',()=>{ store(); charts(); }); });
+$('#save').onclick=saveFile;
+$('#clr').onclick=()=>{ try{ localStorage.removeItem(KEY()); localStorage.removeItem('etl2-who'); }catch(e){} location.reload(); };
+// A
+$('#a_load').onchange=e=>{ stA.load=+e.target.value; if(LOADS[stA.load]>=100) msg('#a_msg','Duży prąd — odczytaj szybko i zdejmij obciążenie.'); else msg('#a_msg',''); };
+$('#a_zero').onclick=()=>{ if(stA.load){ msg('#a_msg','Zerowanie cęgów rób bez obciążenia (0 A)!','bad'); return; } stA.zero=true; $('#a_zst').textContent='wyzerowane ✓'; msg('#a_msg',''); };
+$('#a_rec').onclick=()=>{ if(!S) return; for(let i=1;i<=8;i++){ if(!$(`[data-k="t1_I${i}"]`).value&&!$(`[data-k="t1_U${i}"]`).value){
+    setVal('t1_I'+i,stA.lastI.toFixed(1).replace('.',',')); setVal('t1_U'+i,stA.lastU.toFixed(2).replace('.',',')); msg('#a_msg',`Wpisano do wiersza ${i}.`,'ok'); return; } }
+  msg('#a_msg','Tabela pełna — wyczyść któryś wiersz.','bad'); };
+// B
+const SVG_BA=`<svg viewBox="0 0 420 180" width="100%" style="max-width:440px" font-family="system-ui" font-size="13">
+ <g stroke="currentColor" stroke-width="2" fill="none">
+  <circle cx="50" cy="100" r="20"/><path d="M50 80 V40 H160 M50 120 V160 H380 V40 H310"/>
+  <circle cx="190" cy="40" r="16"/><path d="M174 40 H160 M206 40 H240"/>
+  <rect x="240" y="30" width="70" height="20" fill="var(--panel)"/>
+  <path d="M230 40 V110 M330 40 V110"/><path d="M230 110 H264 M296 110 H330"/>
+  <circle cx="280" cy="110" r="16" stroke="var(--accent)"/>
+ </g>
+ <circle cx="230" cy="40" r="4" fill="currentColor"/><circle cx="330" cy="40" r="4" fill="currentColor"/>
+ <text x="44" y="105" font-weight="700" fill="currentColor">Z</text><text x="40" y="70" fill="var(--muted)" font-size="11">+</text>
+ <text x="184" y="45" font-weight="700" fill="currentColor">A</text>
+ <text x="262" y="25" fill="currentColor">R<tspan font-size="10" dy="3">x</tspan></text>
+ <text x="275" y="115" font-weight="700" fill="var(--accent)">V</text>
+ <text x="110" y="178" fill="var(--muted)" font-size="12">układ a: woltomierz bezpośrednio na Rₓ</text>
+</svg>`, SVG_BB=`<svg viewBox="0 0 420 180" width="100%" style="max-width:440px" font-family="system-ui" font-size="13">
+ <g stroke="currentColor" stroke-width="2" fill="none">
+  <circle cx="50" cy="100" r="20"/><path d="M50 80 V40 H160 M50 120 V160 H380 V40 H310"/>
+  <circle cx="190" cy="40" r="16"/><path d="M174 40 H160 M206 40 H240"/>
+  <rect x="240" y="30" width="70" height="20" fill="var(--panel)"/>
+  <path d="M130 40 V110 M330 40 V110"/><path d="M130 110 H214 M246 110 H330"/>
+  <circle cx="230" cy="110" r="16" stroke="var(--accent)"/>
+ </g>
+ <circle cx="130" cy="40" r="4" fill="currentColor"/><circle cx="330" cy="40" r="4" fill="currentColor"/>
+ <text x="44" y="105" font-weight="700" fill="currentColor">Z</text><text x="40" y="70" fill="var(--muted)" font-size="11">+</text>
+ <text x="184" y="45" font-weight="700" fill="currentColor">A</text>
+ <text x="262" y="25" fill="currentColor">R<tspan font-size="10" dy="3">x</tspan></text>
+ <text x="225" y="115" font-weight="700" fill="var(--accent)">V</text>
+ <text x="110" y="178" fill="var(--muted)" font-size="12">układ b: amperomierz bezpośrednio w gałęzi Rₓ</text>
+</svg>`; drawB();
+$$('input[name=b_rx]').forEach(r=>r.onchange=()=>{ stB.rx=+r.value; stB.hot=false; });
+$$('input[name=b_uk]').forEach(r=>r.onchange=()=>{ stB.uk=r.value; drawB(); });
+function setU(v){ v=Math.min(30,Math.max(0,v)); stB.Uset=v; $('#b_u').value=v; $('#b_un').value=fmt(v,1); }
+$('#b_u').oninput=e=>setU(+e.target.value);
+$('#b_un').onchange=e=>{ const v=num(e.target.value); if(isFinite(v)) setU(Math.round(v*10)/10); };
+$('#b_i').oninput=e=>{ stB.Ilim=+e.target.value; $('#b_in').textContent=fmt(stB.Ilim,2); };
+$('#b_on').onclick=()=>{ stB.on=!stB.on; };
+$('#b_amp').value='3'; $('#b_amp').onchange=e=>{ stB.amp=+e.target.value; if(stB.on) msg('#b_msg','Uwaga: zmiana zakresu pod napięciem — w realu lepiej najpierw wyłączyć zasilanie.'); };
+$('#b_fix').onclick=()=>{ if(stB.on){ msg('#b_msg','Najpierw wyłącz wyjście zasilacza!','bad'); return; }
+  const b=$('#b_fix'); b.disabled=true; let n=20; const t=setInterval(()=>{ b.textContent=`Wymiana… ${n--} s`; if(n<0){ clearInterval(t); stB.fuse=true; b.disabled=false; b.textContent='Wymień bezpiecznik'; msg('#b_msg','Bezpiecznik wymieniony.','ok'); log('Wymieniono bezpiecznik amperomierza'); } },1000); };
+$('#b_rec').onclick=()=>{ if(!S) return; if(!stB.on||stB.lastI==null||stB.lastI<=0){ msg('#b_msg','Brak poprawnego wskazania amperomierza (OFF, OL albo bezpiecznik).','bad'); return; }
+  const r=stB.rx+stB.uk; setVal('t2_U_'+r,String(stB.lastU).replace('.',',')); setVal('t2_I_'+r,String(+(stB.lastI*1000).toPrecision(6)).replace('.',','));
+  const z=$(`[data-k="t2_z_${r}"]`); z.value=String(stB.amp); z.dispatchEvent(new Event('change'));
+  msg('#b_msg',`Wpisano: R_x${stB.rx}, układ ${stB.uk}. Kolumnę R = U/I policz sam(a).`,'ok'); };
+// C
+$('#c_set').onchange=e=>{ stC.set=e.target.value; };
+$$('input[name=c_m]').forEach(r=>r.onchange=()=>{ stC.mode=r.value; drawC(); });
+$('#c_z').onchange=e=>{ stC.zw=e.target.checked; drawC(); }; drawC();
+$('#c_rec').onclick=()=>{ if(!S) return;
+  if(stC.zw){ if(stC.mode=='2'){ setVal('t3_Rpz',stC.lastR.toFixed(2).replace('.',',')); msg('#c_msg','Wynik ze zworą wpisano jako R_p.','ok'); } else msg('#c_msg','4-przewodowo zwora daje ~0 — po to właśnie jest ta metoda. Do R_p użyj 2-przew.','bad'); return; }
+  const T=stC.lastT, col=stC.mode=='2'?'R2_':'R4_'; let row=0;
+  for(let i=1;i<=6;i++){ const t=num($(`[data-k="t3_T${i}"]`).value); if(isFinite(t)&&Math.abs(t-T)<=1){ row=i; break; } }
+  if(!row) for(let i=1;i<=6;i++){ if(!$(`[data-k="t3_T${i}"]`).value){ row=i; setVal('t3_T'+i,T.toFixed(1).replace('.',',')); break; } }
+  if(!row){ msg('#c_msg','Tabela pełna.','bad'); return; }
+  setVal('t3_'+col+row,stC.lastR.toFixed(2).replace('.',',')); msg('#c_msg',`Wiersz ${row}: ${stC.mode}-przew. przy ${fmt(T,1)} °C.`,'ok'); };
+// pętla
+let last=performance.now(); setInterval(()=>{ const n=performance.now(), dt=(n-last)/1000; last=n; tickA(); tickB(); tickC(dt); },500);
+try{ const w=JSON.parse(localStorage.getItem('etl2-who')||'null'); if(w){ $('#nm').value=w.nm||''; $('#al').value=w.al||''; if(w.al) openStation(); } }catch(e){}
+$('#nm').addEventListener('input',()=>{ if(AL) try{ localStorage.setItem('etl2-who',JSON.stringify({nm:$('#nm').value,al:AL})); }catch(e){} });
+</script>
+</body></html>
