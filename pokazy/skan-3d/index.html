@@ -19,6 +19,7 @@ h1{margin:.2em 0 .3em;font-size:clamp(26px,3vw,54px);line-height:1.08}
 #sub{font-size:clamp(15px,1.3vw,23px);line-height:1.4;color:#d4deea;margin:0}
 #note{font-size:clamp(14px,1.15vw,20px);line-height:1.4;color:var(--accent);margin:.8em 0 0;border-left:3px solid var(--accent);padding-left:.7em}
 #note:empty{display:none}
+#note a{color:#fff;pointer-events:auto}
 #legend{position:fixed;left:3vw;bottom:11vh;list-style:none;padding:0;margin:0;pointer-events:none;
   font-size:clamp(14px,1.15vw,20px);color:var(--muted)}
 #legend li{margin:.4em 0}
@@ -349,7 +350,7 @@ function gestureView(t) {
 const SCENES = [
   { id: 'cloud', kicker: 'Krok 1 · chmura punktów', title: 'Skaner widzi świat jako punkty',
     sub: 'Każdy punkt to jeden pomiar: x, y, z. Tak wygląda surowy skan tabliczki z napisem – dotknij go dłonią.',
-    note: 'Jak powstają takie chmury punktów i jak przeglądarka rozpoznaje gesty, poznacie na zajęciach ze sztucznej inteligencji mgr. inż. Artura Pelo.',
+    note: 'Jak powstają takie chmury punktów i jak przeglądarka rozpoznaje gesty, poznacie na zajęciach ze sztucznej inteligencji mgr. inż. Artura Pelo: <a href="https://pelo.com.pl/dzienotwarty/" target="_blank" rel="noopener">pelo.com.pl/dzienotwarty</a>',
     legend: [['🖐️', 'otwarta dłoń – ugniatanie'], ['🤏', 'szczypta – obracanie'], ['🤏🤏', 'dwie szczypty – przybliżanie']],
     pitch: -.5, yaw: 0, cy: .6 },
   { id: 'tri', kicker: 'Krok 2 · triangulacja', title: 'Jak skaner mierzy jeden punkt?',
@@ -382,7 +383,7 @@ SCENES.forEach((_, i) => {
 function go(i) {
   scene = (i + SCENES.length) % SCENES.length;
   const S = SCENES[scene];
-  $('#kicker').textContent = S.kicker; $('#title').textContent = S.title; $('#sub').textContent = S.sub; $('#note').textContent = S.note || '';
+  $('#kicker').textContent = S.kicker; $('#title').textContent = S.title; $('#sub').textContent = S.sub; $('#note').innerHTML = S.note || '';
   $('#legend').innerHTML = S.legend.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
   $('#math').style.display = SID() === 'tri' ? 'block' : 'none';
   [...dotsEl.children].forEach((b, k) => b.classList.toggle('on', k === scene));
