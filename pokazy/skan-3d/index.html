@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Od światła do bryły · pokaz interaktywny</title>
+<style>
+:root{--bg:#0d1828;--accent:#f0a35e;--cyan:#6fd0f2;--fg:#eef2f7;--muted:#9fb0c6;--box:rgba(20,38,62,.82)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;user-select:none}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+#cv:active{cursor:grabbing}
+.ui{transition:opacity .4s}
+body.hide-ui .ui{opacity:0}
+#panel{position:fixed;left:3vw;top:4vh;max-width:min(42vw,700px);pointer-events:none}
+.kicker{color:var(--accent);letter-spacing:.12em;text-transform:uppercase;font-weight:700;font-size:clamp(12px,1vw,17px)}
+h1{margin:.2em 0 .3em;font-size:clamp(26px,3vw,54px);line-height:1.08}
+#sub{font-size:clamp(15px,1.3vw,23px);line-height:1.4;color:#d4deea;margin:0}
+#note{font-size:clamp(14px,1.15vw,20px);line-height:1.4;color:var(--accent);margin:.8em 0 0;border-left:3px solid var(--accent);padding-left:.7em}
+#note:empty{display:none}
+#legend{position:fixed;left:3vw;bottom:11vh;list-style:none;padding:0;margin:0;pointer-events:none;
+  font-size:clamp(14px,1.15vw,20px);color:var(--muted)}
+#legend li{margin:.4em 0}
+#legend li{white-space:nowrap}
+#legend b{display:inline-block;width:2.6em;letter-spacing:-.25em}
+#stats{position:fixed;left:3vw;bottom:4vh;font-size:clamp(14px,1.15vw,20px);color:var(--fg);pointer-events:none;
+  font-variant-numeric:tabular-nums}
+#stats em{font-style:normal;color:var(--accent);font-weight:700}
+#math{position:fixed;right:3vw;top:22vh;background:var(--box);border:1px solid rgba(255,255,255,.08);border-radius:14px;
+  padding:1.2em 1.4em;font-size:clamp(15px,1.25vw,22px);line-height:1.6;pointer-events:none;display:none;
+  font-variant-numeric:tabular-nums;min-width:min(26vw,380px)}
+#math .t{color:var(--muted);font-size:.8em;text-transform:uppercase;letter-spacing:.1em}
+#math .a{color:var(--accent);font-weight:700}
+#math .c{color:var(--cyan);font-weight:700}
+#math .f{margin-top:.6em;padding-top:.6em;border-top:1px dashed rgba(255,255,255,.2);font-size:1.05em}
+#math .r{font-size:1.4em;font-weight:800;color:#fff}
+#camwrap{position:fixed;right:1.5vw;top:2vh;width:clamp(140px,14vw,240px);text-align:right}
+#cam{width:100%;border-radius:10px;transform:scaleX(-1);opacity:.85;display:none;background:#000}
+body.has-cam #cam{display:block}
+#status{font-size:clamp(11px,.9vw,15px);color:var(--muted);margin-top:.4em}
+#gest{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);font-size:clamp(18px,1.6vw,28px);font-weight:700;
+  color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
+#dots{position:fixed;left:50%;bottom:3.5vh;transform:translateX(-50%);display:flex;gap:.7em}
+#dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);background:transparent;padding:0;cursor:pointer}
+#dots button.on{background:var(--accent);border-color:var(--accent)}
+#hint{position:fixed;right:1.5vw;bottom:2vh;font-size:clamp(11px,.85vw,14px);color:#6c7e96;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="panel" class="ui">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <p id="sub"></p>
+  <p id="note"></p>
+</div>
+<ul id="legend" class="ui"></ul>
+<div id="stats" class="ui"></div>
+<div id="math" class="ui">
+  <div class="t">triangulacja – na żywo</div>
+  <div><span class="a">α</span> = <b id="mA">–</b> &nbsp; <span class="c">β</span> = <b id="mB">–</b></div>
+  <div>b = <b id="mBase">–</b></div>
+  <div class="f">z = b · sin <span class="a">α</span> · sin <span class="c">β</span> / sin(<span class="a">α</span> + <span class="c">β</span>)</div>
+  <div id="mF">–</div>
+  <div class="r">z = <span id="mZ">–</span></div>
+</div>
+<div id="camwrap" class="ui"><video id="cam" playsinline muted></video><div id="status"></div></div>
+<div id="gest"></div>
+<div id="dots" class="ui"></div>
+<div id="hint" class="ui">← → kroki · R od nowa · M tryb · F pełny ekran · H ukryj opisy · C kamera</div>
+
+<script>
+/* Pokaz „Od światła do bryły” – skaner 3D, triangulacja, siatka trójkątów, druk 3D.
+   Kamera laptopa + MediaPipe (dłonie / twarz) działa lokalnie w przeglądarce – obraz nie jest nigdzie wysyłany.
+   Bez kamery: mysz (przeciąganie = obrót, kółko = zoom, ruch nad chmurą = ugniatanie). */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 1.5);
+  W = cv.width = Math.round(innerWidth * dpr);
+  H = cv.height = Math.round(innerHeight * dpr);
+}
+addEventListener('resize', resize); resize();
+const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const fmtInt = v => Math.round(v).toLocaleString('pl-PL');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
+/* ================= model: tabliczka z wypukłym napisem MUP (mapa wysokości) ================= */
+const NX = 150, NY = 70, XS = 2.8, YS = 1.3, MM = 50;      // 1 jednostka = 50 mm → tabliczka 140 × 65 mm
+const N = NX * NY;
+const hx = new Float32Array(N), hy = new Float32Array(N), hz = new Float32Array(N), hm = new Float32Array(N), nz = new Float32Array(N);
+(function buildRelief() {
+  const sc = 4, mw = NX * sc, mh = NY * sc;
+  const c = document.createElement('canvas'); c.width = mw; c.height = mh;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  let fs = mh * .78;
+  const font = () => `900 ${fs}px system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  g.font = font();
+  const tw = g.measureText('MUP').width;
+  if (tw > mw * .84) { fs *= mw * .84 / tw; g.font = font(); }
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('MUP', mw / 2, mh * .54);
+  const d = g.getImageData(0, 0, mw, mh).data;
+  let m = new Float32Array(N);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    let s = 0;
+    for (let v = 0; v < sc; v++) for (let u = 0; u < sc; u++) s += d[((j * sc + v) * mw + i * sc + u) * 4 + 3];
+    m[j * NX + i] = s / (sc * sc * 255);
+  }
+  for (let pass = 0; pass < 2; pass++) {                     // rozmycie = zaokrąglone krawędzie liter
+    const t = new Float32Array(N);
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      let s = 0, n = 0;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
+        const a = i + u, b = j + v; if (a < 0 || b < 0 || a >= NX || b >= NY) continue; s += m[b * NX + a]; n++;
+      }
+      t[j * NX + i] = s / n;
+    }
+    m = t;
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i, x = (i / (NX - 1) - .5) * XS, y = -(j / (NY - 1) - .5) * YS;
+    const s = clamp((m[k] - .12) / .7, 0, 1), sm = s * s * (3 - 2 * s);
+    hx[k] = x; hy[k] = y; hz[k] = .06 + .26 * sm + .018 * Math.cos(x * 1.1) * Math.cos(y * 2.2);
+    hm[k] = sm; nz[k] = (Math.random() - .5) * .012;           // szum pomiaru – jak w prawdziwym skanie
+  }
+})();
+let ZMAX = 0; for (let k = 0; k < N; k++) ZMAX = Math.max(ZMAX, hz[k]);
+
+/* siatka: co drugi punkt (upraszczanie) + ścianki boczne do stołu → zamknięta bryła */
+const MX = Math.floor((NX - 1) / 2) + 1, MY = Math.floor((NY - 1) / 2) + 1;
+const ring = [];
+for (let i = 0; i < MX; i++) ring.push(i);
+for (let j = 1; j < MY; j++) ring.push(j * MX + MX - 1);
+for (let i = MX - 2; i >= 0; i--) ring.push((MY - 1) * MX + i);
+for (let j = MY - 2; j >= 1; j--) ring.push(j * MX);
+const MV = MX * MY + ring.length;
+const mx = new Float32Array(MV), my = new Float32Array(MV), mz = new Float32Array(MV), mh_ = new Float32Array(MV);
+const isTop = new Uint8Array(MV);
+for (let jj = 0; jj < MY; jj++) for (let ii = 0; ii < MX; ii++) {
+  const v = jj * MX + ii, k = (jj * 2) * NX + ii * 2;
+  mx[v] = hx[k]; my[v] = hy[k]; mz[v] = hz[k]; mh_[v] = hm[k]; isTop[v] = 1;
+}
+ring.forEach((v, r) => { const b = MX * MY + r; mx[b] = mx[v]; my[b] = my[v]; mz[b] = 0; mh_[b] = 0; });
+const triList = [];
+for (let jj = 0; jj < MY - 1; jj++) for (let ii = 0; ii < MX - 1; ii++) {
+  const a = jj * MX + ii, b = a + 1, c = a + MX, d = c + 1;
+  triList.push(a, c, b, b, c, d);
+}
+for (let r = 0; r < ring.length; r++) {
+  const r2 = (r + 1) % ring.length, a = ring[r], b = ring[r2], a0 = MX * MY + r, b0 = MX * MY + r2;
+  triList.push(a, a0, b, b, a0, b0);
+}
+const TRI = new Uint16Array(triList), NT = TRI.length / 3;
+const triAppear = new Float32Array(NT);
+(function buildOrder() {                                     // trójkąty „zarastają” chmurę od jednego miejsca
+  const key = [];
+  for (let t = 0; t < NT; t++) {
+    const a = TRI[t * 3], b = TRI[t * 3 + 1], c = TRI[t * 3 + 2];
+    const x = (mx[a] + mx[b] + mx[c]) / 3, y = (my[a] + my[b] + my[c]) / 3;
+    key.push([Math.hypot(x + .25, (y - .1) * 1.6) + Math.random() * .18, t]);
+  }
+  key.sort((p, q) => p[0] - q[0]);
+  key.forEach(([, t], r) => { triAppear[t] = 1 + r / NT * 6.5; });
+})();
+const STL_KB = Math.round((84 + 50 * NT) / 1024);
+
+/* ================= widok 3D ================= */
+const D = 5;
+const view = { yaw: 0, pitch: -.55, zoom: 1, tyaw: 0, tpitch: -.55, tzoom: 1, baseYaw: 0, basePitch: -.55, cy: .58, cx: .58 };
+let CX = 0, CY = 0, FP = 1, cyw = 1, syw = 0, cp = 1, sp = 0, lastInteract = -1e9;
+function updateView(t) {
+  if (t - lastInteract > 4) {                                 // bezczynność: delikatne kołysanie
+    const iy = view.baseYaw + .32 * Math.sin(t * .25);
+    view.tyaw += (iy - view.tyaw) * .02;
+    view.tpitch += (view.basePitch - view.tpitch) * .02;
+    view.tzoom += (1 - view.tzoom) * .02;
+  }
+  view.yaw += (view.tyaw - view.yaw) * .18;
+  view.pitch += (view.tpitch - view.pitch) * .18;
+  view.zoom += (view.tzoom - view.zoom) * .18;
+  cyw = Math.cos(view.yaw); syw = Math.sin(view.yaw); cp = Math.cos(view.pitch); sp = Math.sin(view.pitch);
+  FP = Math.min(.6 * W, 1.15 * H) * D / XS * view.zoom;
+  CX = W * view.cx; CY = H * view.cy;
+}
+const R = [0, 0, 0, 0, 0];                                     // x2, y1, z2, sx, sy
+function proj(x, y, z) {
+  const y1 = y * cp - z * sp, z1 = y * sp + z * cp;
+  const x2 = x * cyw + z1 * syw, z2 = -x * syw + z1 * cyw;
+  const s = FP / (D - z2);
+  R[0] = x2; R[1] = y1; R[2] = z2; R[3] = CX + x2 * s; R[4] = CY - y1 * s;
+  return R;
+}
+
+/* ================= kamera + MediaPipe ================= */
+const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODELS = {
+  hand: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+  face: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+};
+const video = $('#cam'), statusEl = $('#status');
+const status = s => { statusEl.textContent = s; };
+let stream = null, vis = null, visLocal = false, handLM = null, faceLM = null, loadingVis = null, lastVT = -1;
+let hands = [], face = null, faceTris = null, faceEdges = null;
+
+async function loadVis() {
+  if (location.protocol.startsWith('http')) {
+    try { vis = await import(new URL('lib/vision_bundle.mjs', location.href).href); visLocal = true; } catch { vis = null; }
+  }
+  if (!vis) vis = await import(`${CDN}/vision_bundle.mjs`);
+  const wasm = visLocal ? new URL('lib/wasm', location.href).href : `${CDN}/wasm`;
+  return vis.FilesetResolver.forVisionTasks(wasm);
+}
+const modelPath = k => visLocal ? new URL(`lib/${k}_landmarker.task`, location.href).href : MODELS[k];
+async function create(Cls, files, extra) {
+  const o = d => Object.assign({ baseOptions: { modelAssetPath: extra.path, delegate: d }, runningMode: 'VIDEO' }, extra.opts);
+  try { return await Cls.createFromOptions(files, o('GPU')); } catch { return Cls.createFromOptions(files, o('CPU')); }
+}
+async function ensureModels() {
+  try {
+    const files = await (loadingVis ||= loadVis());
+    if (!handLM) {
+      status('Ładuję model dłoni…');
+      handLM = await create(vis.HandLandmarker, files, { path: modelPath('hand'), opts: { numHands: 2 } });
+    }
+    if (!faceLM) {
+      faceLM = await create(vis.FaceLandmarker, files, { path: modelPath('face'), opts: { numFaces: 1 } });
+      const E = vis.FaceLandmarker.FACE_LANDMARKS_TESSELATION;
+      const seen = new Set();
+      faceEdges = E.map(e => [Math.min(e.start, e.end), Math.max(e.start, e.end)]).filter(([a, b]) => !seen.has(a * 1000 + b) && seen.add(a * 1000 + b));
+      const adj = Array.from({ length: 478 }, () => new Set());
+      for (const [a, b] of faceEdges) { adj[a].add(b); adj[b].add(a); }
+      const tris = [];
+      for (const [a0, b0] of faceEdges) {
+        const a = Math.min(a0, b0), b = Math.max(a0, b0);
+        for (const c of adj[a]) if (c > b && adj[b].has(c)) tris.push(a, b, c);
+      }
+      faceTris = new Uint16Array(tris);
+    }
+    status(visLocal ? 'Kamera i modele gotowe (lokalnie).' : 'Kamera i modele gotowe.');
+  } catch (e) {
+    loadingVis = null;
+    status('Nie udało się wczytać modeli AI (brak internetu? uruchom przez „uruchom.command”). Działa mysz.');
+  }
+}
+async function startCamera() {
+  if (stream) return;
+  if (!navigator.mediaDevices?.getUserMedia) { status('Brak dostępu do kamery – steruj myszą.'); return; }
+  status('Proszę o dostęp do kamery…');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+  } catch { status('Kamera niedostępna – steruj myszą.'); return; }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  document.body.classList.add('has-cam');
+  ensureModels();
+}
+function stopCamera() {
+  stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
+  document.body.classList.remove('has-cam'); hands = []; face = null; status('Kamera wyłączona – steruj myszą.');
+}
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function gestureOf(l) {
+  const size = dist(l[0], l[9]);
+  if (dist(l[4], l[8]) < size * .32) return 'pinch';
+  const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, p]) => dist(l[0], l[t]) > dist(l[0], l[p]) * 1.12);
+  const n = ext.filter(Boolean).length;
+  if (n >= 4) return 'open';
+  if (n === 0) return 'fist';
+  return 'point';
+}
+const mapHand = p => ({ x: (((1 - p.x) - .5) * 1.3 + .5) * W, y: ((p.y - .5) * 1.3 + .5) * H, nx: 1 - p.x });
+const gStable = [];                                           // gest musi się utrzymać 3 klatki
+function track() {
+  if (!stream || video.readyState < 2 || video.currentTime === lastVT) return;
+  const useFace = SID() === 'face';
+  if (useFace ? !faceLM : !handLM) return;
+  lastVT = video.currentTime;
+  const ts = performance.now();
+  if (useFace) {
+    const r = faceLM.detectForVideo(video, ts);
+    face = r.faceLandmarks?.[0] || null;
+    hands = [];
+    return;
+  }
+  const r = handLM.detectForVideo(video, ts);
+  const next = (r.landmarks || []).map((l, k) => {
+    const raw = gestureOf(l), st = gStable[k] ||= { g: raw, cand: raw, n: 0 };
+    if (raw === st.cand) st.n++; else { st.cand = raw; st.n = 1; }
+    if (st.n >= 3) st.g = st.cand;
+    const pts = l.map(mapHand);
+    const pinch = { x: (pts[4].x + pts[8].x) / 2, y: (pts[4].y + pts[8].y) / 2 };
+    const old = hands[k];
+    if (old) { pinch.x = old.pinch.x + (pinch.x - old.pinch.x) * .5; pinch.y = old.pinch.y + (pinch.y - old.pinch.y) * .5; }
+    const hd = (r.handedness || r.handednesses)?.[k]?.[0]?.categoryName || '';
+    return { g: st.g, pts, pinch, tip: pts[8], img: l, world: r.worldLandmarks?.[k], hd };
+  });
+  gStable.length = next.length;
+  hands = next;
+}
+
+/* ================= mysz / dotyk ================= */
+const mouse = { x: 0, y: 0, on: false, t: -1e9 };
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX * dpr, y: e.clientY * dpr }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  const x = e.clientX * dpr, y = e.clientY * dpr, t = performance.now() / 1000;
+  mouse.x = x; mouse.y = y; mouse.on = true; mouse.t = t;
+  if (drag) {
+    view.tyaw += (x - drag.x) / W * 3.2; view.tpitch = clamp(view.tpitch + (y - drag.y) / H * 2.4, -1.5, .7);
+    drag.x = x; drag.y = y; lastInteract = t;
+  }
+});
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouse.on = false; });
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); view.tzoom = clamp(view.tzoom * Math.exp(-e.deltaY * .0012), .45, 2.6); lastInteract = performance.now() / 1000;
+}, { passive: false });
+
+/* gesty wspólne: szczypta = obrót, dwie szczypty = zoom */
+const prevPinch = new Map(); let prevTwo = 0;
+function gestureView(t) {
+  const pin = hands.filter(h => h.g === 'pinch');
+  if (pin.length === 2) {
+    const d = dist(pin[0].pinch, pin[1].pinch);
+    if (prevTwo) view.tzoom = clamp(view.tzoom * d / prevTwo, .45, 2.6);
+    prevTwo = d; lastInteract = t; prevPinch.clear(); return;
+  }
+  prevTwo = 0;
+  hands.forEach((h, k) => {
+    if (h.g !== 'pinch') { prevPinch.delete(k); return; }
+    const p = prevPinch.get(k);
+    if (p) {
+      view.tyaw += (h.pinch.x - p.x) / W * 4; view.tpitch = clamp(view.tpitch + (h.pinch.y - p.y) / H * 3, -1.5, .7);
+      lastInteract = t;
+    }
+    prevPinch.set(k, { x: h.pinch.x, y: h.pinch.y });
+  });
+}
+
+/* ================= sceny ================= */
+const SCENES = [
+  { id: 'cloud', kicker: 'Krok 1 · chmura punktów', title: 'Skaner widzi świat jako punkty',
+    sub: 'Każdy punkt to jeden pomiar: x, y, z. Tak wygląda surowy skan tabliczki z napisem – dotknij go dłonią.',
+    note: 'Jak powstają takie chmury punktów i jak przeglądarka rozpoznaje gesty, poznacie na zajęciach ze sztucznej inteligencji mgr. inż. Artura Pelo.',
+    legend: [['🖐️', 'otwarta dłoń – ugniatanie'], ['🤏', 'szczypta – obracanie'], ['🤏🤏', 'dwie szczypty – przybliżanie']],
+    pitch: -.5, yaw: 0, cy: .6 },
+  { id: 'tri', kicker: 'Krok 2 · triangulacja', title: 'Jak skaner mierzy jeden punkt?',
+    sub: 'Projektor rzuca linię światła, kamera patrzy z boku. Znamy odległość b i dwa kąty – resztę liczy trygonometria. Prawdziwy skaner robi to milion razy na sekundę.',
+    legend: [['☝️', 'palec wskazujący – prowadzisz laser'], ['🤏', 'szczypta – obracanie']],
+    pitch: -.62, yaw: 0, cy: .45, zoom: .74, cx: .46 },
+  { id: 'hand', kicker: 'Krok 3 · skan na żywo', title: 'Zeskanuj swoją dłoń',
+    sub: 'Kamera widzi tylko tę stronę dłoni, która jest do niej zwrócona – tak jak skaner. Obracaj powoli otwartą dłoń, a chmura punktów będzie rosła. Kolory punktów pochodzą z obrazu kamery, a kształt szacuje AI – to przybliżenie, nie pomiar.',
+    legend: [['🖐️', 'otwarta dłoń – obracaj powoli'], ['M', 'kolor / głębia / siatka'], ['R', 'skanuj od nowa']],
+    pitch: 0, yaw: 0, cy: .55 },
+  { id: 'mesh', kicker: 'Krok 4 · siatka trójkątów', title: 'Z punktów robimy trójkąty',
+    sub: 'Trzy sąsiednie punkty = jeden trójkąt. Tysiące trójkątów zamykają chmurę w bryłę – to jest plik STL dla drukarki.',
+    legend: [['🤏', 'szczypta – obracanie'], ['🤏🤏', 'dwie szczypty – przybliżanie'], ['M', 'siatka / bryła']],
+    pitch: -.55, yaw: .25, cy: .6 },
+  { id: 'face', kicker: 'Krok 5 · twarz na żywo', title: 'Kamera laptopa + sztuczna inteligencja',
+    sub: 'Zwykła kamera nie mierzy odległości – sieć neuronowa ją szacuje: 478 punktów twarzy kilkadziesiąt razy na sekundę. Prawdziwy skaner mierzy dokładnie (krok 2).',
+    legend: [['🙂', 'spójrz w kamerę, obróć głowę'], ['M', 'punkty → siatka → bryła']],
+    pitch: 0, yaw: 0, cy: .55 },
+  { id: 'print', kicker: 'Krok 6 · druk 3D', title: 'Drukarka buduje bryłę warstwa po warstwie',
+    sub: 'Program (slicer) tnie siatkę na warstwy po 0,2 mm, a dysza nakłada roztopiony plastik – jedna warstwa na drugiej.',
+    legend: [['🤏', 'szczypta – obracanie'], ['R', 'drukuj od nowa']],
+    pitch: -1.0, yaw: .45, cy: .62 },
+];
+let scene = 0, sceneT0 = 0, meshMode = 0, faceMode = -1, handMode = 0;
+const SID = () => SCENES[scene].id;
+const dotsEl = $('#dots');
+SCENES.forEach((_, i) => {
+  const b = document.createElement('button'); b.title = `Krok ${i + 1}`; b.addEventListener('click', () => go(i)); dotsEl.appendChild(b);
+});
+function go(i) {
+  scene = (i + SCENES.length) % SCENES.length;
+  const S = SCENES[scene];
+  $('#kicker').textContent = S.kicker; $('#title').textContent = S.title; $('#sub').textContent = S.sub; $('#note').textContent = S.note || '';
+  $('#legend').innerHTML = S.legend.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+  $('#math').style.display = SID() === 'tri' ? 'block' : 'none';
+  [...dotsEl.children].forEach((b, k) => b.classList.toggle('on', k === scene));
+  view.baseYaw = view.tyaw = S.yaw; view.basePitch = view.tpitch = S.pitch; view.tzoom = S.zoom || 1;
+  view.cy = S.cy; view.cx = S.cx || .58; lastInteract = -1e9;
+  restart();
+}
+function restart() {
+  sceneT0 = performance.now() / 1000;
+  const id = SID();
+  if (id === 'cloud') enterCloud();
+  if (id === 'tri') { rev.fill(0); sweepX = -1.6; }
+  if (id === 'print') { printLayer = -1; }
+  if (id === 'hand') resetHandScan();
+  faceMode = -1;
+}
+
+/* ---------- scena 1: chmura ---------- */
+const ox = new Float32Array(N), oy = new Float32Array(N), ovx = new Float32Array(N), ovy = new Float32Array(N);
+const s0x = new Float32Array(N), s0y = new Float32Array(N), s0z = new Float32Array(N), dly = new Float32Array(N);
+const spx = new Float32Array(N), spy = new Float32Array(N);
+function enterCloud() {
+  for (let i = 0; i < N; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 2.4 + Math.random() * 1.5, q = Math.sqrt(1 - u * u);
+    s0x[i] = r * q * Math.cos(a); s0y[i] = r * q * Math.sin(a) * .7; s0z[i] = r * u * .5;
+    dly[i] = Math.random() * 1.2 + (hx[i] + 1.4) / 2.8 * 1.0;
+    ox[i] = oy[i] = ovx[i] = ovy[i] = 0;
+  }
+}
+let prevFist = new Set();
+function explode(x, y, R0, f0) {
+  for (let i = 0; i < N; i++) {
+    const dx = spx[i] + ox[i] - x, dy = spy[i] + oy[i] - y, d = Math.hypot(dx, dy) + 1;
+    if (d < R0) { const f = (1 - d / R0) * f0; ovx[i] += dx / d * f + (Math.random() - .5) * 8 * dpr; ovy[i] += dy / d * f + (Math.random() - .5) * 8 * dpr; }
+  }
+}
+function sceneCloud(t) {
+  const T = t - sceneT0;
+  for (let i = 0; i < N; i++) {
+    const k = clamp((T - dly[i]) / 1.4, 0, 1), e = ease(k);
+    const wob = .006 * Math.sin(t * 2 + i * .37);
+    const x = s0x[i] + (hx[i] - s0x[i]) * e, y = s0y[i] + (hy[i] - s0y[i]) * e, z = s0z[i] + (hz[i] + nz[i] + wob - s0z[i]) * e;
+    proj(x, y, z); spx[i] = R[3]; spy[i] = R[4];
+  }
+  // sterowanie: palce otwartej dłoni + mysz odpychają; pięść rozsypuje
+  const ctrl = [];
+  const fists = new Set();
+  hands.forEach((h, k) => {
+    if (h.g === 'open' || h.g === 'point') for (const f of (h.g === 'open' ? [4, 8, 12, 16, 20, 9] : [8])) ctrl.push(h.pts[f]);
+  });
+  prevFist = fists;
+  if (!hands.length && mouse.on && !drag && t - mouse.t < 3) ctrl.push(mouse);
+  const RR = 85 * dpr, RR2 = RR * RR;                        // delikatne ugniatanie
+  for (let i = 0; i < N; i++) {
+    const px = spx[i] + ox[i], py = spy[i] + oy[i];
+    for (let c = 0; c < ctrl.length; c++) {
+      const dx = px - ctrl[c].x, dy = py - ctrl[c].y, d2 = dx * dx + dy * dy;
+      if (d2 < RR2) { const d = Math.sqrt(d2) + .5, f = (1 - d / RR) * 1.7 * dpr; ovx[i] += dx / d * f; ovy[i] += dy / d * f; }
+    }
+    ovx[i] = (ovx[i] - ox[i] * .055) * .86; ovy[i] = (ovy[i] - oy[i] * .055) * .86;
+    ox[i] += ovx[i]; oy[i] += ovy[i];
+  }
+  ctx.fillStyle = 'rgba(13,24,40,.42)'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  const s = 1.7 * dpr * Math.sqrt(view.zoom);
+  const buckets = [['#4f86c6', i => hm[i] < .5], ['#f0a35e', i => hm[i] >= .5]];
+  for (const [col, test] of buckets) {
+    ctx.fillStyle = col;
+    for (let i = 0; i < N; i++) {
+      if (Math.abs(ovx[i]) + Math.abs(ovy[i]) > 3 * dpr || !test(i)) continue;
+      ctx.fillRect(spx[i] + ox[i] - s / 2, spy[i] + oy[i] - s / 2, s, s);
+    }
+  }
+  ctx.fillStyle = '#fff4e6';
+  for (let i = 0; i < N; i++) if (Math.abs(ovx[i]) + Math.abs(ovy[i]) > 3 * dpr) ctx.fillRect(spx[i] + ox[i] - s / 2, spy[i] + oy[i] - s / 2, s, s);
+  ctx.globalCompositeOperation = 'source-over';
+  setStats(`punkty: <em>${fmtInt(N)}</em> · każdy = (x, y, z) · rozdzielczość ok. ${fmt(XS * MM / NX, 1)} mm`);
+}
+
+/* ---------- scena 2: triangulacja ---------- */
+const rev = new Float32Array(N);
+let sweepX = -1.6;
+const PJ = [-.95, -1.5, .95], CM = [.95, -1.5, .95];
+function arcAt(P, A, B, r, col) {
+  const a1 = Math.atan2(A[1] - P[1], A[0] - P[0]), a2 = Math.atan2(B[1] - P[1], B[0] - P[0]);
+  let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  ctx.strokeStyle = col; ctx.lineWidth = 2.5 * dpr;
+  ctx.beginPath(); ctx.arc(P[0], P[1], r, a1, a1 + d, d < 0); ctx.stroke();
+  const m = a1 + d / 2; return [P[0] + Math.cos(m) * (r + 22 * dpr), P[1] + Math.sin(m) * (r + 22 * dpr)];
+}
+const v3 = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+const ang = (u, v) => Math.acos(clamp((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v)), -1, 1));
+let mathTick = 0;
+function sceneTri(t) {
+  const T = t - sceneT0;
+  const pointer = hands.find(h => h.g === 'point');
+  if (pointer) { const tx = (clamp((pointer.tip.nx - .2) / .6, 0, 1) - .5) * 3.1; sweepX += (tx - sweepX) * .35; lastInteract = t; }
+  else if (!hands.length && mouse.on && !drag && t - mouse.t < 2) { sweepX += (clamp((mouse.x - CX) / (FP / D), -1.55, 1.55) - sweepX) * .35; }
+  else { const ph = ((T * .11) % 1.15); sweepX = -1.55 + 3.1 * clamp(ph, 0, 1); }
+  let cnt = 0;
+  for (let i = 0; i < N; i++) { if (!rev[i] && Math.abs(hx[i] - sweepX) < .025) rev[i] = t; if (rev[i]) cnt++; }
+
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  // zmierzone punkty
+  const s = 1.7 * dpr * Math.sqrt(view.zoom);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [col, test] of [['#4f86c6', i => hm[i] < .5 && t - rev[i] > .5], ['#f0a35e', i => hm[i] >= .5 && t - rev[i] > .5], ['#ffffff', i => t - rev[i] <= .5]]) {
+    ctx.fillStyle = col;
+    for (let i = 0; i < N; i++) {
+      if (!rev[i] || !test(i)) continue;
+      proj(hx[i], hy[i], hz[i] + nz[i]); ctx.fillRect(R[3] - s / 2, R[4] - s / 2, s, s);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // obrys niezeskanowanej tabliczki
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+  [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([a, b], k) => { proj(a * XS / 2, b * YS / 2, 0); k ? ctx.lineTo(R[3], R[4]) : ctx.moveTo(R[3], R[4]); });
+  ctx.stroke();
+
+  const P = proj(...PJ).slice(3), C = proj(...CM).slice(3);
+  const ic = Math.round((sweepX / XS + .5) * (NX - 1));
+  // linia lasera wygięta przez kształt przedmiotu
+  if (ic >= 0 && ic < NX) {
+    const top = proj(hx[ic], hy[ic], hz[ic]).slice(3), bot = proj(hx[(NY - 1) * NX + ic], hy[(NY - 1) * NX + ic], hz[(NY - 1) * NX + ic]).slice(3);
+    ctx.fillStyle = 'rgba(240,163,94,.07)';
+    ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.shadowColor = '#ff8a2a'; ctx.shadowBlur = 16 * dpr;
+    ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 3 * dpr; ctx.beginPath();
+    for (let j = 0; j < NY; j++) { const k = j * NX + ic; proj(hx[k], hy[k], hz[k]); j ? ctx.lineTo(R[3], R[4]) : ctx.moveTo(R[3], R[4]); }
+    ctx.stroke(); ctx.restore();
+  }
+  // skaner: projektor + kamera na wspólnej belce
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2f5687'; ctx.lineWidth = 14 * dpr; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(C[0], C[1]); ctx.stroke();
+  ctx.lineCap = 'butt';
+  if (ic >= 0 && ic < NX) {
+    // punkt pomiarowy: kolumna lasera, wiersz przechodzący przez litery
+    let j0 = NY >> 1; for (let j = (NY >> 1) - 6; j <= (NY >> 1) + 6; j++) if (hz[j * NX + ic] > hz[j0 * NX + ic]) j0 = j;
+    const k = j0 * NX + ic, Tw = [hx[k], hy[k], hz[k]], Tp = proj(...Tw).slice(3);
+    ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(Tp[0], Tp[1]); ctx.stroke();
+    ctx.setLineDash([10 * dpr, 7 * dpr]); ctx.strokeStyle = '#6fd0f2';
+    ctx.beginPath(); ctx.moveTo(C[0], C[1]); ctx.lineTo(Tp[0], Tp[1]); ctx.stroke(); ctx.setLineDash([]);
+    // odległość punktu od belki (wysokość trójkąta)
+    const u = v3(PJ, CM), L = Math.hypot(...u), w = v3(PJ, Tw), tq = (w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) / (L * L);
+    const Q = proj(PJ[0] + u[0] * tq, PJ[1] + u[1] * tq, PJ[2] + u[2] * tq).slice(3);
+    ctx.setLineDash([3 * dpr, 5 * dpr]); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2 * dpr;
+    ctx.beginPath(); ctx.moveTo(Tp[0], Tp[1]); ctx.lineTo(Q[0], Q[1]); ctx.stroke(); ctx.setLineDash([]);
+    const al = ang(v3(PJ, CM), v3(PJ, Tw)), be = ang(v3(CM, PJ), v3(CM, Tw));
+    const lA = arcAt(P, C, Tp, 46 * dpr, '#ffb36b'), lB = arcAt(C, P, Tp, 46 * dpr, '#6fd0f2');
+    ctx.font = `700 ${20 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffb36b'; ctx.fillText('α', lA[0], lA[1]);
+    ctx.fillStyle = '#6fd0f2'; ctx.fillText('β', lB[0], lB[1]);
+    ctx.fillStyle = '#fff'; ctx.fillText('z', (Tp[0] + Q[0]) / 2 + 14 * dpr, (Tp[1] + Q[1]) / 2);
+    ctx.beginPath(); ctx.arc(Tp[0], Tp[1], 6 * dpr, 0, 7); ctx.fill();
+    if ((mathTick++ & 3) === 0) {
+      const b = L * MM, z = b * Math.sin(al) * Math.sin(be) / Math.sin(al + be), dg = r => r * 180 / Math.PI;
+      $('#mA').textContent = fmt(dg(al)) + '°'; $('#mB').textContent = fmt(dg(be)) + '°'; $('#mBase').textContent = fmt(b, 0) + ' mm';
+      $('#mF').textContent = `z = ${fmt(b, 0)} · ${fmt(Math.sin(al), 3)} · ${fmt(Math.sin(be), 3)} / ${fmt(Math.sin(al + be), 3)}`;
+      $('#mZ').textContent = fmt(z, 1) + ' mm';
+    }
+  }
+  // ikony urządzeń
+  ctx.font = `600 ${15 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const [p, col, lab] of [[P, '#ffb36b', 'projektor'], [C, '#6fd0f2', 'kamera']]) {
+    ctx.fillStyle = '#0d1828'; ctx.beginPath(); ctx.arc(p[0], p[1], 15 * dpr, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 4 * dpr; ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 6 * dpr, 0, 7); ctx.fill();
+    ctx.fillText(lab, p[0], p[1] + 24 * dpr);
+  }
+  ctx.fillStyle = '#c9d6e6'; ctx.fillText('b', (P[0] + C[0]) / 2, (P[1] + C[1]) / 2 + 14 * dpr);
+  setStats(`zmierzone punkty: <em>${fmtInt(cnt)}</em> / ${fmtInt(N)}`);
+}
+
+/* ---------- siatka trójkątów (sceny 3 i 5) ---------- */
+const vx_ = new Float32Array(MV), vy_ = new Float32Array(MV), rx = new Float32Array(MV), ry = new Float32Array(MV), rz = new Float32Array(MV);
+const triDepth = new Float32Array(NT), triIdx = new Uint32Array(NT);
+const LIGHT = (() => { const l = [-.35, .55, .76], n = Math.hypot(...l); return l.map(v => v / n); })();
+const styleCache = new Map();
+function shadeStyle(c0, c1, mix, shade) {
+  const m = Math.round(mix * 8), sh = Math.round(shade * 40), key = c0 + c1 + m * 100 + sh;
+  let s = styleCache.get(key);
+  if (!s) {
+    const a = c0 === 'p' ? [70, 122, 190] : c0 === 'g' ? [190, 202, 216] : [255, 196, 120];
+    const b = c1 === 'l' ? [240, 158, 88] : a;
+    const f = sh / 40, mm = m / 8;
+    s = `rgb(${[0, 1, 2].map(q => Math.round((a[q] + (b[q] - a[q]) * mm) * f)).join(',')})`;
+    styleCache.set(key, s);
+  }
+  return s;
+}
+function projectMesh(zclip) {
+  for (let v = 0; v < MV; v++) {
+    proj(mx[v], my[v], zclip == null ? mz[v] : Math.min(mz[v], zclip));
+    vx_[v] = R[3]; vy_[v] = R[4]; rx[v] = R[0]; ry[v] = R[1]; rz[v] = R[2];
+  }
+}
+function triShade(a, b, c) {
+  const ux = rx[b] - rx[a], uy = ry[b] - ry[a], uz = rz[b] - rz[a], wx = rx[c] - rx[a], wy = ry[c] - ry[a], wz = rz[c] - rz[a];
+  let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nzz = ux * wy - uy * wx;
+  const n = Math.hypot(nx, ny, nzz) || 1; if (nzz < 0) { nx = -nx; ny = -ny; nzz = -nzz; }
+  return .3 + .7 * Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nzz * LIGHT[2]) / n);
+}
+function drawTri(a, b, c, style, stroke) {
+  ctx.beginPath(); ctx.moveTo(vx_[a], vy_[a]); ctx.lineTo(vx_[b], vy_[b]); ctx.lineTo(vx_[c], vy_[c]); ctx.closePath();
+  if (style) { ctx.fillStyle = style; ctx.fill(); ctx.strokeStyle = stroke || style; ctx.stroke(); }
+  else if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function sortTris(n) {
+  const idx = triIdx.subarray(0, n);
+  idx.sort((p, q) => triDepth[p] - triDepth[q]);
+  return idx;
+}
+
+function sceneMesh(t) {
+  const T = t - sceneT0;
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  projectMesh(null);
+  let n = 0, shown = 0;
+  for (let k = 0; k < NT; k++) {
+    if (T < triAppear[k]) continue;
+    shown++;
+    const a = TRI[k * 3], b = TRI[k * 3 + 1], c = TRI[k * 3 + 2];
+    triDepth[k] = rz[a] + rz[b] + rz[c]; triIdx[n++] = k;
+  }
+  // punkty, których trójkąty jeszcze nie przykryły
+  const fade = clamp(1 - (T - 5) / 3, .12, 1);
+  ctx.fillStyle = `rgba(255,255,255,${.75 * fade})`;
+  const s = 1.8 * dpr;
+  for (let v = 0; v < MX * MY; v++) ctx.fillRect(vx_[v] - s / 2, vy_[v] - s / 2, s, s);
+  ctx.lineWidth = .8 * dpr; ctx.lineJoin = 'round';
+  const wire = meshMode === 1, solidWire = meshMode === 0;
+  for (const k of sortTris(n)) {
+    const a = TRI[k * 3], b = TRI[k * 3 + 1], c = TRI[k * 3 + 2], age = T - triAppear[k];
+    if (age < .45 || wire) { ctx.lineWidth = (age < .45 ? 1.6 : .9) * dpr; drawTri(a, b, c, null, age < .45 ? '#ffb36b' : 'rgba(111,208,242,.55)'); ctx.lineWidth = .8 * dpr; continue; }
+    const st = shadeStyle('p', 'l', clamp(((mh_[a] + mh_[b] + mh_[c]) / 3), 0, 1), triShade(a, b, c));
+    drawTri(a, b, c, st, solidWire ? 'rgba(255,255,255,.16)' : null);
+  }
+  setStats(`punkty: <em>${fmtInt(MX * MY)}</em> · trójkąty: <em>${fmtInt(shown)}</em> / ${fmtInt(NT)} · plik STL ≈ ${STL_KB} kB`);
+}
+
+/* ---------- scena 4: twarz na żywo ---------- */
+const faceView = { cx: 0, cy: 0, cz: 0, h: .4 };
+function sceneFace(t) {
+  const T = t - sceneT0;
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  const mode = faceMode >= 0 ? faceMode : Math.floor(T / 6) % 3;
+  ctx.font = `600 ${22 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#9fb0c6';
+  if (!stream) { ctx.fillText('Włącz kamerę klawiszem C (albo zezwól przeglądarce na dostęp).', W / 2, H / 2); setStats(''); return; }
+  if (!faceLM) { ctx.fillText('Ładuję model twarzy…', W / 2, H / 2); setStats(''); return; }
+  if (!face) { ctx.fillText('Spójrz w kamerę 🙂', W / 2, H / 2); setStats(''); return; }
+  const asp = (video.videoWidth || 640) / (video.videoHeight || 480);
+  const n = face.length;
+  let cx = 0, cy = 0, cz = 0, y0 = 1e9, y1 = -1e9;
+  const P = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const l = face[i], x = (.5 - l.x) * asp, y = .5 - l.y, z = -l.z * asp;
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; cx += x; cy += y; cz += z; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  faceView.cx += (cx / n - faceView.cx) * .5; faceView.cy += (cy / n - faceView.cy) * .5; faceView.cz += (cz / n - faceView.cz) * .5;
+  faceView.h += ((y1 - y0) - faceView.h) * .2;
+  // obrót: kołysanie, żeby było widać głębię + przeciąganie myszą
+  const yaw = view.yaw + .6 * Math.sin(T * .7), pitch = view.pitch * .5;
+  const c1 = Math.cos(yaw), s1 = Math.sin(yaw), c2 = Math.cos(pitch), s2 = Math.sin(pitch);
+  const sc = 2.2 / faceView.h, F = H * .62 * D / 2.2 * view.zoom;
+  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), RX = new Float32Array(n), RY = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (P[i * 3] - faceView.cx) * sc, y = (P[i * 3 + 1] - faceView.cy) * sc, z = (P[i * 3 + 2] - faceView.cz) * sc;
+    const y1_ = y * c2 - z * s2, z1 = y * s2 + z * c2, x2 = x * c1 + z1 * s1, z2 = -x * s1 + z1 * c1;
+    const s = F / (D - z2);
+    X[i] = W * .58 + x2 * s; Y[i] = H * view.cy - y1_ * s; Z[i] = z2; RX[i] = x2; RY[i] = y1_;
+  }
+  if (mode === 0 || !faceTris) {
+    ctx.globalCompositeOperation = 'lighter';
+    const s = 3.2 * dpr;
+    for (let i = 0; i < n; i++) { ctx.fillStyle = Z[i] > .1 ? '#f0a35e' : '#4f86c6'; ctx.fillRect(X[i] - s / 2, Y[i] - s / 2, s, s); }
+    ctx.globalCompositeOperation = 'source-over';
+  } else if (mode === 1) {
+    ctx.strokeStyle = 'rgba(111,208,242,.6)'; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+    for (const [a, b] of faceEdges) { ctx.moveTo(X[a], Y[a]); ctx.lineTo(X[b], Y[b]); }
+    ctx.stroke();
+  } else {
+    const nt = faceTris.length / 3, order = Array.from({ length: nt }, (_, k) => k), dep = new Float32Array(nt);
+    for (let k = 0; k < nt; k++) dep[k] = Z[faceTris[k * 3]] + Z[faceTris[k * 3 + 1]] + Z[faceTris[k * 3 + 2]];
+    order.sort((p, q) => dep[p] - dep[q]);
+    ctx.lineWidth = .7 * dpr; ctx.lineJoin = 'round';
+    for (const k of order) {
+      const a = faceTris[k * 3], b = faceTris[k * 3 + 1], c = faceTris[k * 3 + 2];
+      const ux = RX[b] - RX[a], uy = RY[b] - RY[a], uz = Z[b] - Z[a], wx = RX[c] - RX[a], wy = RY[c] - RY[a], wz = Z[c] - Z[a];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nn = ux * wy - uy * wx; const L = Math.hypot(nx, ny, nn) || 1;
+      if (nn < 0) { nx = -nx; ny = -ny; nn = -nn; }
+      const sh = .3 + .7 * Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nn * LIGHT[2]) / L), st = shadeStyle('g', 'g', 0, sh);
+      ctx.beginPath(); ctx.moveTo(X[a], Y[a]); ctx.lineTo(X[b], Y[b]); ctx.lineTo(X[c], Y[c]); ctx.closePath();
+      ctx.fillStyle = st; ctx.fill(); ctx.strokeStyle = st; ctx.stroke();
+    }
+  }
+  const names = ['punkty', 'siatka', 'bryła'];
+  setStats(`<em>${names[mode]}</em> · punkty: <em>${n}</em> · trójkąty: <em>${faceTris ? faceTris.length / 3 : '–'}</em>`);
+}
+
+/* ---------- scena: skan dłoni z kamery laptopa ----------
+   Model AI daje 21 punktów dłoni w 3D (w metrach). Na ten szkielet „naciągamy” powierzchnię:
+   każdy paliczek = walec, śródręcze = płyta. Do chmury trafiają tylko punkty, których powierzchnia
+   jest zwrócona do kamery – jak w prawdziwym skanerze trzeba obracać przedmiot, żeby zebrać całość.
+   Punkty zapisujemy w układzie dłoni (wtedy chmura nie „ucieka”, gdy dłoń się rusza), kolor – z obrazu. */
+const HCAPS = [[1, 2, .0105], [2, 3, .0095], [3, 4, .009, 1], [5, 6, .0092], [6, 7, .0082], [7, 8, .0075, 1],
+  [9, 10, .0095], [10, 11, .0085], [11, 12, .0078, 1], [13, 14, .0088], [14, 15, .008], [15, 16, .0074, 1],
+  [17, 18, .0078], [18, 19, .0071], [19, 20, .0066, 1], [21, 5, .012], [22, 17, .012], [21, 22, .012]];
+const PALM_T = .012, HPATCH = [];
+let HN = 0;
+for (const [a, b, r, tip] of HCAPS) { const ns = a >= 21 ? 14 : 10, nt = 18; HPATCH.push({ k: 'c', a, b, r, tip: !!tip, ns, nt, base: HN }); HN += (ns + 1) * nt; }
+for (const side of [1, -1]) { const nu = 26, nv = 26; HPATCH.push({ k: 'p', side, nu, nv, base: HN }); HN += (nu + 1) * (nv + 1); }
+const HQ = [];                                                 // czworokąty siatki (4 sąsiednie próbki)
+for (const P of HPATCH) {
+  if (P.k === 'c') for (let i = 0; i < P.ns; i++) for (let j = 0; j < P.nt; j++) {
+    const a = P.base + i * P.nt + j, b = P.base + i * P.nt + (j + 1) % P.nt; HQ.push(a, b, a + P.nt, b + P.nt);
+  } else for (let i = 0; i < P.nu; i++) for (let j = 0; j < P.nv; j++) {
+    const a = P.base + i * (P.nv + 1) + j, c = a + P.nv + 1; HQ.push(a, a + 1, c, c + 1);
+  }
+}
+const hCap = new Uint8Array(HN), hL = new Float32Array(HN * 3), hC = new Float32Array(HN * 3), hT = new Float32Array(HN);
+const hW = new Float32Array(HN * 3), hVis = new Uint8Array(HN), hD = new Float32Array(HN * 3);
+let hCount = 0, handLock = '', lastHandT = -1e9;
+const camCv = document.createElement('canvas'); camCv.width = 160; camCv.height = 120;
+const camCtx = camCv.getContext('2d', { willReadFrequently: true });
+function resetHandScan() { hCap.fill(0); hCount = 0; handLock = ''; }
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm3 = a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function solve4(M, v) {                                        // układ 4×4 (eliminacja Gaussa)
+  const A = M.map((r, i) => [...r, v[i]]);
+  for (let c = 0; c < 4; c++) {
+    let p = c; for (let r = c + 1; r < 4; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c] || 1e-12;
+    for (let r = 0; r < 4; r++) if (r !== c) { const f = A[r][c] / d; for (let k = c; k < 5; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r, i) => r[4] / (r[i] || 1e-12));
+}
+function handSurface(L, sg) {                                       // pozycje + widoczność wszystkich próbek
+  const e = L.map(p => [p.x, p.y, p.z]);
+  e[21] = lerp3(e[0], e[1], .6);
+  e[22] = [e[0][0] + (e[17][0] - e[5][0]) * .55, e[0][1] + (e[17][1] - e[5][1]) * .55, e[0][2] + (e[17][2] - e[5][2]) * .55];
+  const pn = norm3(cross3(sub3(e[5], e[0]), sub3(e[17], e[0])));
+  for (const P of HPATCH) {
+    if (P.k === 'c') {
+      const A = e[P.a], B = e[P.b], dv = sub3(B, A), len = Math.hypot(...dv) || 1e-6, d = dv.map(v => v / len);
+      const e1 = norm3(sub3(pn, d.map(v => v * dot3(pn, d)))), e2 = cross3(d, e1);
+      const smax = P.tip ? 1 + P.r / len * .9 : 1;
+      for (let i = 0; i <= P.ns; i++) {
+        const s = i / P.ns * smax * len;
+        for (let j = 0; j < P.nt; j++) {
+          const th = j / P.nt * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), q = P.base + i * P.nt + j;
+          const n0 = e1[0] * c + e2[0] * sn, n1 = e1[1] * c + e2[1] * sn, n2 = e1[2] * c + e2[2] * sn;
+          hW[q * 3] = A[0] + d[0] * s + n0 * P.r; hW[q * 3 + 1] = A[1] + d[1] * s + n1 * P.r; hW[q * 3 + 2] = A[2] + d[2] * s + n2 * P.r;
+          hVis[q] = n2 * sg < -.3 ? 1 : 0;                           // normalna w stronę kamery (mniejsze z = bliżej)
+        }
+      }
+    } else {
+      for (let i = 0; i <= P.nu; i++) for (let j = 0; j <= P.nv; j++) {
+        const u = i / P.nu, v = j / P.nv, top = lerp3(e[5], e[17], u), bot = lerp3(e[21], e[22], u), p = lerp3(bot, top, v);
+        const q = P.base + i * (P.nv + 1) + j;
+        hW[q * 3] = p[0] + pn[0] * PALM_T * P.side; hW[q * 3 + 1] = p[1] + pn[1] * PALM_T * P.side; hW[q * 3 + 2] = p[2] + pn[2] * PALM_T * P.side;
+        hVis[q] = pn[2] * P.side * sg < -.3 ? 1 : 0;
+      }
+    }
+  }
+  const o = lerp3(e[0], e[9], .6), X = norm3(sub3(e[17], e[5])), Z = norm3(cross3(X, sub3(e[9], e[0]))), Y = cross3(Z, X);
+  return { e, o, X, Y, Z };
+}
+const colCache = new Map();
+const colStyle = (r, g, b) => { const k = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4); let s = colCache.get(k); if (!s) colCache.set(k, s = `rgb(${(r >> 4) * 17},${(g >> 4) * 17},${(b >> 4) * 17})`); return s; };
+function sceneHand(t) {
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  const h = hands.find(q => q.world && (!handLock || q.hd === handLock));
+  let F = null;
+  if (h) {
+    if (!handLock) handLock = h.hd;
+    lastHandT = t;
+    // kierunek osi głębi: sprawdzamy zgodność z „z” z obrazu (mniejsze = bliżej kamery)
+    let mw = 0, mi = 0, cov = 0;
+    for (let i = 0; i < 21; i++) { mw += h.world[i].z; mi += h.img[i].z; }
+    mw /= 21; mi /= 21;
+    for (let i = 0; i < 21; i++) cov += (h.world[i].z - mw) * (h.img[i].z - mi);
+    F = handSurface(h.world, cov >= 0 ? 1 : -1);
+    // dopasowanie: współrzędne 3D (metry) → piksel obrazu, żeby pobrać kolor punktu
+    const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], bu = [0, 0, 0, 0], bv = [0, 0, 0, 0];
+    for (let i = 0; i < 21; i++) {
+      const q = [F.e[i][0], F.e[i][1], F.e[i][2], 1];
+      for (let a = 0; a < 4; a++) { bu[a] += q[a] * h.img[i].x; bv[a] += q[a] * h.img[i].y; for (let b = 0; b < 4; b++) M[a][b] += q[a] * q[b]; }
+    }
+    for (let a = 0; a < 3; a++) M[a][a] += 1e-7;
+    const au = solve4(M, bu), av = solve4(M, bv);
+    camCtx.drawImage(video, 0, 0, 160, 120);
+    const px = camCtx.getImageData(0, 0, 160, 120).data;
+    // „promień skanera”: to, co kamera widzi w tej chwili, rysujemy na dłoni
+    ctx.fillStyle = 'rgba(111,208,242,.55)';
+    const ds = 2 * dpr;
+    for (let q = 0; q < HN; q++) {
+      if (!hVis[q]) continue;
+      const x = hW[q * 3], y = hW[q * 3 + 1], z = hW[q * 3 + 2];
+      const u = au[0] * x + au[1] * y + au[2] * z + au[3], v = av[0] * x + av[1] * y + av[2] * z + av[3];
+      const sp_ = mapHand({ x: u, y: v });
+      ctx.fillRect(sp_.x - ds / 2, sp_.y - ds / 2, ds, ds);
+      const ix = clamp(Math.round(u * 159), 0, 159), iy = clamp(Math.round(v * 119), 0, 119), pi = (iy * 160 + ix) * 4;
+      const dx = x - F.o[0], dy = y - F.o[1], dz = z - F.o[2];
+      const lx = dx * F.X[0] + dy * F.X[1] + dz * F.X[2], ly = dx * F.Y[0] + dy * F.Y[1] + dz * F.Y[2], lz = dx * F.Z[0] + dy * F.Z[1] + dz * F.Z[2];
+      if (!hCap[q]) {
+        hCap[q] = 1; hCount++; hT[q] = t;
+        hL[q * 3] = lx; hL[q * 3 + 1] = ly; hL[q * 3 + 2] = lz; hC[q * 3] = px[pi]; hC[q * 3 + 1] = px[pi + 1]; hC[q * 3 + 2] = px[pi + 2];
+      } else {                                                  // kolejne pomiary uśredniamy – mniej szumu
+        const w = .12;
+        hL[q * 3] += (lx - hL[q * 3]) * w; hL[q * 3 + 1] += (ly - hL[q * 3 + 1]) * w; hL[q * 3 + 2] += (lz - hL[q * 3 + 2]) * w;
+        hC[q * 3] += (px[pi] - hC[q * 3]) * w; hC[q * 3 + 1] += (px[pi + 1] - hC[q * 3 + 1]) * w; hC[q * 3 + 2] += (px[pi + 2] - hC[q * 3 + 2]) * w;
+      }
+    }
+  }
+  // zebrana chmura: obraca się razem z dłonią; bez dłoni – sama, żeby pokazać całość
+  const S = H * .6 / .19 * view.zoom, cx = W * .68, cy = H * .55;
+  const follow = F && t - lastHandT < .3;
+  const a = t * .6, ca = Math.cos(a), sa = Math.sin(a);
+  for (let q = 0; q < HN; q++) {
+    if (!hCap[q]) continue;
+    const lx = hL[q * 3], ly = hL[q * 3 + 1], lz = hL[q * 3 + 2];
+    let wx, wy, wz;
+    if (follow) {
+      wx = lx * F.X[0] + ly * F.Y[0] + lz * F.Z[0]; wy = lx * F.X[1] + ly * F.Y[1] + lz * F.Z[1]; wz = lx * F.X[2] + ly * F.Y[2] + lz * F.Z[2];
+    } else { wx = lx * ca + lz * sa; wy = -ly; wz = -lx * sa + lz * ca; }
+    const k = 1 / (1 + wz * 2.2);                              // lekka perspektywa (z rośnie od kamery)
+    hD[q * 3] = cx - wx * S * k; hD[q * 3 + 1] = cy + wy * S * k; hD[q * 3 + 2] = -wz;
+  }
+  if (handMode === 2) {
+    const tris = [];
+    for (let i = 0; i < HQ.length; i += 4) {
+      const A = HQ[i], B = HQ[i + 1], C = HQ[i + 2], D_ = HQ[i + 3];
+      if (hCap[A] && hCap[B] && hCap[C]) tris.push([A, B, C]);
+      if (hCap[B] && hCap[D_] && hCap[C]) tris.push([B, D_, C]);
+    }
+    for (const tr of tris) tr.push(hD[tr[0] * 3 + 2] + hD[tr[1] * 3 + 2] + hD[tr[2] * 3 + 2]);
+    tris.sort((p, q) => p[3] - q[3]);
+    ctx.lineWidth = .7 * dpr; ctx.lineJoin = 'round';
+    for (const [A, B, C] of tris) {
+      const ux = hD[B * 3] - hD[A * 3], uy = hD[B * 3 + 1] - hD[A * 3 + 1], wx = hD[C * 3] - hD[A * 3], wy = hD[C * 3 + 1] - hD[A * 3 + 1];
+      const uz = (hD[B * 3 + 2] - hD[A * 3 + 2]) * S, wz = (hD[C * 3 + 2] - hD[A * 3 + 2]) * S;
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nn = ux * wy - uy * wx; const L = Math.hypot(nx, ny, nn) || 1;
+      if (nn < 0) { nx = -nx; ny = -ny; nn = -nn; }
+      const sh = .35 + .65 * Math.max(0, (nx * LIGHT[0] - ny * LIGHT[1] + nn * LIGHT[2]) / L);
+      const st = colStyle(Math.min(255, (hC[A * 3] + hC[B * 3] + hC[C * 3]) / 3 * sh * 1.15) | 0, Math.min(255, (hC[A * 3 + 1] + hC[B * 3 + 1] + hC[C * 3 + 1]) / 3 * sh * 1.15) | 0, Math.min(255, (hC[A * 3 + 2] + hC[B * 3 + 2] + hC[C * 3 + 2]) / 3 * sh * 1.15) | 0);
+      ctx.beginPath(); ctx.moveTo(hD[A * 3], hD[A * 3 + 1]); ctx.lineTo(hD[B * 3], hD[B * 3 + 1]); ctx.lineTo(hD[C * 3], hD[C * 3 + 1]); ctx.closePath();
+      ctx.fillStyle = st; ctx.fill(); ctx.strokeStyle = st; ctx.stroke();
+    }
+  } else {
+    const s = 2.6 * dpr;
+    for (let q = 0; q < HN; q++) {
+      if (!hCap[q]) continue;
+      const fresh = t - hT[q] < .35;
+      ctx.fillStyle = fresh ? '#ffffff' : handMode === 1 ? (hL[q * 3 + 2] > 0 ? '#f0a35e' : '#4f86c6')
+        : colStyle(Math.min(255, hC[q * 3] * 1.15) | 0, Math.min(255, hC[q * 3 + 1] * 1.15) | 0, Math.min(255, hC[q * 3 + 2] * 1.15) | 0);
+      const z = fresh ? s * 1.6 : s;
+      ctx.fillRect(hD[q * 3] - z / 2, hD[q * 3 + 1] - z / 2, z, z);
+    }
+  }
+  // pasek pokrycia
+  const pct = hCount / HN, bw = W * .22, bx = W * .68 - bw / 2, by = H * .9;
+  ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(bx, by, bw, 8 * dpr);
+  ctx.fillStyle = '#f0a35e'; ctx.fillRect(bx, by, bw * Math.min(1, pct / .8), 8 * dpr);
+  ctx.font = `600 ${16 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#c9d6e6';
+  ctx.fillText(!stream ? 'Włącz kamerę klawiszem C' : !handLM ? 'Ładuję model dłoni…' : !h ? (hCount ? 'Pokaż dłoń, żeby skanować dalej' : 'Pokaż otwartą dłoń do kamery 🖐️') : pct < .25 ? 'Obracaj dłoń: wnętrze, wierzch, bok…' : pct < .6 ? 'Dobrze! Pokaż jeszcze drugą stronę' : 'Świetnie – naciśnij M, żeby zamknąć chmurę w siatkę', W * .68, by - 10 * dpr);
+  const names = ['kolor z kamery', 'głębia', 'siatka'];
+  setStats(`zebrane punkty: <em>${fmtInt(hCount)}</em> / ${fmtInt(HN)} · <em>${names[handMode]}</em>`);
+}
+
+/* ---------- scena 6: druk 3D ---------- */
+const LAYER_MM = .2, NLAYERS = Math.round(ZMAX * MM / LAYER_MM), PRINT_S = 16;
+let printLayer = -1, path = [];
+function layerPath(z) {
+  const p = [];
+  for (let jj = 0; jj < MY; jj += 2) {
+    const row = [];
+    for (let ii = 0; ii < MX; ii++) { const v = jj * MX + ii; if (mz[v] >= z) row.push(v); }
+    if ((jj >> 1) & 1) row.reverse();
+    p.push(...row);
+  }
+  return p;
+}
+function scenePrint(t) {
+  const T = t - sceneT0, prog = clamp((T - .5) / PRINT_S, 0, 1);
+  const lf = prog * NLAYERS, layer = Math.min(NLAYERS - 1, Math.floor(lf)), zc = (layer + 1) * LAYER_MM / MM, frac = lf - Math.floor(lf);
+  if (layer !== printLayer) { printLayer = layer; path = layerPath(zc - LAYER_MM / MM); }
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  // stół drukarki
+  ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+  for (let x = -1.8; x <= 1.801; x += .2) { proj(x, -1, -.003); ctx.moveTo(R[3], R[4]); proj(x, 1, -.003); ctx.lineTo(R[3], R[4]); }
+  for (let y = -1; y <= 1.001; y += .2) { proj(-1.8, y, -.003); ctx.moveTo(R[3], R[4]); proj(1.8, y, -.003); ctx.lineTo(R[3], R[4]); }
+  ctx.stroke();
+  const done = prog >= 1;
+  projectMesh(done ? null : zc);
+  let n = 0;
+  for (let k = 0; k < NT; k++) { const a = TRI[k * 3], b = TRI[k * 3 + 1], c = TRI[k * 3 + 2]; triDepth[k] = rz[a] + rz[b] + rz[c]; triIdx[n++] = k; }
+  ctx.lineWidth = .8 * dpr; ctx.lineJoin = 'round';
+  for (const k of sortTris(n)) {
+    const a = TRI[k * 3], b = TRI[k * 3 + 1], c = TRI[k * 3 + 2];
+    const fresh = !done && mz[a] >= zc && mz[b] >= zc && mz[c] >= zc;
+    const zz = Math.min(mz[a], zc) + Math.min(mz[b], zc) + Math.min(mz[c], zc);
+    const band = Math.floor(zz / 3 * MM / (LAYER_MM * 4)) & 1;
+    const sh = triShade(a, b, c) * (band ? .9 : 1);
+    drawTri(a, b, c, fresh ? shadeStyle('h', 'h', 0, sh) : shadeStyle('p', 'l', clamp((mh_[a] + mh_[b] + mh_[c]) / 3, 0, 1), sh));
+  }
+  // dysza
+  if (!done && path.length) {
+    const f = frac * (path.length - 1), i0 = Math.floor(f), i1 = Math.min(path.length - 1, i0 + 1), w = f - i0;
+    const v0 = path[i0], v1 = path[i1];
+    proj(mx[v0] + (mx[v1] - mx[v0]) * w, my[v0] + (my[v1] - my[v0]) * w, zc);
+    const x = R[3], y = R[4], u = 16 * dpr;
+    ctx.save(); ctx.shadowColor = '#ff8a2a'; ctx.shadowBlur = 20 * dpr;
+    ctx.fillStyle = '#ffb36b'; ctx.beginPath(); ctx.arc(x, y, 4 * dpr, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#cfd8e3'; ctx.beginPath(); ctx.moveTo(x, y - 3 * dpr); ctx.lineTo(x - u * .6, y - u * 1.3); ctx.lineTo(x + u * .6, y - u * 1.3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7d8ea3'; ctx.fillRect(x - u * 1.3, y - u * 3.6, u * 2.6, u * 2.3);
+    ctx.strokeStyle = '#7d8ea3'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.moveTo(x, y - u * 3.6); ctx.lineTo(x, 0); ctx.stroke();
+  }
+  setStats(done
+    ? `gotowe: <em>${NLAYERS}</em> warstw po ${fmt(LAYER_MM)} mm · wysokość ${fmt(ZMAX * MM, 1)} mm`
+    : `warstwa <em>${layer + 1}</em> / ${NLAYERS} · ${fmt(LAYER_MM)} mm · wysokość ${fmt(zc * MM, 1)} mm`);
+}
+
+/* ================= pętla ================= */
+const statsEl = $('#stats'), gestEl = $('#gest');
+let lastStats = '';
+const setStats = h => { if (h !== lastStats) { statsEl.innerHTML = h; lastStats = h; } };
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+const GNAME = { pinch: '🤏 obracanie', open: '🖐️ ugniatanie', point: '☝️ wskazywanie' };
+function drawHands() {
+  ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.fillStyle = '#fff';
+  for (const h of hands) {
+    ctx.beginPath();
+    for (const [a, b] of BONES) { ctx.moveTo(h.pts[a].x, h.pts[a].y); ctx.lineTo(h.pts[b].x, h.pts[b].y); }
+    ctx.stroke();
+    for (const p of h.pts) ctx.fillRect(p.x - 2 * dpr, p.y - 2 * dpr, 4 * dpr, 4 * dpr);
+  }
+  const id = SID();
+  const names = id === 'hand' ? [] : hands.map(h => id === 'tri' && h.g === 'point' ? '☝️ laser' : id !== 'cloud' && (h.g === 'open' || h.g === 'fist') ? '' : GNAME[h.g]).filter(Boolean);
+  gestEl.textContent = [...new Set(names)].join(' · ');
+}
+/* tryb testowy (#...&fake): sztuczna, obracająca się dłoń zamiast kamery */
+const FAKE = /fake/.test(location.hash);
+const FAKE_L = [[0, 0], [-.025, -.02], [-.045, -.04], [-.06, -.06], [-.072, -.08], [-.022, -.09], [-.025, -.13], [-.027, -.155], [-.028, -.175],
+  [0, -.095], [0, -.14], [0, -.167], [0, -.19], [.02, -.09], [.022, -.13], [.023, -.155], [.024, -.175], [.038, -.08], [.042, -.11], [.044, -.128], [.046, -.145]];
+function fakeHand(t) {
+  const a = Math.sin(t * .9) * 2.2, c = Math.cos(a), sn = Math.sin(a);
+  const world = FAKE_L.map(([x, y]) => ({ x: x * c, y: y + .09, z: -x * sn }));
+  const img = world.map(p => ({ x: .5 + p.x * 2.2, y: .55 + p.y * 2.2, z: p.z }));
+  return [{ g: 'open', pts: img.map(mapHand), pinch: { x: 0, y: 0 }, tip: mapHand(img[8]), img, world, hd: 'Right' }];
+}
+function frame() {
+  const t = performance.now() / 1000;
+  track();
+  if (FAKE) hands = fakeHand(t);
+  const id = SID();
+  if (id !== 'face' && id !== 'hand') gestureView(t);
+  updateView(t);
+  ({ cloud: sceneCloud, tri: sceneTri, hand: sceneHand, mesh: sceneMesh, face: sceneFace, print: scenePrint })[id](t);
+  if (id !== 'face') drawHands(); else gestEl.textContent = '';
+  requestAnimationFrame(frame);
+}
+
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(scene + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(scene - 1); }
+  else if (/^[1-6]$/.test(k)) go(+k - 1);
+  else if (k === 'r' || k === 'R') restart();
+  else if (k === 'm' || k === 'M') { if (SID() === 'hand') handMode = (handMode + 1) % 3; else if (SID() === 'face') faceMode = ((faceMode < 0 ? Math.floor((performance.now() / 1000 - sceneT0) / 6) % 3 : faceMode) + 1) % 3; else meshMode = (meshMode + 1) % 3; }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  else if (k === 'h' || k === 'H') document.body.classList.toggle('hide-ui');
+  else if (k === 'c' || k === 'C') stream ? stopCamera() : startCamera();
+});
+
+const m = location.hash.match(/s=(\d)/);
+go(m ? +m[1] - 1 : 0);
+const tt = location.hash.match(/t=([\d.]+)/); if (tt) sceneT0 -= +tt[1];   // test: przesunięcie czasu sceny
+requestAnimationFrame(frame);
+startCamera();
+})();
+</script>
+</body>
+</html>
