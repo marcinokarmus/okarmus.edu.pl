@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Od chmury punktów do rysunku · inżynieria odwrotna</title>
+<style>
+:root{--bg:#0d1828;--accent:#f0a35e;--cyan:#6fd0f2;--fg:#eef2f7;--muted:#9fb0c6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;user-select:none}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+#cv:active{cursor:grabbing}
+.ui{transition:opacity .4s}
+body.hide-ui .ui{opacity:0}
+#panel{position:fixed;left:3vw;top:4vh;max-width:min(40vw,680px);pointer-events:none}
+.kicker{color:var(--accent);letter-spacing:.12em;text-transform:uppercase;font-weight:700;font-size:clamp(12px,1vw,17px)}
+h1{margin:.2em 0 .3em;font-size:clamp(26px,3vw,54px);line-height:1.08}
+#sub{font-size:clamp(15px,1.3vw,23px);line-height:1.4;color:#d4deea;margin:0}
+#note{font-size:clamp(14px,1.15vw,20px);line-height:1.4;color:var(--accent);margin:.8em 0 0;border-left:3px solid var(--accent);padding-left:.7em}
+#note:empty{display:none}
+#legend{position:fixed;left:3vw;bottom:11vh;list-style:none;padding:0;margin:0;pointer-events:none;font-size:clamp(14px,1.15vw,20px);color:var(--muted)}
+#legend li{margin:.4em 0;white-space:nowrap}
+#legend b{display:inline-block;width:2.6em;letter-spacing:-.25em}
+#stats{position:fixed;left:3vw;bottom:4vh;font-size:clamp(14px,1.15vw,20px);pointer-events:none;font-variant-numeric:tabular-nums}
+#stats em{font-style:normal;color:var(--accent);font-weight:700}
+#camwrap{position:fixed;right:1.5vw;top:2vh;width:clamp(180px,18vw,320px);text-align:right}
+#camwrap .vid{position:relative}
+#cam{width:100%;border-radius:10px;transform:scaleX(-1);opacity:.85;display:none;background:#000}
+#camov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+body.has-cam #cam,body.has-cam #camov{display:block}
+#status{font-size:clamp(11px,.9vw,15px);color:var(--muted);margin-top:.4em}
+#gest{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);font-size:clamp(18px,1.6vw,28px);font-weight:700;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
+#dots{position:fixed;left:50%;bottom:3.5vh;transform:translateX(-50%);display:flex;gap:.7em}
+#dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);background:transparent;padding:0;cursor:pointer}
+#dots button.on{background:var(--accent);border-color:var(--accent)}
+#hint{position:fixed;right:1.5vw;bottom:2vh;font-size:clamp(11px,.85vw,14px);color:#6c7e96;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="panel" class="ui">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <p id="sub"></p>
+  <p id="note"></p>
+</div>
+<ul id="legend" class="ui"></ul>
+<div id="stats" class="ui"></div>
+<div id="camwrap" class="ui"><div class="vid"><video id="cam" playsinline muted></video><canvas id="camov"></canvas></div><div id="status"></div></div>
+<div id="gest"></div>
+<div id="dots" class="ui"></div>
+<div id="hint" class="ui">← → kroki · P uczeń/student · R od nowa · F pełny ekran · H ukryj opisy · C kamera</div>
+
+<script>
+/* Pokaz „Od chmury punktów do rysunku” – inżynieria odwrotna prostej bryły (kostka z otworem).
+   Wszystko jest animacją w przeglądarce; dopasowania (płaszczyzny, walec) są naprawdę liczone
+   metodą najmniejszych kwadratów z zaszumionej chmury. Kamera + MediaPipe: tylko gesty dłoni. */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() { dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); }
+addEventListener('resize', resize); resize();
+const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const fmtInt = v => Math.round(v).toLocaleString('pl-PL');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = rng(2026);
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+
+/* ================= bryła: kostka 60 × 40 × 20 mm z otworem Ø12 (1 jednostka = 25 mm) ================= */
+// rzeczywista, używana część – nie jest idealnie 60 × 40 × 20 (zużycie, tolerancja wykonania)
+const U = 25, BX = 59.96 / U / 2, BY = 40.03 / U / 2, BZ = 19.98 / U / 2, HX = -BX + 40.02 / U, HY = 0, HR = 6.02 / U;
+const NPTS = 9000, SIGMA = .007, NOUT = 380;
+const FACES = [
+  { id: 'top', area: 4 * BX * BY - Math.PI * HR * HR }, { id: 'bottom', area: 4 * BX * BY - Math.PI * HR * HR },
+  { id: 'front', area: 4 * BX * BZ }, { id: 'back', area: 4 * BX * BZ }, { id: 'left', area: 4 * BY * BZ }, { id: 'right', area: 4 * BY * BZ },
+  { id: 'hole', area: 2 * Math.PI * HR * 2 * BZ },
+];
+const totA = FACES.reduce((s, f) => s + f.area, 0);
+const P = [], Nn = [], FI = [], NZ = [];
+FACES.forEach((f, fi) => {
+  const n = Math.round(NPTS * f.area / totA);
+  for (let k = 0; k < n; k++) {
+    let p, nr;
+    const u = rnd() * 2 - 1, v = rnd() * 2 - 1;
+    if (f.id === 'top' || f.id === 'bottom') {
+      let x, y; do { x = (rnd() * 2 - 1) * BX; y = (rnd() * 2 - 1) * BY; } while (Math.hypot(x - HX, y - HY) < HR);
+      const s = f.id === 'top' ? 1 : -1; p = [x, y, s * BZ]; nr = [0, 0, s];
+    } else if (f.id === 'front') { p = [u * BX, -BY, v * BZ]; nr = [0, -1, 0]; }
+    else if (f.id === 'back') { p = [u * BX, BY, v * BZ]; nr = [0, 1, 0]; }
+    else if (f.id === 'left') { p = [-BX, u * BY, v * BZ]; nr = [-1, 0, 0]; }
+    else if (f.id === 'right') { p = [BX, u * BY, v * BZ]; nr = [1, 0, 0]; }
+    else { const a = rnd() * Math.PI * 2; p = [HX + HR * Math.cos(a), HY + HR * Math.sin(a), v * BZ]; nr = [-Math.cos(a), -Math.sin(a), 0]; }
+    P.push(p); Nn.push(nr); FI.push(fi); NZ.push(gauss() * SIGMA);
+  }
+});
+const NP = P.length;
+const OUT = [];                                                  // punkty odstające (odbicia, kurz, stolik)
+for (let k = 0; k < NOUT; k++) OUT.push([(rnd() * 2 - 1) * (BX + .5), (rnd() * 2 - 1) * (BY + .5), (rnd() * 2 - 1) * (BZ + .45)]);
+const CLEAN = .25;                                               // po wygładzeniu zostaje 25% szumu
+
+/* dopasowania (najmniejsze kwadraty) na chmurze po czyszczeniu */
+const FIT = (() => {
+  const pos = i => [P[i][0] + Nn[i][0] * NZ[i] * CLEAN, P[i][1] + Nn[i][1] * NZ[i] * CLEAN, P[i][2] + Nn[i][2] * NZ[i] * CLEAN];
+  const axis = { top: 2, bottom: 2, front: 1, back: 1, left: 0, right: 0 };
+  const plane = {}, rmsF = {}; let rss = 0, cnt = 0;
+  for (const [id, ax] of Object.entries(axis)) {
+    const fi = FACES.findIndex(f => f.id === id), vals = [];
+    for (let i = 0; i < NP; i++) if (FI[i] === fi) vals.push(pos(i)[ax]);
+    const m = vals.reduce((s, v) => s + v, 0) / vals.length; plane[id] = m;
+    let r1 = 0; for (const v of vals) { rss += (v - m) ** 2; r1 += (v - m) ** 2; cnt++; } rmsF[id] = Math.sqrt(r1 / vals.length) * U;
+  }
+  // okrąg (metoda Kasy): x² + y² = a x + b y + c
+  const hi = FACES.findIndex(f => f.id === 'hole'), M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], rhs = [0, 0, 0];
+  const hp = [];
+  for (let i = 0; i < NP; i++) if (FI[i] === hi) {
+    const [x, y] = pos(i), q = [x, y, 1], z = x * x + y * y; hp.push([x, y]);
+    for (let a = 0; a < 3; a++) { rhs[a] += q[a] * z; for (let b = 0; b < 3; b++) M[a][b] += q[a] * q[b]; }
+  }
+  const A = M.map((r, i) => [...r, rhs[i]]);
+  for (let c = 0; c < 3; c++) { for (let r = 0; r < 3; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 4; k++) A[r][k] -= f * A[c][k]; } }
+  const a = A[0][3] / A[0][0], b = A[1][3] / A[1][1], c = A[2][3] / A[2][2];
+  const cx = a / 2, cy = b / 2, r = Math.sqrt(c + cx * cx + cy * cy);
+  let rh = 0; for (const [x, y] of hp) { const e = (Math.hypot(x - cx, y - cy) - r) ** 2; rss += e; rh += e; cnt++; } rmsF.hole = Math.sqrt(rh / hp.length) * U;
+  return {
+    plane, cx, cy, r, rmsF, nHole: hp.length,
+    L: (plane.right - plane.left) * U, Wd: (plane.back - plane.front) * U, Ht: (plane.top - plane.bottom) * U,
+    D: 2 * r * U, hpos: (cx - plane.left) * U, rms: Math.sqrt(rss / cnt) * U,
+  };
+})();
+
+/* ================= kość (zajawka) – kształt organiczny z gładko połączonych brył ================= */
+const BONE = (() => {
+  const cap = (p, a, b, r) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+    const t = clamp((ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2), 0, 1);
+    return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t) - r; };
+  const sph = (p, c, r) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) - r;
+  const smin = (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); };
+  const sdf = p => {
+    const bow = .06 * Math.cos(p[2] * 1.2);
+    let d = cap([p[0] - bow, p[1], p[2]], [0, 0, -1.05], [0, 0, 1.0], .12 + .02 * Math.abs(p[2]));
+    d = smin(d, cap(p, [0, 0, 1.0], [-.34, 0, 1.28], .1), .1);
+    d = smin(d, sph(p, [-.42, 0, 1.36], .2), .08);
+    d = smin(d, sph(p, [.13, 0, 1.12], .14), .12);
+    d = smin(d, sph(p, [-.17, .03, -1.14], .18), .12);
+    d = smin(d, sph(p, [.17, .03, -1.14], .17), .12);
+    return d;
+  };
+  const pts = [], nrm = [], e = 1e-3;
+  const r2 = rng(7);
+  while (pts.length < 7000) {
+    let p = [-.7 + r2() * 1.15, -.35 + r2() * .7, -1.45 + r2() * 3.1];
+    let ok = false, g;
+    for (let it = 0; it < 5; it++) {
+      const d = sdf(p);
+      g = [sdf([p[0] + e, p[1], p[2]]) - d, sdf([p[0], p[1] + e, p[2]]) - d, sdf([p[0], p[1], p[2] + e]) - d];
+      const gl = Math.hypot(...g) || 1; g = g.map(v => v / gl);
+      p = [p[0] - g[0] * d, p[1] - g[1] * d, p[2] - g[2] * d];
+      if (Math.abs(d) < 5e-4) { ok = true; break; }
+    }
+    if (ok && Math.abs(sdf(p)) < 2e-3) { pts.push([p[0] + .12, p[1], p[2] - .1]); nrm.push(g); }
+  }
+  return { pts, nrm };
+})();
+
+/* ================= widok 3D ================= */
+const D = 6;
+const view = { yaw: 0, pitch: 0, zoom: 1, tyaw: 0, tpitch: 0, tzoom: 1, baseYaw: 0, basePitch: 0, cx: .6, cy: .58, size: 3 };
+let CX = 0, CY = 0, FP = 1, cyw = 1, syw = 0, cp = 1, sp = 0, lastInteract = -1e9;
+function updateView(t) {
+  if (t - lastInteract > 4) {
+    const iy = view.baseYaw + .35 * Math.sin(t * .25);
+    view.tyaw += (iy - view.tyaw) * .02; view.tpitch += (view.basePitch - view.tpitch) * .02; view.tzoom += (1 - view.tzoom) * .02;
+  }
+  view.yaw += (view.tyaw - view.yaw) * .18; view.pitch += (view.tpitch - view.pitch) * .18; view.zoom += (view.tzoom - view.zoom) * .18;
+  cyw = Math.cos(view.yaw); syw = Math.sin(view.yaw); cp = Math.cos(view.pitch); sp = Math.sin(view.pitch);
+  FP = Math.min(.5 * W, 1.0 * H) * D / view.size * view.zoom; CX = W * view.cx; CY = H * view.cy;
+}
+const R = [0, 0, 0, 0, 0];
+function proj(x, y, z) {                                         // z = do góry; patrzymy wzdłuż +y
+  const y1 = z * cp + y * sp, z1 = -z * sp + y * cp;               // pochylenie widoku
+  const x2 = x * cyw - z1 * syw, z2 = x * syw + z1 * cyw;
+  const s = FP / (D + z2);
+  R[0] = x2; R[1] = y1; R[2] = -z2; R[3] = CX + x2 * s; R[4] = CY - y1 * s;
+  return R;
+}
+const LIGHT = (() => { const l = [-.35, .6, .72], n = Math.hypot(...l); return l.map(v => v / n); })();
+function rotN(n) { const y1 = n[2] * cp + n[1] * sp, z1 = -n[2] * sp + n[1] * cp; return [n[0] * cyw - z1 * syw, y1, -(n[0] * syw + z1 * cyw)]; }
+const styles = new Map();
+function rgbS(c, sh) { const q = Math.round(sh * 12), key = c.join() + '|' + q; let s = styles.get(key); if (!s) styles.set(key, s = `rgb(${c.map(v => Math.round(v * (.3 + .7 * q / 12))).join(',')})`); return s; }
+
+/* rysowanie chmury z sortowaniem głębokości i cieniowaniem */
+const sx = new Float32Array(12000), sy = new Float32Array(12000), sz = new Float32Array(12000), ord = new Uint32Array(12000);
+function drawCloud(n, posAt, colAt, size, alphaAt) {
+  for (let i = 0; i < n; i++) { const p = posAt(i); proj(p[0], p[1], p[2]); sx[i] = R[3]; sy[i] = R[4]; sz[i] = R[2]; ord[i] = i; }
+  const o = ord.subarray(0, n); o.sort((a, b) => sz[a] - sz[b]);
+  const s = size * dpr * Math.sqrt(view.zoom);
+  for (const i of o) {
+    const a = alphaAt ? alphaAt(i) : 1; if (a <= 0) continue;
+    ctx.globalAlpha = a; ctx.fillStyle = colAt(i); ctx.fillRect(sx[i] - s / 2, sy[i] - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+const shadeOf = n => { const r = rotN(n); return Math.max(0, r[0] * LIGHT[0] + r[1] * LIGHT[1] + r[2] * LIGHT[2]); };
+
+/* ================= kamera + MediaPipe (tylko dłonie) ================= */
+const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const video = $('#cam'), statusEl = $('#status'), status = s => { statusEl.textContent = s; };
+let stream = null, handLM = null, loading = null, lastVT = -1, hands = [];
+async function loadModel() {
+  let vis = null, local = false;
+  if (location.protocol.startsWith('http')) { try { vis = await import(new URL('lib/vision_bundle.mjs', location.href).href); local = true; } catch { vis = null; } }
+  if (!vis) vis = await import(`${CDN}/vision_bundle.mjs`);
+  const files = await vis.FilesetResolver.forVisionTasks(local ? new URL('lib/wasm', location.href).href : `${CDN}/wasm`);
+  const path = local ? new URL('lib/hand_landmarker.task', location.href).href : HAND_MODEL;
+  const o = d => ({ baseOptions: { modelAssetPath: path, delegate: d }, runningMode: 'VIDEO', numHands: 2 });
+  try { return await vis.HandLandmarker.createFromOptions(files, o('GPU')); } catch { return vis.HandLandmarker.createFromOptions(files, o('CPU')); }
+}
+async function startCamera() {
+  if (stream) return;
+  if (!navigator.mediaDevices?.getUserMedia) { status('Brak dostępu do kamery – steruj myszą.'); return; }
+  status('Proszę o dostęp do kamery…');
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false }); }
+  catch { status('Kamera niedostępna – steruj myszą.'); return; }
+  video.srcObject = stream; await video.play().catch(() => {});
+  document.body.classList.add('has-cam');
+  status('Ładuję model dłoni…');
+  try { handLM = await (loading ||= loadModel()); status('Kamera i model gotowe.'); }
+  catch { loading = null; status('Nie udało się wczytać modelu (brak internetu?) – działa mysz.'); }
+}
+function stopCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; document.body.classList.remove('has-cam'); hands = []; status('Kamera wyłączona – steruj myszą.'); }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function gestureOf(l) {
+  const size = dist(l[0], l[9]);
+  if (dist(l[4], l[8]) < size * .32) return 'pinch';
+  const n = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, p]) => dist(l[0], l[t]) > dist(l[0], l[p]) * 1.12).filter(Boolean).length;
+  return n >= 4 ? 'open' : n === 0 ? 'fist' : 'point';
+}
+const mapHand = p => ({ x: (((1 - p.x) - .5) * 1.3 + .5) * W, y: ((p.y - .5) * 1.3 + .5) * H });
+const gStable = [];
+function track() {
+  if (!stream || !handLM || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const r = handLM.detectForVideo(video, performance.now());
+  const next = (r.landmarks || []).map((l, k) => {
+    const raw = gestureOf(l), st = gStable[k] ||= { g: raw, cand: raw, n: 0 };
+    if (raw === st.cand) st.n++; else { st.cand = raw; st.n = 1; }
+    if (st.n >= 3) st.g = st.cand;
+    const pts = l.map(mapHand), pinch = { x: (pts[4].x + pts[8].x) / 2, y: (pts[4].y + pts[8].y) / 2 }, old = hands[k];
+    if (old) { pinch.x = old.pinch.x + (pinch.x - old.pinch.x) * .5; pinch.y = old.pinch.y + (pinch.y - old.pinch.y) * .5; }
+    return { g: st.g, pts, pinch, img: l };
+  });
+  gStable.length = next.length; hands = next;
+}
+
+/* ================= sterowanie: mysz + gesty ================= */
+const mouse = { x: 0, y: 0 };
+let drag = null;
+function navGeom() { const r = 44 * dpr, y = H * .6; return { r, y, xs: [30 * dpr + r, W - 30 * dpr - r] }; }
+cv.addEventListener('pointerdown', e => {
+  const x = e.clientX * dpr, y = e.clientY * dpr, g = navGeom();
+  for (let b = 0; b < 2; b++) if (Math.hypot(x - g.xs[b], y - g.y) < g.r) { go(scene + (b ? 1 : -1)); return; }
+  const mg = modeGeom();
+  for (let k = 0; k < 2; k++) if (x > mg.xs[k] && x < mg.xs[k] + mg.w && y > mg.y && y < mg.y + mg.h) { setMode(MODES[k][0]); return; }
+  drag = { x, y }; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  const x = e.clientX * dpr, y = e.clientY * dpr; mouse.x = x; mouse.y = y;
+  if (drag) { view.tyaw += (x - drag.x) / W * 3.2; view.tpitch = clamp(view.tpitch + (y - drag.y) / H * 2.4, -1.4, 1.4); drag.x = x; drag.y = y; lastInteract = performance.now() / 1000; }
+});
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); view.tzoom = clamp(view.tzoom * Math.exp(-e.deltaY * .0012), .45, 2.6); lastInteract = performance.now() / 1000; }, { passive: false });
+const prevPinch = new Map(); let prevTwo = 0;
+function gestureView(t) {
+  const pin = hands.filter(h => h.g === 'pinch');
+  if (pin.length === 2) {
+    const d = dist(pin[0].pinch, pin[1].pinch);
+    if (prevTwo) view.tzoom = clamp(view.tzoom * d / prevTwo, .45, 2.6);
+    prevTwo = d; lastInteract = t; prevPinch.clear(); return;
+  }
+  prevTwo = 0;
+  hands.forEach((h, k) => {
+    if (h.g !== 'pinch') { prevPinch.delete(k); return; }
+    const p = prevPinch.get(k);
+    if (p) { view.tyaw += (h.pinch.x - p.x) / W * 4; view.tpitch = clamp(view.tpitch + (h.pinch.y - p.y) / H * 3, -1.4, 1.4); lastInteract = t; }
+    prevPinch.set(k, { x: h.pinch.x, y: h.pinch.y });
+  });
+}
+
+/* ================= sceny ================= */
+const SCENES = [
+  { id: 'clean', kicker: 'Krok 1 · czyszczenie skanu', title: 'Surowy skan to jeszcze nie model',
+    sub: 'Inżynieria odwrotna to odtwarzanie dokumentacji części, która już istnieje – np. zamiennika, do którego nikt nie ma rysunku. Zaczynamy od skanu: ma szum i przypadkowe punkty (odbicia, kurz, stolik). Program je usuwa.',
+    legend: [['🤏', 'szczypta – obracanie'], ['🤏🤏', 'dwie szczypty – przybliżanie'], ['R', 'od nowa']], yaw: .5, pitch: .55, size: 3.4,
+    subS: 'Chmura ze skanera zawiera szum pomiarowy i punkty odstające (odbicia, kurz, elementy stolika). Typowy filtr statystyczny SOR liczy dla każdego punktu średnią odległość do k najbliższych sąsiadów i odrzuca punkty, dla których przekracza ona μ + n·σ. Szum wygładza się np. metodą MLS (ruchome najmniejsze kwadraty).' },
+  { id: 'fit', kicker: 'Krok 2 · rozpoznawanie kształtów', title: 'Program szuka płaszczyzn i walców',
+    sub: 'Do tysięcy punktów program dopasowuje proste kształty: płaszczyzny ścian i walec otworu. Każdy kształt liczy się z setek punktów naraz, więc szum się uśrednia.',
+    legend: [['🤏', 'szczypta – obracanie'], ['R', 'od nowa']], yaw: .5, pitch: .55, size: 3.4,
+    subS: 'Każdy kształt dopasowujemy metodą najmniejszych kwadratów – minimalizujemy sumę kwadratów odległości punktów od powierzchni. W praktyce najpierw RANSAC wybiera punkty należące do danej ściany, potem MNK liczy parametry. Okrąg otworu: metoda Kasy. Jakość dopasowania opisuje RMS odchyłek.' },
+  { id: 'dims', kicker: 'Krok 3 · wymiary ze skanu', title: 'Mierzymy bez suwmiarki',
+    sub: 'Z dopasowanych kształtów odczytujemy wymiary: odległości między płaszczyznami, średnicę i położenie otworu – z dokładnością do setnych części milimetra.',
+    legend: [['🤏', 'szczypta – obracanie'], ['R', 'od nowa']], yaw: .5, pitch: .5, size: 3.6,
+    subS: 'Wymiar ze skanu to nie wymiar nominalny: część jest zużyta albo wykonana z tolerancją, a skaner ma własną niepewność (kilka setnych mm). W nawiasach – odchyłka od nominału. Inżynier rozstrzyga, co jest błędem pomiaru, a co cechą części.' },
+  { id: 'draw', kicker: 'Krok 4 · rysunek techniczny', title: 'Ze skanu powstaje rysunek',
+    sub: 'Trzy rzuty, wymiary i tabliczka – z takim rysunkiem tokarz, frezer albo drukarka 3D wykona nową część.',
+    note: 'Skan zmierzył np. 59,97 mm, a na rysunku wpisujemy 60. To inżynier decyduje, jaki był zamiar konstruktora – i jakie tolerancje są potrzebne.',
+    legend: [['R', 'rysuj od nowa']], yaw: 0, pitch: 0, size: 3.4,
+    subS: 'Rzutowanie europejskie: rzut z góry pod rzutem głównym, z lewej – po prawej. Do wymiarów nominalnych dochodzą tolerancje: otwór Ø12 H7 (0 … +0,018 mm) pod pasowanie, pozostałe wymiary wg tolerancji ogólnych ISO 2768-m.',
+    noteS: 'Odtwarzając zamiar konstruktora, sprawdzamy typowe wartości: znormalizowane średnice, pasowania, zaokrąglenia. Odchyłka 0,04 mm przy 60 mm mieści się w tolerancji ogólnej – wpisujemy 60.' },
+  { id: 'bone', kicker: 'Na koniec · zajawka', title: 'A co z kształtami jak z natury?',
+    sub: 'Kości nie da się opisać płaszczyzną i walcem. Takie kształty kopiuje się inaczej: skan → siatka trójkątów → druk 3D, bez rysunku technicznego.',
+    note: 'Koledzy z Instytutu Nauk o Zdrowiu przynieśli nam modele kości do skopiowania na drukarce 3D – to będzie kolejny temat. (Na ekranie ilustracja, nie prawdziwy skan.)',
+    legend: [['🤏', 'szczypta – obracanie'], ['🤏🤏', 'dwie szczypty – przybliżanie']], yaw: .3, pitch: .2, size: 3.6, cy: .55,
+    subS: 'Kształtów organicznych nie opisuje się prymitywami, tylko siatką. Modele kości robi się zwykle z tomografii komputerowej (pliki DICOM): segmentacja → siatka (np. marching cubes) → naprawa i upraszczanie → STL. Skaner 3D daje tylko powierzchnię zewnętrzną – tomograf widzi też wnętrze.' },
+];
+let scene = 0, sceneT0 = 0, mode = 'uczen';
+const SID = () => SCENES[scene].id, PRO = () => mode === 'student';
+const dotsEl = $('#dots');
+SCENES.forEach((_, i) => { const b = document.createElement('button'); b.title = `Krok ${i + 1}`; b.addEventListener('click', () => go(i)); dotsEl.appendChild(b); });
+function go(i) {
+  scene = (i + SCENES.length) % SCENES.length;
+  const S = SCENES[scene];
+  applyText();
+  $('#legend').innerHTML = S.legend.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+  [...dotsEl.children].forEach((b, k) => b.classList.toggle('on', k === scene));
+  view.baseYaw = view.tyaw = view.yaw = S.yaw; view.basePitch = view.tpitch = view.pitch = S.pitch; view.tzoom = view.zoom = 1;
+  view.size = S.size; view.cx = S.cx || .62; view.cy = S.cy || .6; lastInteract = -1e9;
+  restart();
+}
+function applyText() {
+  const S = SCENES[scene];
+  $('#kicker').textContent = S.kicker + (PRO() ? ' · wersja dla studentów' : ''); $('#title').textContent = S.title;
+  $('#sub').textContent = PRO() && S.subS ? S.subS : S.sub; $('#note').textContent = (PRO() && S.noteS) || S.note || '';
+}
+function setMode(m) { mode = m; applyText(); restart(); }
+function restart() { sceneT0 = performance.now() / 1000; }
+const statsEl = $('#stats'); let lastStats = '';
+const setStats = h => { if (h !== lastStats) { statsEl.innerHTML = h; lastStats = h; } };
+const SCAN_COL = [176, 196, 222], ORANGE = [240, 163, 94], RED = [235, 87, 87];
+const FCOL = { top: [96, 200, 140], bottom: [96, 200, 140], front: [111, 178, 242], back: [111, 178, 242], left: [180, 140, 240], right: [180, 140, 240], hole: [240, 163, 94] };
+
+/* ---------- krok 1: czyszczenie ---------- */
+function sceneClean(t) {
+  const T = t - sceneT0;
+  const outA = T < 3 ? 1 : 1 - clamp((T - 3) / 1, 0, 1);            // odstające znikają
+  const noise = 1 - (1 - CLEAN) * ease(clamp((T - 4.2) / 1.8, 0, 1)); // szum maleje
+  const blink = T > 1.5 && T < 3 ? (Math.sin(T * 12) > 0 ? 1 : .35) : 1;
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  const n = NP + NOUT;
+  drawCloud(n,
+    i => i < NP ? [P[i][0] + Nn[i][0] * NZ[i] * noise, P[i][1] + Nn[i][1] * NZ[i] * noise, P[i][2] + Nn[i][2] * NZ[i] * noise] : OUT[i - NP],
+    i => i < NP ? rgbS(SCAN_COL, .25 + .75 * shadeOf(Nn[i])) : rgbS(T > 1.5 ? RED : SCAN_COL, 1),
+    2.2, i => i < NP ? 1 : outA * (i >= NP ? blink : 1));
+  const msg = T < 1.5 ? 'surowy skan' : T < 3 ? 'punkty odstające' : T < 4.2 ? 'usuwanie punktów odstających' : T < 6 ? 'wygładzanie szumu' : 'skan wyczyszczony';
+  ctx.font = `700 ${20 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = T > 6 ? '#f0a35e' : '#fff';
+  ctx.fillText(msg, CX, H * .9);
+  const sig = SIGMA * U * noise;
+  setStats(`punkty: <em>${fmtInt(NP + (outA > 0 ? NOUT : 0))}</em>${outA > 0 ? ` (w tym <em>${NOUT}</em> odstających)` : ''} · szum ok. ±${fmt(sig * 2, 2)} mm`
+    + (PRO() ? ` · σ = ${fmt(sig, 3)} mm · SOR k = 20, μ + 2σ` : ''));
+}
+
+/* ---------- krok 2: dopasowanie kształtów ---------- */
+const FIT_ORDER = ['top', 'front', 'right', 'back', 'left', 'bottom', 'hole'];
+function facePoly(id) {
+  const pl = FIT.plane;
+  const x0 = pl.left, x1 = pl.right, y0 = pl.front, y1 = pl.back, z0 = pl.bottom, z1 = pl.top;
+  return ({ top: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], bottom: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]],
+    front: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], back: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]],
+    left: [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], right: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]] })[id];
+}
+function label(x, y, text, col) {
+  ctx.font = `700 ${16 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 16 * dpr, h = 26 * dpr;
+  ctx.fillStyle = 'rgba(13,24,40,.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 6 * dpr); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5 * dpr; ctx.stroke(); ctx.fillStyle = col; ctx.fillText(text, x, y + 1);
+}
+const css = c => `rgb(${c.join(',')})`;
+function sceneFit(t) {
+  const T = t - sceneT0, step = .85, shown = Math.min(FIT_ORDER.length, Math.floor(Math.max(0, T - .6) / step) + (T > .6 ? 1 : 0));
+  const done = new Set(FIT_ORDER.slice(0, shown));
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  drawCloud(NP, i => [P[i][0] + Nn[i][0] * NZ[i] * CLEAN, P[i][1] + Nn[i][1] * NZ[i] * CLEAN, P[i][2] + Nn[i][2] * NZ[i] * CLEAN],
+    i => { const id = FACES[FI[i]].id; return rgbS(done.has(id) ? FCOL[id] : SCAN_COL, .25 + .75 * shadeOf(Nn[i])); }, 2.2);
+  // dopasowane powierzchnie: obrys + półprzezroczyste wypełnienie
+  for (const id of FIT_ORDER.slice(0, shown)) {
+    const c = FCOL[id];
+    if (id === 'hole') {
+      ctx.strokeStyle = css(c); ctx.lineWidth = 2 * dpr;
+      for (const z of [FIT.plane.bottom, FIT.plane.top]) {
+        ctx.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2; proj(FIT.cx + FIT.r * Math.cos(a), FIT.cy + FIT.r * Math.sin(a), z); k ? ctx.lineTo(R[3], R[4]) : ctx.moveTo(R[3], R[4]); } ctx.stroke();
+      }
+      continue;
+    }
+    const poly = facePoly(id);
+    ctx.beginPath(); poly.forEach((p, k) => { proj(...p); k ? ctx.lineTo(R[3], R[4]) : ctx.moveTo(R[3], R[4]); }); ctx.closePath();
+    ctx.fillStyle = `rgba(${c.join(',')},.1)`; ctx.fill(); ctx.strokeStyle = css(c); ctx.lineWidth = 2 * dpr; ctx.stroke();
+  }
+  // etykieta ostatnio dopasowanego kształtu
+  if (shown > 0) {
+    const id = FIT_ORDER[shown - 1];
+    const rm = PRO() ? ` · RMS ${fmt(FIT.rmsF[id], 3)} mm` : '';
+    if (id === 'hole') { proj(FIT.cx, FIT.cy, FIT.plane.top + .25); label(R[3], R[4] - 20 * dpr, `walec Ø ${fmt(FIT.D, PRO() ? 3 : 2)} mm${rm}${PRO() ? ` · ${FIT.nHole} pkt` : ''}`, css(FCOL.hole)); }
+    else { const pc = facePoly(id).reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4, s[2] + p[2] / 4], [0, 0, 0]); proj(...pc); label(R[3], R[4], `płaszczyzna${rm}`, css(FCOL[id])); }
+  }
+  const nPl = [...done].filter(id => id !== 'hole').length;
+  setStats(`rozpoznano: <em>${nPl}</em> płaszczyzn${done.has('hole') ? ' + <em>1</em> walec' : ''}${shown === FIT_ORDER.length ? ` · ${PRO() ? 'RMS całości' : 'średnie odchylenie punktów'}: <em>${fmt(FIT.rms, PRO() ? 3 : 2)} mm</em>` : ''}`
+    );
+}
+
+/* ---------- krok 3: wymiary w 3D ---------- */
+function arrow(x, y, ang, s) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang - .35) * s, y - Math.sin(ang - .35) * s); ctx.lineTo(x - Math.cos(ang + .35) * s, y - Math.sin(ang + .35) * s); ctx.closePath(); ctx.fill(); }
+function dim3(A, B, off, text, alpha) {
+  if (alpha <= 0) return;
+  ctx.globalAlpha = alpha;
+  const A2 = [A[0] + off[0], A[1] + off[1], A[2] + off[2]], B2 = [B[0] + off[0], B[1] + off[1], B[2] + off[2]];
+  const ext = 1.15, A3 = [A[0] + off[0] * ext, A[1] + off[1] * ext, A[2] + off[2] * ext], B3 = [B[0] + off[0] * ext, B[1] + off[1] * ext, B[2] + off[2] * ext];
+  const s = p => { proj(...p); return [R[3], R[4]]; };
+  const a = s(A), b = s(B), a2 = s(A2), b2 = s(B2), a3 = s(A3), b3 = s(B3);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2 * dpr;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a3[0], a3[1]); ctx.moveTo(b[0], b[1]); ctx.lineTo(b3[0], b3[1]); ctx.stroke();
+  ctx.strokeStyle = '#f0a35e'; ctx.fillStyle = '#f0a35e'; ctx.lineWidth = 2 * dpr;
+  ctx.beginPath(); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
+  const ang = Math.atan2(b2[1] - a2[1], b2[0] - a2[0]);
+  arrow(b2[0], b2[1], ang, 12 * dpr); arrow(a2[0], a2[1], ang + Math.PI, 12 * dpr);
+  label((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, text, '#f0a35e');
+  ctx.globalAlpha = 1;
+}
+const devTxt = (v, nom) => PRO() ? ` (${v - nom >= 0 ? '+' : '−'}${fmt(Math.abs(v - nom), 2)})` : '';
+function sceneDims(t) {
+  const T = t - sceneT0, pl = FIT.plane, fa = k => clamp((T - .4 - k * .7) / .5, 0, 1);
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  drawCloud(NP, i => [P[i][0] + Nn[i][0] * NZ[i] * CLEAN, P[i][1] + Nn[i][1] * NZ[i] * CLEAN, P[i][2] + Nn[i][2] * NZ[i] * CLEAN],
+    i => rgbS(FCOL[FACES[FI[i]].id], .2 + .5 * shadeOf(Nn[i])), 2, () => .55);
+  dim3([pl.left, pl.front, pl.bottom], [pl.right, pl.front, pl.bottom], [0, -.45, 0], `${fmt(FIT.L, 2)}${devTxt(FIT.L, 60)} mm`, fa(0));
+  dim3([pl.right, pl.front, pl.bottom], [pl.right, pl.back, pl.bottom], [.45, 0, 0], `${fmt(FIT.Wd, 2)}${devTxt(FIT.Wd, 40)} mm`, fa(1));
+  dim3([pl.left, pl.front, pl.bottom], [pl.left, pl.front, pl.top], [-.4, 0, 0], `${fmt(FIT.Ht, 2)}${devTxt(FIT.Ht, 20)} mm`, fa(2));
+  dim3([pl.left, pl.back, pl.top], [FIT.cx, pl.back, pl.top], [0, .45, 0], `${fmt(FIT.hpos, 2)}${devTxt(FIT.hpos, 40)} mm`, fa(3));
+  if (fa(4) > 0) {                                                 // średnica otworu – linia odniesienia
+    ctx.globalAlpha = fa(4);
+    proj(FIT.cx + FIT.r * .7, FIT.cy - FIT.r * .7, pl.top); const x0 = R[3], y0 = R[4];
+    proj(FIT.cx + .55, FIT.cy - .55, pl.top + .35); const x1 = R[3], y1 = R[4];
+    ctx.strokeStyle = '#f0a35e'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.fillStyle = '#f0a35e'; arrow(x0, y0, Math.atan2(y0 - y1, x0 - x1), 12 * dpr);
+    label(x1, y1, `Ø ${fmt(FIT.D, 2)}${devTxt(FIT.D, 12)} mm`, '#f0a35e'); ctx.globalAlpha = 1;
+  }
+  setStats(`wymiary ze skanu: <em>${fmt(FIT.L, 2)}</em> × <em>${fmt(FIT.Wd, 2)}</em> × <em>${fmt(FIT.Ht, 2)}</em> mm · otwór Ø <em>${fmt(FIT.D, 2)}</em> mm`);
+}
+
+/* ---------- krok 4: rysunek techniczny (rzutowanie europejskie) ---------- */
+function sceneDraw(t) {
+  const T = t - sceneT0;
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  // arkusz
+  const pw = Math.min(W - 120 * dpr - W * .44, H * 1.02), ph = pw * .68, px = W - 120 * dpr - pw, py = H * .16;
+  const k1 = clamp(T / .5, 0, 1);
+  ctx.globalAlpha = k1; ctx.fillStyle = '#fbfaf6'; ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(px + 12 * dpr, py + 12 * dpr, pw - 24 * dpr, ph - 24 * dpr);
+  ctx.globalAlpha = 1;
+  const s = pw / 200, ox = px + pw * .13, oy = py + ph * .16;      // 1 mm = s px
+  const F = { x: ox, y: oy }, Tv = { x: ox, y: oy + 20 * s + 24 * s }, Sv = { x: ox + 60 * s + 26 * s, y: oy };
+  const lw = 2 * dpr, thin = 1 * dpr;
+  const prog = clamp((T - .5) / 1.6, 0, 1), dimA = clamp((T - 2.2) / 1.6, 0, 1), tbA = clamp((T - 3.8) / .8, 0, 1);
+  const line = (x0, y0, x1, y1, w, dash) => { ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]); };
+  const DASH = [6 * dpr, 4 * dpr], CENTER = [14 * dpr, 3 * dpr, 2 * dpr, 3 * dpr];
+  ctx.strokeStyle = '#111';
+  ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw * prog, ph); ctx.clip();
+  // rzut główny (z przodu): 60 × 20, otwór ukryty (linie kreskowe)
+  ctx.strokeRect(F.x, F.y, 60 * s, 20 * s); ctx.lineWidth = lw; ctx.strokeRect(F.x, F.y, 60 * s, 20 * s);
+  line(F.x + 34 * s, F.y, F.x + 34 * s, F.y + 20 * s, thin, DASH); line(F.x + 46 * s, F.y, F.x + 46 * s, F.y + 20 * s, thin, DASH);
+  line(F.x + 40 * s, F.y - 4 * s, F.x + 40 * s, F.y + 24 * s, thin, CENTER);
+  // rzut z góry (pod spodem): 60 × 40, okrąg Ø12
+  ctx.lineWidth = lw; ctx.strokeRect(Tv.x, Tv.y, 60 * s, 40 * s);
+  ctx.beginPath(); ctx.arc(Tv.x + 40 * s, Tv.y + 20 * s, 6 * s, 0, 7); ctx.stroke();
+  line(Tv.x + 40 * s, Tv.y + 11 * s, Tv.x + 40 * s, Tv.y + 29 * s, thin, CENTER); line(Tv.x + 31 * s, Tv.y + 20 * s, Tv.x + 49 * s, Tv.y + 20 * s, thin, CENTER);
+  // rzut z lewej (po prawej stronie): 40 × 20, otwór ukryty
+  ctx.lineWidth = lw; ctx.strokeRect(Sv.x, Sv.y, 40 * s, 20 * s);
+  line(Sv.x + 14 * s, Sv.y, Sv.x + 14 * s, Sv.y + 20 * s, thin, DASH); line(Sv.x + 26 * s, Sv.y, Sv.x + 26 * s, Sv.y + 20 * s, thin, DASH);
+  line(Sv.x + 20 * s, Sv.y - 4 * s, Sv.x + 20 * s, Sv.y + 24 * s, thin, CENTER);
+  ctx.restore();
+  // wymiary nominalne
+  ctx.globalAlpha = dimA; ctx.fillStyle = '#111'; ctx.strokeStyle = '#111';
+  const dimH = (x0, x1, y, yRef, txt) => {                         // wymiar poziomy
+    line(x0, yRef, x0, y + 3 * s, thin); line(x1, yRef, x1, y + 3 * s, thin); line(x0, y, x1, y, thin);
+    arrow(x1, y, 0, 9 * dpr); arrow(x0, y, Math.PI, 9 * dpr);
+    ctx.font = `${13 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, (x0 + x1) / 2, y - 3 * dpr);
+  };
+  const dimV = (y0, y1, x, xRef, txt) => {                          // wymiar pionowy
+    line(xRef, y0, x - 3 * s * Math.sign(xRef - x), y0, thin); line(xRef, y1, x - 3 * s * Math.sign(xRef - x), y1, thin); line(x, y0, x, y1, thin);
+    arrow(x, y1, Math.PI / 2, 9 * dpr); arrow(x, y0, -Math.PI / 2, 9 * dpr);
+    ctx.save(); ctx.translate(x - 4 * dpr, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.font = `${13 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, 0, 0); ctx.restore();
+  };
+  if (dimA > 0) {
+    dimH(Tv.x, Tv.x + 40 * s, Tv.y + 40 * s + 8 * s, Tv.y + 40 * s, '40');
+    dimH(Tv.x, Tv.x + 60 * s, Tv.y + 40 * s + 16 * s, Tv.y + 40 * s, '60');
+    dimV(F.y, F.y + 20 * s, F.x - 8 * s, F.x, '20');
+    dimV(Tv.y, Tv.y + 40 * s, Tv.x - 8 * s, Tv.x, '40');
+    // Ø12 – linia odniesienia
+    const cx = Tv.x + 40 * s, cy = Tv.y + 20 * s, ax = cx + 6 * s * .7, ay = cy - 6 * s * .7, bx = cx + 16 * s, by = cy - 14 * s;
+    line(ax, ay, bx, by, thin); line(bx, by, bx + 14 * s, by, thin); arrow(ax, ay, Math.atan2(ay - by, ax - bx), 9 * dpr);
+    ctx.font = `${13 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(PRO() ? 'Ø12 H7' : 'Ø12', bx + 1 * s, by - 2 * dpr);
+  }
+  ctx.globalAlpha = 1;
+  // tabliczka rysunkowa
+  if (tbA > 0) {
+    ctx.globalAlpha = tbA;
+    const tw = pw * .42, th = ph * .2, tx = px + pw - 12 * dpr - tw, ty = py + ph - 12 * dpr - th;
+    ctx.lineWidth = 1.5 * dpr; ctx.strokeRect(tx, ty, tw, th);
+    line(tx, ty + th * .45, tx + tw, ty + th * .45, thin); line(tx + tw * .5, ty + th * .45, tx + tw * .5, ty + th, thin);
+    ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${15 * dpr}px system-ui, sans-serif`; ctx.fillText('Kostka z otworem', tx + 8 * dpr, ty + th * .23);
+    ctx.font = `${12 * dpr}px system-ui, sans-serif`;
+    ctx.fillText('Materiał: PLA', tx + 8 * dpr, ty + th * .62); ctx.fillText(PRO() ? 'Tolerancje: 2768-m' : 'Wymiary w mm', tx + 8 * dpr, ty + th * .85);
+    ctx.fillText('Skala 1:1', tx + tw * .5 + 8 * dpr, ty + th * .62); ctx.fillText('Źródło: skan 3D', tx + tw * .5 + 8 * dpr, ty + th * .85);
+    ctx.globalAlpha = 1;
+  }
+  // podpisy rzutów
+  ctx.globalAlpha = k1; ctx.fillStyle = '#556'; ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText('rzut główny', F.x, F.y - 6 * s); ctx.fillText('rzut z lewej', Sv.x, Sv.y - 6 * s); ctx.fillText('rzut z góry', Tv.x, Tv.y - 3 * s);
+  ctx.globalAlpha = 1;
+  setStats(`ze skanu: <em>${fmt(FIT.L, 2)}</em> → na rysunku <em>60</em> · Ø <em>${fmt(FIT.D, 2)}</em> → <em>Ø12</em>`);
+}
+
+/* ---------- zajawka: kość ---------- */
+const BONE_COL = [236, 226, 204];
+function sceneBone(t) {
+  ctx.fillStyle = '#0d1828'; ctx.fillRect(0, 0, W, H);
+  const { pts, nrm } = BONE;
+  drawCloud(pts.length, i => pts[i], i => rgbS(BONE_COL, .2 + .8 * shadeOf(nrm[i])), 2.4);
+  setStats(PRO() ? `CT (DICOM) → segmentacja → siatka → STL · <em>${fmtInt(pts.length)}</em> punktów ilustracji` : `kształt organiczny · <em>${fmtInt(pts.length)}</em> punktów · bez płaszczyzn i walców`);
+}
+
+/* ================= pętla, gesty nawigacji, podgląd kamery ================= */
+const gestEl = $('#gest');
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+function drawHands() {
+  ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.fillStyle = '#fff';
+  for (const h of hands) {
+    ctx.beginPath(); for (const [a, b] of BONES) { ctx.moveTo(h.pts[a].x, h.pts[a].y); ctx.lineTo(h.pts[b].x, h.pts[b].y); } ctx.stroke();
+    for (const p of h.pts) ctx.fillRect(p.x - 2 * dpr, p.y - 2 * dpr, 4 * dpr, 4 * dpr);
+  }
+  gestEl.textContent = hands.some(h => h.g === 'pinch') ? '🤏 obracanie' : '';
+}
+const camOv = $('#camov'), camOvCtx = camOv.getContext('2d');
+function drawCamOverlay() {
+  if (!stream) return;
+  const w = Math.round(camOv.clientWidth * dpr), h = Math.round(camOv.clientHeight * dpr); if (!w || !h) return;
+  if (camOv.width !== w || camOv.height !== h) { camOv.width = w; camOv.height = h; }
+  const c = camOvCtx; c.clearRect(0, 0, w, h);
+  const X = p => (1 - p.x) * w, Y = p => p.y * h;
+  for (const hd of hands) {
+    c.lineWidth = 2.2 * dpr; c.lineCap = 'round'; c.strokeStyle = '#6fd0f2'; c.beginPath();
+    for (const [a, b] of BONES) { c.moveTo(X(hd.img[a]), Y(hd.img[a])); c.lineTo(X(hd.img[b]), Y(hd.img[b])); } c.stroke();
+    hd.img.forEach((p, i) => { c.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#f0a35e' : '#fff'; c.beginPath(); c.arc(X(p), Y(p), (i % 4 === 0 ? 3.2 : 2.4) * dpr, 0, 7); c.fill(); });
+  }
+}
+const NAV = { hold: [0, 0], cool: 0, last: 0, HOLD: .9 };
+const MODES = [['uczen', 'UCZEŃ'], ['student', 'STUDENT']];
+function modeGeom() { const w = 118 * dpr, h = 38 * dpr, x0 = W * .6 - w, y = H * .045; return { w, h, y, xs: [x0, x0 + w] }; }
+const MSEL = { hold: 0 };
+function modeSelector(t, dt, tips) {
+  const { w, h, y, xs } = modeGeom(), other = MODES.findIndex(([m]) => m !== mode);
+  const over = tips.some(p => p.x > xs[other] && p.x < xs[other] + w && p.y > y - 10 * dpr && p.y < y + h + 10 * dpr);
+  MSEL.hold = over && t > NAV.cool ? MSEL.hold + dt : Math.max(0, MSEL.hold - dt * 2);
+  if (MSEL.hold >= NAV.HOLD) { MSEL.hold = 0; NAV.cool = t + 1.2; setMode(MODES[other][0]); }
+  if (document.body.classList.contains('hide-ui') && !tips.length) return;
+  ctx.font = `700 ${14 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(20,38,62,.85)'; ctx.beginPath(); ctx.roundRect(xs[0], y, w * 2, h, h / 2); ctx.fill();
+  MODES.forEach(([m, lab], k) => {
+    const on = m === mode;
+    if (on) { ctx.fillStyle = '#f0a35e'; ctx.beginPath(); ctx.roundRect(xs[k] + 3 * dpr, y + 3 * dpr, w - 6 * dpr, h - 6 * dpr, (h - 6 * dpr) / 2); ctx.fill(); }
+    ctx.fillStyle = on ? '#0d1828' : '#c9d6e6'; ctx.fillText(lab, xs[k] + w / 2, y + h / 2 + 1);
+  });
+  if (MSEL.hold > 0) { ctx.strokeStyle = '#f0a35e'; ctx.lineWidth = 4 * dpr; ctx.beginPath(); ctx.moveTo(xs[other] + 10 * dpr, y + h + 6 * dpr); ctx.lineTo(xs[other] + 10 * dpr + (w - 20 * dpr) * MSEL.hold / NAV.HOLD, y + h + 6 * dpr); ctx.stroke(); }
+}
+function navButtons(t) {
+  const dt = Math.min(.1, t - (NAV.last || t)); NAV.last = t;
+  const { r, y, xs } = navGeom();
+  const tips = hands.filter(h => h.g !== 'fist').map(h => h.pts[8]), handOn = tips.length > 0;
+  modeSelector(t, dt, tips);
+  if (document.body.classList.contains('hide-ui') && !handOn) return;
+  for (let b = 0; b < 2; b++) {
+    const over = tips.some(p => Math.hypot(p.x - xs[b], p.y - y) < r * 1.3);
+    NAV.hold[b] = over && t > NAV.cool ? NAV.hold[b] + dt : Math.max(0, NAV.hold[b] - dt * 2);
+    if (NAV.hold[b] >= NAV.HOLD) { NAV.hold = [0, 0]; NAV.cool = t + 1.2; go(scene + (b ? 1 : -1)); return; }
+    const x = xs[b], k = NAV.hold[b] / NAV.HOLD;
+    ctx.globalAlpha = handOn ? .95 : .35;
+    ctx.fillStyle = over ? 'rgba(240,163,94,.22)' : 'rgba(20,38,62,.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2 * dpr; ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const d = b ? 1 : -1; ctx.beginPath(); ctx.moveTo(x - d * 8 * dpr, y - 16 * dpr); ctx.lineTo(x + d * 10 * dpr, y); ctx.lineTo(x - d * 8 * dpr, y + 16 * dpr); ctx.stroke();
+    if (k > 0) { ctx.strokeStyle = '#f0a35e'; ctx.lineWidth = 6 * dpr; ctx.beginPath(); ctx.arc(x, y, r + 7 * dpr, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+    if (handOn) { ctx.font = `600 ${13 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#c9d6e6'; ctx.fillText('przytrzymaj ☝️', x, y + r + 14 * dpr); }
+    ctx.globalAlpha = 1;
+  }
+  for (const p of tips) {
+    const near = xs.some(x => Math.hypot(p.x - x, p.y - y) < r * 1.3);
+    ctx.strokeStyle = near ? '#f0a35e' : '#6fd0f2'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(p.x, p.y, 13 * dpr, 0, 7); ctx.stroke();
+    ctx.fillStyle = near ? '#f0a35e' : '#6fd0f2'; ctx.beginPath(); ctx.arc(p.x, p.y, 4 * dpr, 0, 7); ctx.fill();
+  }
+}
+function frame() {
+  const t = performance.now() / 1000;
+  track();
+  gestureView(t);
+  updateView(t);
+  ({ clean: sceneClean, fit: sceneFit, dims: sceneDims, draw: sceneDraw, bone: sceneBone })[SID()](t);
+  drawHands(); drawCamOverlay(); navButtons(t);
+  requestAnimationFrame(frame);
+}
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(scene + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(scene - 1); }
+  else if (/^[1-5]$/.test(k)) go(+k - 1);
+  else if (k === 'r' || k === 'R') restart();
+  else if (k === 'p' || k === 'P') setMode(PRO() ? 'uczen' : 'student');
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  else if (k === 'h' || k === 'H') document.body.classList.toggle('hide-ui');
+  else if (k === 'c' || k === 'C') stream ? stopCamera() : startCamera();
+});
+if (/pro/.test(location.hash)) mode = 'student';
+const m = location.hash.match(/s=(\d)/);
+go(m ? +m[1] - 1 : 0);
+const tt = location.hash.match(/t=([\d.]+)/); if (tt) sceneT0 -= +tt[1];   // test: przesunięcie czasu sceny
+requestAnimationFrame(frame);
+startCamera();
+})();
+</script>
+</body>
+</html>
