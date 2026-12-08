@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podstawy elektroniki i elektrotechniki — ćwiczenia 5</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.3vw,22px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.2vw,20px)}
+table.cmp td:first-child{font-weight:600}
+table.mini td{font-size:clamp(12px,1vw,17px);padding:.12em .4em}
+svg.dia{width:100%;height:auto;display:block;max-height:50vh}
+svg.dia text{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.formula{font-size:clamp(17px,1.65vw,28px)!important}
+.dev{display:flex;align-items:center;gap:.6vw;margin:.5vh 0;font-size:clamp(14px,1.25vw,21px)}
+.dev input{width:1.3em;height:1.3em}
+#rc-ctl select{min-width:7.5em}
+
+#wl-b button{margin:.2vh 0}
+.you h3{font-size:clamp(15px,1.35vw,23px)!important;line-height:1.35}
+
+#ac-out,#tri-out{margin:.3vh 0}
+#tri-out .val{margin-right:.2em}
+input[type=range]{width:14em;vertical-align:middle}
+#ac-out .val{margin-right:.2em}
+.sep{color:var(--muted);margin:0 .7em;font-weight:300}
+
+#om-svg .flow{stroke-dasharray:9 6;animation:omflow .9s linear infinite} @keyframes omflow{to{stroke-dashoffset:-15}}
+#om-out,#om-cap{margin:.4vh 0}
+</style>
+</head>
+<body>
+<div class="hint">← → przewijanie · N notatki · S notatki w osobnym oknie · F pełny ekran · T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Organizacja">
+  <div class="kicker">Podstawy elektroniki i elektrotechniki I · ZIP, I rok · ćwiczenia 5</div>
+  <h1>Źródła, moc i energia.<br>Rezystancja a temperatura</h1>
+  <p class="big" style="margin-top:2vh">Ćwiczenia rachunkowe · 8.12.2026 · zdalnie</p>
+  <div class="cols" style="margin-top:3vh">
+    <div class="card"><h3>Dziś</h3><ol><li><b>na rozgrzewkę: prąd przemienny</b> — powtórka z ćwiczeń 4</li><li>moc i energia prądu stałego</li><li>źródło rzeczywiste: sprawność, prąd zwarcia</li><li>rezystancja a temperatura, czujniki PT100 / PT1000</li><li>błąd pomiaru: jak omomierz mierzy rezystancję</li></ol></div>
+    <div class="card"><h3>Jak pracujemy</h3><ul><li>przykłady liczymy krok po kroku — <b>wynik każdego kroku na czat</b></li><li>suwaki i animacje — <b>pytania na czat</b>: co się stanie, gdy…?</li><li>na koniec <b>karta pracy 5</b>: formularz z Twoimi danymi, do zrobienia w domu</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>Ćwiczenia 5</b> — najpierw krótka powtórka prądu przemiennego (ćwiczenia 4 były do samodzielnej nauki), potem zadania rachunkowe z obwodów prądu stałego: moc i energia, źródło rzeczywiste, zależność rezystancji od temperatury (czujniki PT100 i PT1000) i błędy pomiaru.</p>
+<p>Przykłady rozwiązujemy krok po kroku; po każdym kroku podajcie wynik na czacie. Po zajęciach — <b>karta pracy 5</b>: formularz w przeglądarce z indywidualnymi danymi (z numeru albumu), oceniany.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-ac" data-blok="Powtórka · prąd przemienny">
+  <div class="kicker">Prąd przemienny · podstawowe wielkości</div>
+  <h2>Napięcie sinusoidalne: amplituda, wartość skuteczna, częstotliwość</h2>
+  <div class="cols c46">
+    <div>
+      <p class="formula">u(t) = U<sub>m</sub> · sin(ωt)</p>
+      <table class="cmp"><tr><th>wielkość</th><th>wzór</th><th>sieć w Polsce</th></tr>
+        <tr><td>częstotliwość f</td><td>[Hz] = okresy na sekundę</td><td><b>50 Hz</b></td></tr>
+        <tr><td>okres T</td><td>T = 1 / f</td><td>20 ms</td></tr>
+        <tr><td>pulsacja ω</td><td>ω = 2πf [rad/s]</td><td>314 rad/s = 50 obr/s<br><b>= 3000 obr/min</b> — prędkość prądnicy w elektrowni</td></tr>
+        <tr><td>wartość skuteczna U</td><td>U = U<sub>m</sub> / √2 ≈ 0,707 · U<sub>m</sub></td><td><b>230 V</b></td></tr>
+        <tr><td>amplituda U<sub>m</sub></td><td>U<sub>m</sub> = √2 · U</td><td>≈ 325 V</td></tr></table>
+    </div>
+    <div class="card"><h3>Wartość skuteczna — po co?</h3>
+      <p>To takie napięcie <b>stałe</b>, które w rezystorze wydzieli <b>tyle samo ciepła</b>. Dlatego dla AC liczymy moc i prawo Ohma na wartościach skutecznych — tak jak dla DC.</p>
+      <p class="info">Multimetr w trybie V~ pokazuje wartość skuteczną. „230 V” w gniazdku = wartość skuteczna.</p>
+      <div class="you" style="margin-top:1vh"><h3>Napięcie międzyfazowe sieci 3-fazowej to 400 V (wartość skuteczna). Ile wynosi jego amplituda?</h3><details><summary>odpowiedź</summary><p>√2 · 400 ≈ <b>566 V</b>. To NIE jest napięcie międzyfazowe, tylko jego wartość szczytowa — do niej ładuje się kondensator w falowniku po wyprostowaniu (ok. 560 V DC, ćw. 3)</p></details></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Napięcie sinusoidalne</b> u(t) = U<sub>m</sub>·sin(ωt) opisują: <b>amplituda</b> U<sub>m</sub> (wartość szczytowa), <b>częstotliwość</b> f (ile pełnych okresów na sekundę, w sieci 50 Hz), <b>okres</b> T = 1/f (20 ms) i <b>pulsacja</b> ω = 2πf (314 rad/s dla 50 Hz).</p>
+<p><b>Co to jest pulsacja w praktyce?</b> To prędkość obrotowa. Napięcie w sieci wytwarzają prądnice w elektrowniach: wirnik dwubiegunowej prądnicy napędzanej turbiną parową kręci się z prędkością <b>3000 obr/min = 50 obr/s</b>, a jeden obrót daje jeden okres sinusoidy — stąd 50 Hz. Pulsacja mówi to samo, tylko kąt liczony jest w radianach: jeden obrót = 2π rad ≈ 6,28 rad, więc 50 obr/s = 2π · 50 ≈ <b>314 rad/s</b>. (1 rad ≈ 57,3° — kąt, przy którym łuk okręgu jest równy promieniowi.) Radiany stosujemy, bo wtedy wzory są najprostsze: X<sub>L</sub> = ωL, X<sub>C</sub> = 1/(ωC) — to dlatego we wzorach pojawia się „2πf”.</p>
+<p><b>Związek z silnikami:</b> silnik dwubiegunowy ma na tabliczce np. 2900 obr/min — prawie nadąża za polem obracającym się z prędkością 3000 obr/min; silnik czterobiegunowy — ok. 1450 obr/min (pole obraca się dwa razy wolniej).</p>
+<p><b>Wartość skuteczna</b> U = U<sub>m</sub>/√2 to takie napięcie stałe, które w tym samym rezystorze wydzieliłoby tyle samo ciepła. „230 V” w gniazdku to wartość skuteczna; amplituda wynosi √2 · 230 ≈ 325 V. Mierniki V~ i A~ pokazują wartości skuteczne i na nich liczymy prawo Ohma oraz moc.</p>
+<p><b>Przykład:</b> napięcie międzyfazowe sieci 3-fazowej wynosi <b>400 V — to wartość skuteczna</b> (fazowe 230 V). Jego amplituda to √2 · 400 ≈ 566 V. Prostownik w falowniku ładuje kondensator obwodu pośredniczącego prawie do tej wartości szczytowej — stąd ok. 560 V DC (przy obciążeniu nieco mniej, ok. 540 V). Napięcie 560 V jest więc <b>stałe</b> w falowniku, a nie napięciem międzyfazowym sieci.</p>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-anim" data-blok="Powtórka · prąd przemienny">
+  <div class="kicker">R, L, C przy prądzie przemiennym · animacja</div>
+  <h2>Ten sam generator 10 V — trzy różne odbiorniki</h2>
+  <canvas class="viz tall" id="cv-ac"></canvas>
+  
+    <div class="ctrl">
+      <label>U = <b>10 V</b> (skuteczne)</label>
+      <button class="primary" data-ac="R">R = 100 Ω</button>
+      <button class="primary sel" data-ac="L">L = 0,1 H</button>
+      <button class="primary" data-ac="C">C = 47 µF</button>
+      <label>f <select id="ac-f"><option value="10">10 Hz</option><option value="25">25 Hz</option><option value="50" selected>50 Hz</option><option value="100">100 Hz</option><option value="200">200 Hz</option><option value="500">500 Hz</option></select></label>
+    </div>
+  <p class="txt" id="ac-out"></p>
+  <aside class="notes">
+    <p><b>Co widać na animacji.</b> Ten sam generator (10 V skutecznych) zasila kolejno rezystor, cewkę albo kondensator. Niebieski przebieg to napięcie, zielony — prąd.</p>
+<ul><li><b>Rezystor</b>: prąd jest <b>w fazie</b> z napięciem (maksima w tym samym momencie). I = U/R nie zależy od częstotliwości.</li>
+<li><b>Cewka</b>: prąd jest <b>opóźniony o 90°</b> (ćwierć okresu) względem napięcia — cewka „nie pozwala na szybką zmianę prądu”. Im wyższa częstotliwość, tym <b>mniejszy</b> prąd: reaktancja X<sub>L</sub> rośnie.</li>
+<li><b>Kondensator</b>: prąd <b>wyprzedza</b> napięcie o 90° — największy prąd płynie, gdy napięcie przechodzi przez zero (najszybciej się zmienia). Im wyższa częstotliwość, tym <b>większy</b> prąd: reaktancja X<sub>C</sub> maleje.</li></ul>
+<p><b>Ile wynosi „opór”?</b> Pod wykresem: X = U / I — zwykłe prawo Ohma z napięcia i zmierzonego prądu. Wzory, z których to wynika, są dwa slajdy dalej.</p>
+<p><b>Ściągawka:</b> „<b>CIVIL</b>” — w C prąd (I) przed napięciem (V), w L napięcie (V) przed prądem (I).</p>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-why" data-blok="Powtórka · prąd przemienny">
+  <div class="kicker">Dlaczego tak jest? · jedna zasada z ćwiczeń 3</div>
+  <h2>Cewka i kondensator reagują na <u>zmianę</u>, nie na wartość</h2>
+  <div class="cols">
+    <div class="card" style="border-top:6px solid var(--accent)"><h3>Kondensator: prąd płynie tylko, gdy napięcie się ZMIENIA</h3>
+      <ul><li>ćw. 3: naładowany kondensator (napięcie stałe) → prąd = 0 → <b>przerwa</b></li>
+      <li>przy AC napięcie ciągle się zmienia → kondensator ciągle się ładuje i rozładowuje → <b>prąd płynie</b></li>
+      <li><b>szybsze zmiany (wyższa f) → większy prąd → mniejsza X<sub>C</sub></b></li>
+      <li>napięcie zmienia się najszybciej, gdy przechodzi <b>przez zero</b> → wtedy prąd jest największy → prąd <b>wyprzedza</b> o ćwierć okresu (90°)</li></ul></div>
+    <div class="card" style="border-top:6px solid var(--accent2)"><h3>Cewka: broni się przed ZMIANĄ prądu</h3>
+      <ul><li>ćw. 3: prąd stały → cewka „nie widzi” zmiany → <b>zwarcie</b></li>
+      <li>przy AC prąd ma się ciągle zmieniać → cewka ciągle się temu przeciwstawia</li>
+      <li><b>szybsze zmiany (wyższa f) → silniejszy opór → większa X<sub>L</sub></b></li>
+      <li>prąd „nie nadąża” za napięciem → jest <b>opóźniony</b> o ćwierć okresu (90°)</li></ul></div>
+  </div>
+  <div class="def"><p><b>Do zapamiętania:</b> f = 0 (prąd stały) to szczególny przypadek: X<sub>C</sub> = ∞ (przerwa), X<sub>L</sub> = 0 (zwarcie) — dokładnie to, co było na ćwiczeniach 3.</p></div>
+  <aside class="notes">
+    <p><b>Jedna zasada wyjaśnia wszystko.</b> Kondensator i cewka nie reagują na samą wartość napięcia czy prądu, tylko na to, <b>jak szybko się zmieniają</b>.</p>
+<p><b>Kondensator:</b> prąd płynie tylko wtedy, gdy napięcie na nim się zmienia (bo zmienia się ładunek na okładkach). Przy napięciu stałym, po naładowaniu, prąd ustaje — przerwa. Przy napięciu przemiennym napięcie zmienia się cały czas, więc kondensator ciągle się ładuje i rozładowuje — prąd płynie. Im wyższa częstotliwość, tym szybsze zmiany i tym większy prąd, czyli tym mniejsza reaktancja X<sub>C</sub>. Napięcie sinusoidalne zmienia się najszybciej, gdy przechodzi przez zero, a w szczycie na chwilę „stoi” — dlatego największy prąd płynie przy zerowym napięciu, a przy szczycie napięcia prąd jest zerowy. Prąd wyprzedza napięcie o ćwierć okresu, czyli o 90°.</p>
+<p><b>Cewka:</b> przeciwstawia się zmianom prądu (ćw. 3: prąd narasta powoli, τ = L/R). Przy prądzie stałym nie ma zmian — cewka jest zwarciem. Przy prądzie przemiennym prąd musi się ciągle zmieniać, a cewka ciągle się temu przeciwstawia. Im wyższa częstotliwość, tym szybsze zmiany i tym silniejszy opór, czyli tym większa reaktancja X<sub>L</sub>. Prąd „nie nadąża” za napięciem — jest opóźniony o 90°.</p>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-x" data-blok="Powtórka · prąd przemienny">
+  <div class="kicker">Reaktancja</div>
+  <h2>Reaktancja: „opór” cewki i kondensatora zależy od częstotliwości</h2>
+  <div class="cols">
+    <div class="card" style="border-top:6px solid var(--accent2)"><h3>Cewka</h3>
+      <p class="formula">X<sub>L</sub> = 2π · f · L</p>
+      <p>f ↑ → X<sub>L</sub> ↑ · prąd stały: <b>zwarcie</b></p></div>
+    <div class="card" style="border-top:6px solid var(--accent)"><h3>Kondensator</h3>
+      <p class="formula">X<sub>C</sub> = 1 / (2π · f · C)</p>
+      <p>f ↑ → X<sub>C</sub> ↓ · prąd stały: <b>przerwa</b></p></div>
+  </div>
+  <div class="def"><p>Prawo Ohma tak samo: <b>I = U / X</b>. Przy 50 Hz: 2π · 50 ≈ <b>314</b>.</p></div>
+  <aside class="notes">
+    <p><b>Reaktancja</b> X to „opór” stawiany prądowi przemiennemu przez cewkę lub kondensator, w omach. Prawo Ohma: I = U / X (wartości skuteczne).</p>
+<ul><li><b>Cewka:</b> X<sub>L</sub> = 2πfL — rośnie z częstotliwością; przy prądzie stałym (f = 0) X<sub>L</sub> = 0, cewka jest zwarciem. Przykład: L = 0,1 H, 50 Hz → X<sub>L</sub> = 314 · 0,1 ≈ 31,4 Ω.</li>
+<li><b>Kondensator:</b> X<sub>C</sub> = 1/(2πfC) — maleje z częstotliwością; przy prądzie stałym jest przerwą. Przykład: C = 47 µF, 50 Hz → X<sub>C</sub> = 1/(314 · 0,000047) ≈ 67,7 Ω. Pamiętaj o zamianie µF na F.</li></ul>
+<p>W idealnej cewce i kondensatorze nie wydziela się ciepło — energia jest gromadzona i oddawana co pół okresu (moc bierna). Ciepło wydziela się tylko na rezystancji.</p>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-wskaz" data-blok="Powtórka · prąd przemienny">
+  <div class="kicker">Wskazy · animacja</div>
+  <h2>Sinusoida to „cień” obracającej się strzałki</h2>
+  <canvas class="viz tall" id="cv-ph"></canvas>
+  <div class="ctrl">
+    <button class="primary" data-ph="R">R</button><button class="primary" data-ph="L">L</button><button class="primary sel" data-ph="C">C</button><button class="primary" data-ph="Cr">C rzeczywisty (tg δ)</button>
+    <button id="ph-stop">⏸ zatrzymaj</button>
+  </div>
+  <p class="txt">Strzałki obracają się 50 razy na sekundę (ω = 314 rad/s) — dokładnie jak wirnik prądnicy w elektrowni (3000 obr/min). Wysokość końca strzałki = chwilowa wartość. Przesunięcie fazowe = <b>kąt między strzałkami</b> — i nie zmienia się w czasie.</p>
+  <aside class="notes">
+    <p><b>Wskaz</b> (strzałka) to najprostszy sposób, żeby zobaczyć przesunięcie fazowe. Wyobraź sobie strzałkę obracającą się wokół środka — jeden obrót na okres (50 obrotów na sekundę). To nie tylko rysunek: tak samo kręci się wirnik prądnicy w elektrowni (3000 obr/min), a <b>pulsacja ω = 314 rad/s to po prostu prędkość obrotowa tej strzałki</b>, wyrażona w radianach na sekundę. Wysokość jej końca w danej chwili to <b>chwilowa wartość</b> napięcia; gdy narysujemy tę wysokość w czasie, wychodzi sinusoida. Długość strzałki to amplituda.</p>
+<p>Prąd to druga strzałka, obracająca się razem z napięciem. <b>Kąt między strzałkami</b> to przesunięcie fazowe φ i jest stały: dla rezystora 0° (strzałki pokrywają się), dla cewki prąd jest 90° za napięciem, dla kondensatora 90° przed napięciem.</p>
+<p><b>Kondensator rzeczywisty:</b> kąt jest nieco mniejszy niż 90° — o kąt strat δ (na animacji celowo powiększony). Strzałkę prądu można rozłożyć na część prostopadłą do napięcia (bierna — energia tylko krąży) i część zgodną z napięciem (czynna — zamienia się w ciepło, czerwona). <b>tg δ = część czynna / część bierna</b>: im mniejszy, tym mniej kondensator się grzeje.</p>
+<p><b>Dlaczego impedancję liczymy z Pitagorasa?</b> Napięcie na rezystorze i napięcie na cewce to strzałki pod kątem prostym — dodaje się je jak boki trójkąta prostokątnego, a nie zwyczajnie.</p>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-z2" data-blok="Powtórka · prąd przemienny">
+  <div class="kicker">Impedancja · pobaw się suwakami</div>
+  <h2>R, X<sub>L</sub> i X<sub>C</sub> razem: Z = √(R² + (X<sub>L</sub> − X<sub>C</sub>)²)</h2>
+  <canvas class="viz tall" id="cv-z2"></canvas>
+  <div class="ctrl">
+    <label>R <input type="range" id="z2-r" min="0" max="200" step="10" value="30"> <b id="z2-rv"></b></label>
+    <label>X<sub>L</sub> <input type="range" id="z2-l" min="0" max="200" step="10" value="100"> <b id="z2-lv"></b></label>
+    <label>X<sub>C</sub> <input type="range" id="z2-c" min="0" max="200" step="10" value="60"> <b id="z2-cv"></b></label>
+    <button data-z2="L">tylko cewka</button><button data-z2="C">tylko kondensator</button><button data-z2="Rez">rezonans X<sub>L</sub> = X<sub>C</sub></button>
+    <label>U = <b>230 V</b></label>
+  </div>
+  <p class="txt" id="z2-out"></p>
+  <aside class="notes">
+    <p><b>Impedancja</b> Z — całkowity „opór” obwodu dla prądu przemiennego: <b>I = U / Z</b>.</p>
+<p><b>Jak dodać R, X<sub>L</sub> i X<sub>C</sub>?</b> Na rysunku każda wielkość to strzałka: rezystancja w poziomie, reaktancja cewki <b>w górę</b>, reaktancja kondensatora <b>w dół</b> (bo w cewce prąd jest opóźniony, a w kondensatorze wyprzedza napięcie). Strzałki X<sub>L</sub> i X<sub>C</sub> są przeciwne, więc się <b>odejmują</b>: wypadkowa reaktancja <b>X = X<sub>L</sub> − X<sub>C</sub></b>. Potem R i X są pod kątem prostym — dodajemy je „po Pitagorasie”:</p>
+<p class="formula">Z = √(R² + (X<sub>L</sub> − X<sub>C</sub>)²) &nbsp;&nbsp; cos φ = R / Z</p>
+<ul><li>X<sub>L</sub> &gt; X<sub>C</sub> — obwód ma charakter <b>indukcyjny</b> (prąd opóźniony),</li>
+<li>X<sub>L</sub> &lt; X<sub>C</sub> — charakter <b>pojemnościowy</b> (prąd wyprzedza),</li>
+<li>X<sub>L</sub> = X<sub>C</sub> — <b>rezonans</b>: reaktancje się znoszą, Z = R, prąd największy, φ = 0.</li></ul>
+<p><b>Przykład:</b> R = 30 Ω, X<sub>L</sub> = 100 Ω, X<sub>C</sub> = 60 Ω, U = 230 V → X = 40 Ω, Z = √(30² + 40²) = 50 Ω, I = 4,6 A, cos φ = 0,6.</p>
+<p><b>Ciekawostka na słupkach:</b> napięcie na cewce (I·X<sub>L</sub> = 460 V) może być <b>większe niż napięcie zasilania</b>. To nie błąd — napięcia na cewce i kondensatorze są przeciwne i w sumie się odejmują. Dlatego w obwodach z L i C napięcia na elementach trzeba sprawdzać, a nie zakładać, że są mniejsze od zasilania.</p>
+<p><b>Co to jest rezonans?</b> Na rysunku cewka „ciągnie” w górę, a kondensator w dół. Gdy ciągną z tą samą siłą (X<sub>L</sub> = X<sub>C</sub>), znoszą się i obwód zachowuje się tak, jakby był w nim <b>sam rezystor</b>: Z = R, prąd jest największy, napięcie i prąd są w fazie (cos φ = 1).</p>
+<p><b>Skąd ta nazwa?</b> Cewka i kondensator przerzucają się energią: kondensator gromadzi ją w polu elektrycznym, cewka w polu magnetycznym, i co pół okresu oddają ją sobie nawzajem. Taki układ ma własne „ulubione” tempo tej wymiany. Gdy częstotliwość zasilania trafia dokładnie w to tempo, mówimy o <b>rezonansie</b> (łac. <i>resonare</i> — współbrzmieć). Analogia: <b>huśtawka</b> — popychana w rytm własnego kołysania buja się coraz wyżej, choć pchnięcia są małe. Tak samo przy niewielkim napięciu zasilania energia krążąca między L i C jest duża — dlatego napięcia na cewce i kondensatorze mogą być wielokrotnie większe od zasilania (na slajdzie: 767 V przy 230 V).</p>
+<p><b>Kiedy X<sub>L</sub> = X<sub>C</sub>?</b> X<sub>L</sub> rośnie z częstotliwością, a X<sub>C</sub> maleje, więc są równe tylko przy jednej, konkretnej częstotliwości — tam, gdzie krzyżują się ich wykresy (slajd z animacją R, L, C — prawy wykres X(f)). To <b>częstotliwość rezonansowa</b>.</p>
+<p><b>Gdzie się to spotyka:</b> pożytecznie — strojenie radia (wybór stacji to ustawienie rezonansu na jej częstotliwość), filtry, ładowarki indukcyjne; szkodliwie — w zakładach z kondensatorami do kompensacji mocy biernej rezonans z indukcyjnością sieci może wywołać przepięcia i uszkodzić kondensatory.</p>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-moc" data-blok="Część A · moc, energia, źródła">
+  <div class="kicker">Przypomnienie · wzory</div>
+  <h2>Moc i energia prądu stałego</h2>
+  <div class="cols">
+    <div class="card"><h3>Moc — jak szybko</h3>
+      <p class="formula">P = U · I = I² · R = U² / R</p>
+      <ul><li>[W] — wat = wolt · amper</li><li>P = I²R — moc tracona w przewodach (rośnie z <b>kwadratem</b> prądu)</li><li>P = U²/R — grzałka przy stałym napięciu</li></ul></div>
+    <div class="card"><h3>Energia — ile w sumie</h3>
+      <p class="formula">E = P · t</p>
+      <ul><li>1 J = 1 W · 1 s</li><li>1 Wh = 3600 J; <b>1 kWh = 3,6 MJ</b></li><li>pojemność akumulatora [Ah] · napięcie [V] = energia [Wh]</li></ul></div>
+  </div>
+  <p class="info" style="margin-top:1.2vh">⚠ „Grzejnik zużywa 2 kW na godzinę” — źle. Moc to kW, zużycie to <b>kWh</b>: 2 kW przez 3 h = 6 kWh.</p>
+  <aside class="notes">
+    <p><b>Moc</b> mówi, jak szybko energia jest przetwarzana: P = U · I. Z prawa Ohma (U = R · I) wynikają dwie inne postacie: P = I² · R oraz P = U² / R. Postać I²R pokazuje, że straty w przewodach rosną z <b>kwadratem</b> prądu — dwa razy większy prąd to cztery razy większe straty. Dlatego energię przesyła się przy wysokim napięciu (ten sam przesył mocy przy mniejszym prądzie).</p>
+<p><b>Energia</b> to moc razy czas: E = P · t. Jednostka podstawowa to dżul (1 J = 1 W · s); w energetyce używa się kilowatogodzin: <b>1 kWh = 1000 W · 3600 s = 3,6 MJ</b>.</p>
+<p><b>Akumulatory</b>: pojemność podaje się w amperogodzinach (Ah) — to ładunek. Energia zgromadzona ≈ napięcie znamionowe · pojemność: 12 V · 100 Ah = 1200 Wh = 1,2 kWh. Nie całą pojemność można wykorzystać — producent podaje dopuszczalną głębokość rozładowania (DoD), np. 50% dla akumulatorów kwasowo-ołowiowych w pracy cyklicznej, 80–90% dla litowo-żelazowo-fosforanowych (LiFePO<sub>4</sub>).</p>
+  </aside>
+</section>
+<!-- 9 -->
+<section class="slide" id="s-ex1" data-blok="Część A · moc, energia, źródła">
+  <div class="kicker">Przykład 1 · krok po kroku</div>
+  <h2>Ile godzin wytrzyma oświetlenie awaryjne?</h2>
+  <div class="cols c64">
+  <div class="ex" data-steps>
+    <h3>Akumulator 12 V, 100 Ah zasila odbiornik 60 W. Wolno wykorzystać 80% pojemności. Oblicz: energię zgromadzoną w akumulatorze, prąd odbiornika, czas pracy i energię oddaną (w kWh i MJ).</h3>
+    <ol>
+      <li>energia zgromadzona: E = U · Q = 12 V · 100 Ah = 1200 Wh = <b>1,2 kWh</b></li>
+      <li>prąd odbiornika: I = P / U = 60 W / 12 V = <b>5 A</b></li>
+      <li>dostępny ładunek: 0,8 · 100 Ah = 80 Ah → czas pracy t = 80 Ah / 5 A = <b>16 h</b></li>
+      <li>energia oddana: E<sub>odd</sub> = P · t = 60 W · 16 h = 960 Wh = <b>0,96 kWh</b> (kontrola: 0,8 · 1,2 kWh ✔)</li>
+      <li>w dżulach: 0,96 kWh · 3,6 MJ/kWh = <b>3,46 MJ</b></li>
+    </ol>
+    <div class="step ctrl"><button class="primary" data-next>Następny krok ▶</button><button data-reset>Od początku</button></div>
+  </div>
+  <div><div class="card"><svg class="dia" viewBox="0 0 470 200" style="max-height:30vh"><path d="M100 40 V90 M100 106 V160 M100 40 H380 V76 M380 124 V160 H100" stroke="currentColor" stroke-width="2.5" fill="none"/><line x1="75" y1="90" x2="125" y2="90" stroke="currentColor" stroke-width="2.5"/><line x1="88" y1="106" x2="112" y2="106" stroke="currentColor" stroke-width="7"/><text x="132" y="86" text-anchor="start" font-size="16" font-weight="700" fill="currentColor">+</text><text x="132" y="120" text-anchor="start" font-size="18" font-weight="700" fill="currentColor">−</text><text x="66" y="96" text-anchor="end" font-size="17" font-weight="700" fill="currentColor">12 V</text><text x="66" y="118" text-anchor="end" font-size="15" font-weight="500" fill="currentColor">100 Ah</text><text x="100" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="var(--muted)">akumulator (wolno 80%)</text><circle cx="380" cy="100" r="24" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M363 83 L397 117 M397 83 L363 117" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="380" y="190" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">odbiornik 60 W</text><path d="M232 33 l10 7 l-10 7" fill="none" stroke="var(--accent2)" stroke-width="2.5"/><text x="240" y="25" text-anchor="middle" font-size="16" font-weight="700" fill="var(--accent2)">I = P / U</text></svg></div>
+  <p class="info" style="margin-top:1vh">Uproszczenie: napięcie akumulatora stałe, sprawność 100%. W rzeczywistości napięcie spada w miarę rozładowania, a część energii zamienia się w ciepło na rezystancji wewnętrznej — o niej za chwilę.</p>
+  </div>
+  </div>
+  <aside class="notes">
+    <p><b>Rozwiązanie:</b> E = 12 V · 100 Ah = 1200 Wh = 1,2 kWh; I = 60 / 12 = 5 A; dostępne 80 Ah → t = 80 / 5 = 16 h; energia oddana 60 W · 16 h = 960 Wh = 0,96 kWh = 3,46 MJ.</p>
+<p><b>Kontrola:</b> energia oddana to 80% energii zgromadzonej (0,8 · 1,2 = 0,96 kWh) — zgadza się.</p>
+<p><b>Uwaga.</b> Rachunek jest uproszczony: w rzeczywistości napięcie akumulatora spada w miarę rozładowania, a przy dużych prądach dostępna pojemność jest mniejsza niż znamionowa. Do szacowania czasu pracy wystarcza jednak ten model.</p>
+  </aside>
+</section>
+<!-- 10 -->
+<section class="slide" id="s-zrodlo" data-blok="Część A · moc, energia, źródła">
+  <div class="kicker">Źródła napięcia i prądu</div>
+  <h2>Źródło rzeczywiste: napięcie spada, gdy płynie prąd</h2>
+  <div class="cols c64">
+    <canvas id="cv-src" class="viz"></canvas>
+    <div>
+      <div class="cols" style="gap:.6vw">
+        <div style="text-align:center"><svg class="dia" viewBox="-20 0 260 165" style="max-height:20vh"><circle cx="40" cy="90" r="22" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="40" y="82" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">+</text><text x="40" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">−</text><text x="10" y="95" text-anchor="end" font-size="15" font-weight="700" fill="currentColor">E</text><path d="M40 68 V30 H75" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="75" y="20" width="50" height="20" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="100" y="14" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">R<tspan baseline-shift='sub' font-size='11'>w</tspan></text><path d="M125 30 H200 M40 112 V150 H200" stroke="currentColor" stroke-width="2.5" fill="none"/><circle cx="200" cy="30" r="4" fill="currentColor"/><circle cx="200" cy="150" r="4" fill="currentColor"/><text x="212" y="95" text-anchor="start" font-size="15" font-weight="700" fill="currentColor">U</text><path d="M200 45 V135" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4"/></svg><p class="info" style="margin:0">napięciowe: U = E − R<sub>w</sub>·I</p></div>
+        <div style="text-align:center"><svg class="dia" viewBox="-20 0 260 165" style="max-height:20vh"><circle cx="40" cy="90" r="22" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M40 104 V76 M33 84 L40 74 L47 84" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="10" y="95" text-anchor="end" font-size="15" font-weight="700" fill="currentColor">I<tspan baseline-shift='sub' font-size='11'>z</tspan></text><path d="M40 68 V30 H200 M40 112 V150 H200 M120 30 V65 M120 115 V150" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="110" y="65" width="20" height="50" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="145" y="95" text-anchor="start" font-size="15" font-weight="700" fill="currentColor">R<tspan baseline-shift='sub' font-size='11'>w</tspan></text><circle cx="200" cy="30" r="4" fill="currentColor"/><circle cx="200" cy="150" r="4" fill="currentColor"/><text x="212" y="95" text-anchor="start" font-size="15" font-weight="700" fill="currentColor">U</text></svg><p class="info" style="margin:0">prądowe: I<sub>z</sub> = E / R<sub>w</sub></p></div>
+      </div>
+      <div class="ctrl"><label>E <input type="range" id="sr-e" min="6" max="24" step="0.5" value="12"> <span class="val" id="sr-ev"></span></label></div>
+      <div class="ctrl"><label>R<sub>w</sub> <input type="range" id="sr-w" min="0.2" max="4" step="0.1" value="1"> <span class="val" id="sr-wv"></span></label></div>
+      <div class="ctrl"><label>R<sub>o</sub> <input type="range" id="sr-o" min="0" max="100" step="1" value="60"> <span class="val" id="sr-ov"></span></label></div>
+      <div class="card" style="margin-top:.6vh"><p>I = <span class="val" id="sr-i"></span> · U = <span class="val" id="sr-u"></span></p>
+        <p>P<sub>o</sub> = <span class="val" id="sr-p"></span> · straty I²R<sub>w</sub> = <span class="val" id="sr-s"></span></p><p>sprawność η = <span class="res" id="sr-eta"></span></p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Źródło idealne napięciowe</b> utrzymuje stałe napięcie E bez względu na prąd. <b>Źródło idealne prądowe</b> utrzymuje stały prąd bez względu na napięcie. Rzeczywiste źródła mają <b>rezystancję wewnętrzną R<sub>w</sub></b> — przedstawiamy je jako:</p>
+<ul><li><b>model napięciowy</b>: E szeregowo z R<sub>w</sub>; napięcie na zaciskach <b>U = E − R<sub>w</sub> · I</b> — spada liniowo ze wzrostem prądu;</li>
+<li><b>model prądowy</b>: źródło prądu I<sub>z</sub> równolegle z R<sub>w</sub>. Oba modele są równoważne, gdy <b>I<sub>z</sub> = E / R<sub>w</sub></b> (to prąd zwarcia).</li></ul>
+<p><b>Charakterystyka U(I)</b> to odcinek od (0, E) — stan jałowy — do (I<sub>z</sub>, 0) — zwarcie. Pomiar dwóch punktów wystarcza do wyznaczenia E i R<sub>w</sub>.</p>
+<p><b>Sprawność źródła</b> η = U / E = R<sub>o</sub> / (R<sub>o</sub> + R<sub>w</sub>); straty wewnątrz źródła to I² · R<sub>w</sub> (zamieniają się w ciepło). W energetyce odbiorniki mają rezystancję <b>dużo większą</b> niż rezystancja wewnętrzna źródła (R<sub>o</sub> ≫ R<sub>w</sub>), dzięki czemu spadek napięcia jest mały, a sprawność wysoka. Przykład: czajnik 2 kW w gniazdku, rezystancja pętli (przewody + transformator) ok. 0,4 Ω — prąd ok. 8,6 A, spadek napięcia ok. 3,4 V, sprawność ok. 98,5%.</p>
+<p><b>Prąd zwarcia</b> I<sub>z</sub> = E / R<sub>w</sub> jest tym większy, im mniejsza R<sub>w</sub> — od niego zależy dobór zabezpieczeń (bezpieczników, wyłączników).</p>
+<p><b>Autonomiczne (niezależne) źródło</b> to takie, którego napięcie lub prąd nie zależy od innych wielkości w obwodzie (w odróżnieniu od źródeł sterowanych, np. modelu tranzystora).</p>
+  </aside>
+</section>
+<!-- 11 -->
+<section class="slide" id="s-ex2" data-blok="Część A · moc, energia, źródła">
+  <div class="kicker">Przykład 2 · krok po kroku</div>
+  <h2>Rezystancja wewnętrzna akumulatora</h2>
+  <div class="cols c64">
+    <div class="ex" data-steps>
+      <h3>Akumulator bez obciążenia: 12,6 V. Przy prądzie 50 A napięcie na zaciskach spadło do 12,1 V. Oblicz R<sub>w</sub>, prąd zwarcia, napięcie przy rozruchu (200 A), sprawność przy 50 A oraz sprawność i straty przy rozruchu.</h3>
+      <ol>
+        <li>bez obciążenia I = 0 → U = E = <b>12,6 V</b></li>
+        <li>R<sub>w</sub> = (E − U) / I = (12,6 − 12,1) / 50 = 0,5 / 50 = <b>0,01 Ω</b> (10 mΩ)</li>
+        <li>prąd zwarcia I<sub>z</sub> = E / R<sub>w</sub> = 12,6 / 0,01 = <b>1260 A</b> — dlatego zwarcie zacisków akumulatora jest groźne (łuk, wybuch)</li>
+        <li>rozruch 200 A: U = 12,6 − 0,01 · 200 = <b>10,6 V</b></li>
+        <li>sprawność przy 50 A: η = U / E = 12,1 / 12,6 = <b>96%</b>; straty I²R<sub>w</sub> = 50² · 0,01 = <b>25 W</b></li>
+        <li>rozruch 200 A: η = 10,6 / 12,6 = <b>84%</b>; straty w akumulatorze 200² · 0,01 = <b>400 W</b> — akumulator się grzeje</li>
+      </ol>
+      <div class="step ctrl"><button class="primary" data-next>Następny krok ▶</button><button data-reset>Od początku</button></div>
+    </div>
+    <div>
+    <div class="card" style="margin-bottom:1vh"><svg class="dia" viewBox="0 0 570 234" style="max-height:32vh"><rect x="20" y="20" width="200" height="180" rx="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="120" y="224" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent)">akumulator</text><circle cx="70" cy="120" r="24" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="70" y="113" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">+</text><text x="70" y="136" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">−</text><text x="104" y="127" text-anchor="start" font-size="17" font-weight="700" fill="currentColor">E = 12,6 V</text><path d="M70 96 V60 H110 M170 60 H460 V90 M460 140 V180 H70 V144" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="110" y="50" width="60" height="20" stroke="var(--accent2)" stroke-width="3" fill="none"/><text x="140" y="40" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent2)">R<tspan baseline-shift='sub' font-size='12'>w</tspan> = 0,01 Ω</text><circle cx="220" cy="60" r="4" fill="currentColor"/><circle cx="220" cy="180" r="4" fill="currentColor"/><rect x="450" y="90" width="20" height="50" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="478" y="121" text-anchor="start" font-size="16" font-weight="500" fill="currentColor">odbiornik</text><path d="M300 60 V98 M300 142 V180" stroke="currentColor" stroke-width="2.5" fill="none"/><circle cx="300" cy="60" r="4" fill="currentColor"/><circle cx="300" cy="180" r="4" fill="currentColor"/><circle cx="300" cy="120" r="22" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="300" y="127" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">V</text><text x="330" y="127" text-anchor="start" font-size="18" font-weight="700" fill="currentColor">U = 12,1 V</text><path d="M372 53 l10 7 l-10 7" fill="none" stroke="var(--accent2)" stroke-width="2.5"/><text x="380" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="var(--accent2)">I = 50 A</text><text x="395" y="224" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent2)">spadek w środku: R<tspan baseline-shift='sub' font-size='12'>w</tspan>·I = 0,5 V</text></svg></div>
+    <div class="card"><h3>Dwa pomiary wystarczą</h3><p>(I = 0, U = 12,6 V) i (I = 50 A, U = 12,1 V) wyznaczają prostą U(I).</p><p>Nachylenie prostej = −R<sub>w</sub>.</p>
+      <p class="info">Tak sprawdza się akumulatory testerem obciążeniowym: duży R<sub>w</sub> = akumulator zużyty.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Rozwiązanie:</b> E = 12,6 V (napięcie bez obciążenia); R<sub>w</sub> = (12,6 − 12,1) / 50 = 0,01 Ω; I<sub>z</sub> = 12,6 / 0,01 = 1260 A; przy 200 A: U = 12,6 − 2 = 10,6 V; przy 50 A: η = 12,1 / 12,6 ≈ 96%, straty 50² · 0,01 = 25 W; przy 200 A: η = 10,6 / 12,6 ≈ 84%, straty 200² · 0,01 = 400 W.</p>
+<p><b>Wnioski.</b> (1) Napięcie bez obciążenia to SEM E. (2) R<sub>w</sub> wyznaczamy z dwóch pomiarów (z obciążeniem i bez). (3) Prąd zwarcia akumulatora jest bardzo duży — zwarcie zacisków kluczem może spowodować oparzenia i wybuch. (4) Przy dużym prądzie rozruchowym napięcie wyraźnie spada — zużyty akumulator ma większą R<sub>w</sub> i „nie kręci” rozrusznikiem.</p>
+  </aside>
+</section>
+<!-- 12 -->
+<section class="slide" id="s-rt" data-blok="Część B · rezystancja a temperatura, czujniki Pt">
+  <div class="kicker">Współczynnik temperaturowy rezystancji</div>
+  <h2>R(T) = R<sub>20</sub> · [1 + α · (T − 20 °C)]</h2>
+  <div class="cols c64">
+    <canvas id="cv-rt" class="viz"></canvas>
+    <div>
+      <div class="ctrl"><label>materiał <select id="rt-m"><option value="0.00393">miedź (α = 0,00393 1/K)</option><option value="0.00403">aluminium (α = 0,00403 1/K)</option><option value="0.00385">platyna Pt (α = 0,00385 1/K)</option><option value="0.00002">konstantan (α ≈ 0)</option></select></label></div>
+      <div class="ctrl"><label>R<sub>20</sub> = <input type="text" id="rt-r" value="1,00" style="width:5em"> Ω</label></div>
+      <div class="ctrl"><label>T <input type="range" id="rt-t" min="-40" max="200" step="1" value="75"> <span class="val" id="rt-tv"></span></label></div>
+      <div class="card" style="margin-top:.6vh"><p>R(T) = <span class="res" id="rt-o"></span></p><p>zmiana: <span class="val" id="rt-d"></span></p></div>
+      <p class="info">Metale: α &gt; 0 (rezystancja rośnie z temperaturą). Termistor NTC: rezystancja maleje, i to silnie nieliniowo.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Rezystancja metali rośnie z temperaturą.</b> W zakresie typowych temperatur pracy zależność jest w przybliżeniu liniowa: <b>R(T) = R<sub>20</sub> · [1 + α · (T − 20 °C)]</b>, gdzie R<sub>20</sub> to rezystancja w 20 °C, a α — temperaturowy współczynnik rezystancji [1/K].</p>
+<ul><li>miedź: α ≈ 0,00393 1/K (ok. +0,4% na każdy stopień),</li><li>aluminium: α ≈ 0,00403 1/K,</li><li>platyna czujnikowa: α = 0,00385 1/K (definicja dla PT100 — średni współczynnik w zakresie 0–100 °C),</li><li>stopy oporowe (konstantan, manganin): α bliskie zeru — rezystory wzorcowe i boczniki pomiarowe.</li></ul>
+<p><b>Skutki praktyczne:</b> rezystancja przewodów i uzwojeń w temperaturze pracy jest wyraźnie większa niż w 20 °C (straty I²R rosną); rezystancję uzwojeń w protokołach pomiarów przelicza się do temperatury odniesienia. Z drugiej strony ta sama zależność pozwala <b>mierzyć temperaturę</b> pomiarem rezystancji.</p>
+<p>Wzór „od tyłu” — temperatura z pomiaru rezystancji: <b>T = 20 + (R / R<sub>20</sub> − 1) / α</b>.</p>
+  </aside>
+</section>
+<!-- 13 -->
+<section class="slide" id="s-pt" data-blok="Część B · rezystancja a temperatura, czujniki Pt">
+  <div class="kicker">Czujniki rezystancyjne</div>
+  <h2>PT100 i PT1000: R = R<sub>0</sub> · (1 + 0,00385 · t)</h2>
+  <div class="cols">
+    <div class="card"><h3>Co to jest</h3><ul>
+      <li>platynowy rezystor: <b>PT100</b> = 100 Ω w 0 °C, <b>PT1000</b> = 1000 Ω w 0 °C</li>
+      <li>czułość: PT100 ≈ <b>0,385 Ω/°C</b>, PT1000 ≈ <b>3,85 Ω/°C</b></li>
+      <li>w 100 °C: 138,5 Ω (PT100), 1385 Ω (PT1000)</li>
+      <li>klasy dokładności (PN-EN IEC 60751): <b>A</b> ±(0,15 + 0,002·|t|) °C, <b>B</b> ±(0,3 + 0,005·|t|) °C</li>
+      <li>zastosowania: temperatura uzwojeń transformatorów i silników, łożysk, wody w ciepłownictwie, kotłów</li></ul></div>
+    <div class="card"><h3>Kalkulator</h3>
+      <div class="ctrl"><label>t = <input type="text" id="pt-t" value="60" style="width:5em"> °C</label></div>
+      <p>PT100: <span class="val" id="pt-r1"></span> · PT1000: <span class="val" id="pt-r2"></span></p>
+      <p>tolerancja klasy B: <span class="val" id="pt-kb"></span>, klasy A: <span class="val" id="pt-ka"></span></p>
+      <div class="ctrl" style="margin-top:1vh"><label>zmierzono R = <input type="text" id="pt-r" value="119,25" style="width:6em"> Ω (PT100)</label></div>
+      <p>t = (R/100 − 1) / 0,00385 = <span class="res" id="pt-o"></span></p></div>
+  </div>
+  <aside class="notes">
+    <p><b>PT100</b> to rezystor z platyny o rezystancji 100 Ω w 0 °C; <b>PT1000</b> — 1000 Ω w 0 °C. Charakterystyki określa norma PN-EN IEC 60751. W przybliżeniu liniowym <b>R = R<sub>0</sub> · (1 + 0,00385 · t)</b>, gdzie t w °C. Współczynnik 0,00385 to średnia zmiana w zakresie 0–100 °C: (138,5 − 100) / (100 · 100).</p>
+<ul><li>Czułość PT100: 0,385 Ω na stopień; PT1000: 3,85 Ω na stopień — dziesięć razy więcej.</li>
+<li>Temperatura z pomiaru: <b>t = (R / R<sub>0</sub> − 1) / 0,00385</b>. Np. 119,25 Ω → (1,1925 − 1) / 0,00385 = 50 °C.</li>
+<li><b>Klasy tolerancji</b> (dopuszczalna odchyłka samego czujnika): klasa A ±(0,15 + 0,002·|t|) °C, klasa B ±(0,3 + 0,005·|t|) °C. Przy 100 °C: A — ±0,35 °C, B — ±0,8 °C.</li></ul>
+<p><b>W energetyce</b> czujniki Pt mierzą m.in. temperaturę uzwojeń i oleju transformatorów, łożysk i uzwojeń dużych silników i generatorów, temperaturę wody w sieciach ciepłowniczych.</p>
+  </aside>
+</section>
+<!-- 14 -->
+<section class="slide" id="s-blad" data-blok="Część B · rezystancja a temperatura, czujniki Pt">
+  <div class="kicker">Błąd pomiaru · przykład 4</div>
+  <h2>Przewody też mają rezystancję: połączenie dwuprzewodowe</h2>
+  <div class="cols c64">
+    <div class="ex" data-steps>
+      <h3>PT100 w zbiorniku 60 °C, przetwornik w szafie 15 m dalej, przewody miedziane 0,5 mm², połączenie dwuprzewodowe. O ile zawyżony jest odczyt? A dla PT1000? (model liniowy, ρ = 0,0175 Ω·mm²/m)</h3>
+      <ol>
+        <li>rezystancja obu przewodów: R<sub>p</sub> = ρ · 2l / S = 0,0175 · 30 / 0,5 = <b>1,05 Ω</b></li>
+        <li>przetwornik widzi R = 123,1 + 1,05 = 124,15 Ω (zamiast 123,1 Ω)</li>
+        <li>błąd bezwzględny: Δ = R<sub>p</sub> / 0,385 = <b>+2,7 °C</b> → odczyt ok. 62,7 °C</li>
+        <li>błąd względny: δ = Δ / t = 2,7 / 60 = <b>4,5%</b></li>
+        <li>PT1000, te same przewody: Δ = 1,05 / 3,85 = <b>+0,27 °C</b> (δ = 0,45%) — 10 razy mniej</li>
+      </ol>
+      <div class="step ctrl"><button class="primary" data-next>Następny krok ▶</button><button data-reset>Od początku</button></div>
+    </div>
+    <div>
+    <div class="card"><h3>Błąd pomiaru</h3>
+      <p><b>bezwzględny</b>: Δ = x<sub>zmierzone</sub> − x<sub>rzeczywiste</sub> [°C]</p><p><b>względny</b>: δ = Δ / x<sub>rzecz.</sub> · 100%</p>
+      <p class="info">Jak zmniejszyć: połączenie <b>trój- lub czteroprzewodowe</b>, PT1000 zamiast PT100, przetwornik przy czujniku (4–20 mA) — schematy na następnym slajdzie.</p>
+      <p class="info">Samonagrzewanie: prąd pomiarowy grzeje czujnik (P = I²R) — dlatego stosuje się mały prąd, ok. 1 mA.</p></div>
+    <div class="card" style="margin-top:1vh"><svg class="dia" viewBox="0 0 600 272" style="max-height:40vh"><rect x="10" y="45" width="115" height="120" rx="8" stroke="currentColor" stroke-width="2.5" fill="none"/><text x="67" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">przetwornik</text><text x="67" y="116" text-anchor="middle" font-size="16" font-weight="500" fill="currentColor">mierzy R</text><text x="67" y="140" text-anchor="middle" font-size="16" font-weight="500" fill="currentColor">i liczy t</text><circle cx="125" cy="65" r="4" fill="currentColor"/><circle cx="125" cy="145" r="4" fill="currentColor"/><path d="M125 65 H185 M255 65 H480 V83 M125 145 H185 M255 145 H480 V127" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="185" y="55" width="70" height="20" stroke="var(--accent2)" stroke-width="3" fill="none"/><rect x="185" y="135" width="70" height="20" stroke="var(--accent2)" stroke-width="3" fill="none"/><text x="220" y="44" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent2)">R<tspan baseline-shift='sub' font-size='11'>p</tspan>/2 = 0,525 Ω</text><text x="220" y="182" text-anchor="middle" font-size="17" font-weight="700" fill="var(--accent2)">R<tspan baseline-shift='sub' font-size='11'>p</tspan>/2 = 0,525 Ω</text><text x="275" y="56" text-anchor="start" font-size="15" font-weight="500" fill="currentColor">przewód 15 m</text><text x="275" y="166" text-anchor="start" font-size="15" font-weight="500" fill="currentColor">powrót 15 m</text><path d="M148 58 l10 7 l-10 7" fill="none" stroke="currentColor" stroke-width="2"/><text x="153" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">I</text><path d="M168 138 l-10 7 l10 7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="425" y="75" width="170" height="110" rx="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="507" y="205" text-anchor="middle" font-size="16" font-weight="700" fill="var(--accent)">zbiornik 60 °C</text><rect x="470" y="83" width="20" height="44" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M458 133 L502 77 H512" stroke="currentColor" stroke-width="1.8" fill="none"/><text x="512" y="102" text-anchor="start" font-size="17" font-weight="700" fill="currentColor">PT100</text><text x="512" y="124" text-anchor="start" font-size="16" font-weight="500" fill="currentColor">123,1 Ω</text><text x="300" y="236" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">przetwornik widzi: 123,1 + 0,525 + 0,525 = 124,15 Ω</text><text x="300" y="262" text-anchor="middle" font-size="18" font-weight="700" fill="var(--accent2)">→ odczyt zawyżony o 2,7 °C</text></svg></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Błąd bezwzględny</b> Δ = wartość zmierzona − wartość rzeczywista (w jednostkach wielkości mierzonej). <b>Błąd względny</b> δ = Δ / wartość rzeczywista, zwykle w procentach.</p>
+<p><b>Rozwiązanie przykładu:</b> R<sub>p</sub> = 0,0175 · 2 · 15 / 0,5 = 1,05 Ω (prąd płynie do czujnika i z powrotem — dlatego 2l). Przetwornik interpretuje całą rezystancję jako czujnik, więc dodatkowe 1,05 Ω odpowiada 1,05 / 0,385 ≈ 2,7 °C. Odczyt: ok. 62,7 °C zamiast 60 °C; δ ≈ 4,5%. Dla PT1000 te same 1,05 Ω to tylko 0,27 °C.</p>
+<p><b>To błąd systematyczny</b> — zawsze zawyża odczyt. Sposoby: <b>połączenie trójprzewodowe</b> (przetwornik odejmuje rezystancję przewodów, zakładając, że są jednakowe) lub <b>czteroprzewodowe</b> (dwoma przewodami płynie prąd, dwoma innymi mierzy się napięcie wprost na czujniku — rezystancja przewodów nie ma wpływu); czujnik o większej R<sub>0</sub> (PT1000); przetwornik przy czujniku i sygnał prądowy 4–20 mA do szafy.</p>
+<p><b>Samonagrzewanie:</b> prąd pomiarowy wydziela w czujniku moc P = I²R (dla 1 mA w PT100 to 0,1 mW) — czujnik jest nieco cieplejszy od medium. Dlatego prąd pomiarowy jest mały.</p>
+  </aside>
+</section>
+<!-- 15 -->
+<section class="slide" id="s-omo" data-blok="Część B · rezystancja a temperatura, czujniki Pt">
+  <div class="kicker">Jak omomierz mierzy rezystancję · przełączaj tryby</div>
+  <h2>Omomierz w środku: źródło prądu + woltomierz. Między czym woltomierz mierzy napięcie?</h2>
+  <div id="om-svg"></div>
+  <div class="ctrl">
+    <button class="primary sel" data-om="2">2-przewodowo</button><button class="primary" data-om="3">3-przewodowo</button><button class="primary" data-om="4">4-przewodowo</button>
+    <label><input type="checkbox" id="om-z"> zwora zamiast czujnika</label>
+    <label>temperatura <input type="range" id="om-t" min="0" max="150" step="5" value="50"> <b id="om-tv"></b></label>
+    <label>rezystancja jednej żyły r <input type="range" id="om-r" min="0" max="3" step="0.1" value="1"> <b id="om-rv"></b></label>
+  </div>
+  <p class="txt" id="om-out"></p>
+  <p class="txt" id="om-cap"></p>
+  <aside class="notes">
+    <p><b>Jak działa omomierz:</b> w środku jest <b>źródło prądu</b> (wymusza mały, znany prąd I, np. 1 mA) i <b>woltomierz</b>. Rezystancja to R = U / I — więc wynik zależy od tego, <b>między którymi punktami</b> woltomierz mierzy napięcie.</p>
+<ul><li><b>2-przewodowo</b> — źródło i woltomierz są połączone wewnątrz miernika z tymi samymi dwoma zaciskami. Woltomierz mierzy napięcie na zaciskach miernika, czyli na czujniku <b>i na obu żyłach</b>, przez które płynie prąd: R = R<sub>czujnika</sub> + 2r. Odczyt temperatury jest zawyżony. Ze <b>zworą</b> zamiast czujnika miernik pokazuje samą rezystancję pętli przewodów 2r.</li>
+<li><b>3-przewodowo</b> — do jednego końca czujnika prowadzą dwie żyły, do drugiego jedna. Prąd płynie żyłą 1, czujnikiem i żyłą 3. Przetwornik mierzy dwa napięcia: U<sub>1</sub> = I·(r + R) oraz napięcie na samej żyle powrotnej U<sub>2</sub> = I·r (między żyłą 2, przez którą prąd nie płynie, a żyłą 3). Odejmuje: R = (U<sub>1</sub> − U<sub>2</sub>) / I. Działa poprawnie, <b>jeśli żyły mają jednakową rezystancję</b> — dlatego stosuje się jeden kabel, ten sam przekrój i długość.</li>
+<li><b>4-przewodowo</b> (metoda Kelvina) — jedną parą żył płynie prąd, drugą parą woltomierz mierzy napięcie <b>bezpośrednio na zaciskach czujnika</b>. Woltomierz ma ogromną rezystancję wejściową, więc przez żyły napięciowe prąd praktycznie nie płynie i nie ma na nich spadku napięcia: R = R<sub>czujnika</sub>, niezależnie od długości kabla.</li></ul>
+<p><b>Częsty błąd:</b> myślenie, że „lepszy miernik” usunie błąd połączenia 2-przewodowego. Nie usunie — miernik mierzy dokładnie to, co jest między jego zaciskami, a tam są też przewody.</p>
+  </aside>
+</section>
+<!-- 16 -->
+<section class="slide" id="s-karta" data-blok="Karta pracy">
+  <div class="kicker">Karta pracy · formularz</div>
+  <h2>Karta pracy 5: 4 zadania, 20 punktów — każdy ma inne dane</h2>
+  <div class="cols">
+    <div class="card"><h3>📄 Jak</h3><ol>
+      <li>Otwórz <span class="mono">Karta_pracy_5.html</span> (Teams → Zadania) w Chrome / Edge.</li>
+      <li>Wpisz imię, nazwisko i <b>numer albumu</b> → „Generuj moje zadania”.</li>
+      <li>Wyniki wpisuj w pola — zapisują się automatycznie w przeglądarce.</li>
+      <li>Na koniec „💾 Zapisz plik z odpowiedziami” → <b>oddaj pobrany plik</b> w Teams.</li></ol></div>
+    <div class="card"><h3>🧮 Co w karcie</h3><ol>
+      <li>energia akumulatora i czas pracy</li><li>rezystancja wewnętrzna źródła, prąd zwarcia</li><li>PT100 / PT1000: rezystancja ↔ temperatura</li>
+      <li>błąd pomiaru — przewody, połączenie dwuprzewodowe</li></ol>
+      <p class="info">Liczby wpisuj zwyczajnie: <span class="mono">1,46</span> albo <span class="mono">0,01</span> — w jednostce podanej przy polu.</p></div>
+  </div>
+  <div class="def" style="border-left-color:var(--violet)"><p><b>Termin:</b> plik oddajecie w Teams <b>do poniedziałku 14.12.2026, godz. 23:59</b>.</p></div>
+  <aside class="notes">
+    <p><b>Karta pracy</b> to formularz w przeglądarce. Wpisz imię, nazwisko i numer albumu — każdy numer daje <b>inne dane</b>. Odpowiedzi zapisują się automatycznie w tej przeglądarce (możesz zamknąć kartę i wrócić na tym samym komputerze). Na końcu kliknij „💾 Zapisz plik z odpowiedziami” i <b>oddaj pobrany plik</b> w Teams → Zadania.</p>
+<p><b>Wskazówki:</b> wynik wpisuj w jednostce podanej przy polu. Zaokrąglaj do 3 cyfr znaczących. W polach „tok obliczeń” krótko zapisz obliczenia — pomaga dostać część punktów, gdy wynik się nie zgadza.</p>
+  </aside>
+</section>
+<!-- 17 -->
+<section class="slide" id="s-end" data-blok="Karta pracy">
+  <div class="kicker">Zakończenie</div>
+  <h2>Co zostaje po dzisiejszych zajęciach</h2>
+  <div class="cols">
+    <div class="card"><h3>Źródła, moc, energia</h3><ul><li>P = UI = I²R = U²/R; E = P·t; 1 kWh = 3,6 MJ</li><li>źródło rzeczywiste: U = E − R<sub>w</sub>·I; I<sub>z</sub> = E/R<sub>w</sub></li><li>η = U/E; straty w źródle I²R<sub>w</sub>; w energetyce R<sub>o</sub> ≫ R<sub>w</sub></li></ul></div>
+    <div class="card"><h3>Temperatura i pomiar</h3><ul><li>R(T) = R<sub>20</sub>[1 + α(T − 20)]; Cu: α = 0,00393</li><li>PT100: 0,385 Ω/°C; PT1000: 3,85 Ω/°C</li><li>połączenie dwuprzewodowe zawyża odczyt: Δ = R<sub>p</sub> / czułość</li><li>błąd bezwzględny Δ, względny δ = Δ/x</li></ul></div>
+  </div>
+  <div class="def" style="border-left-color:var(--violet)"><p><b>Następnym razem (15.12):</b> moc w obwodach prądu przemiennego — moc czynna, bierna i pozorna, cos φ; pomiar mocy w obwodach jedno- i trójfazowych.</p></div>
+  <aside class="notes">
+    <p><b>Podsumowanie.</b> Moc P = U·I (także I²R i U²/R), energia E = P·t, 1 kWh = 3,6 MJ. Źródło rzeczywiste opisujemy siłą elektromotoryczną E i rezystancją wewnętrzną R<sub>w</sub>: U = E − R<sub>w</sub>·I; prąd zwarcia I<sub>z</sub> = E/R<sub>w</sub>. Sprawność η = U/E, straty w źródle I²R<sub>w</sub>; w energetyce R<sub>o</sub> ≫ R<sub>w</sub>, więc spadek napięcia jest mały, a sprawność wysoka. Prąd zwarcia decyduje o doborze zabezpieczeń.</p>
+<p>Rezystancja metali rośnie z temperaturą: R(T) = R<sub>20</sub>[1 + α(T − 20)]; na tym opiera się metoda rezystancyjna pomiaru temperatury uzwojeń i czujniki Pt. PT100 zmienia rezystancję o 0,385 Ω/°C, PT1000 o 3,85 Ω/°C. Rezystancja przewodów w połączeniu dwuprzewodowym zawyża odczyt; pomagają układy 3- i 4-przewodowe oraz PT1000.</p>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+
+/* kroki w przykładach */
+$$('[data-steps]').forEach(ex=>{ const li=[...ex.querySelectorAll('ol li')]; let k=0; const upd=()=>li.forEach((l,i)=>l.classList.toggle('on',i<k));
+  ex.querySelector('[data-next]').onclick=()=>{ k=Math.min(li.length,k+1); upd(); }; ex.querySelector('[data-reset]').onclick=()=>{ k=0; upd(); }; upd(); });
+
+
+
+const nm=s=>parseFloat(String(s).replace(',','.').replace(/\s/g,''));
+const ohm=v=>v>=1000?fmt(v/1000,2)+' kΩ':v<1?fmt(v*1000,1)+' mΩ':fmt(v,2)+' Ω';
+const amp=v=>Math.abs(v)<1?fmt(v*1000,0)+' mA':fmt(v,2)+' A';
+const watt=v=>v>=1000?fmt(v/1000,2)+' kW':fmt(v,2)+' W';
+function niceMax(v){ const p=10**Math.floor(Math.log10(v)); for(const m of [1,1.2,1.5,2,2.5,3,4,5,6,8,10]) if(m*p>=v) return m*p; return 10*p; }
+function bindVal(id,f){ const el=$('#'+id); const u=()=>$('#'+id+'v').textContent=f(+el.value); el.addEventListener('input',u); u(); }
+
+/* ===== źródło rzeczywiste ===== */
+const roOf=()=>{ const v=+$('#sr-o').value, Rw=+$('#sr-w').value; return v===0?0:Rw*10**((v-50)/25); };
+bindVal('sr-e',v=>fmt(v,1)+' V'); bindVal('sr-w',v=>fmt(v,1)+' Ω');
+const roUpd=()=>{ const Ro=roOf(), Rw=+$('#sr-w').value; $('#sr-ov').textContent=Ro===0?'0 (zwarcie)':ohm(Ro); };
+['sr-o','sr-w'].forEach(id=>$('#'+id).addEventListener('input',roUpd)); roUpd();
+frame['s-zrodlo']=()=>{ const {g,w,h}=fit($('#cv-src')); const E=+$('#sr-e').value, Rw=+$('#sr-w').value, Ro=roOf(), Iz=E/Rw, I=E/(Rw+Ro), U=E-Rw*I, P=U*I;
+  $('#sr-i').textContent=amp(I); $('#sr-u').textContent=fmt(U,2)+' V'; $('#sr-p').textContent=watt(P); $('#sr-s').textContent=watt(I*I*Rw); $('#sr-eta').textContent=fmt(100*U/E,1)+' %';
+  const x0=52,x1=w-20,y0=h-34,y1=26, Im=niceMax(Iz), Um=Math.ceil(E*1.15/4)*4, X=i=>x0+(x1-x0)*i/Im, Y=u=>y0-(y0-y1)*u/Um;
+  axes(g,x0,y0,x1,y1,Im,Um,'I [A]','U [V]',5,4,v=>fmt(v,1),v=>fmt(v,0));
+  line(g,X(0),Y(E),X(Iz),Y(0),C.accent,3);
+  line(g,X(I),y0,X(I),Y(U),C.muted,1,[4,4]); line(g,x0,Y(U),X(I),Y(U),C.muted,1,[4,4]); text(g,'spadek R_w·I',x0+8,(Y(E)+Y(U))/2+5,C.muted,12,'left',600); line(g,x0+4,Y(E),x0+4,Y(U),C.muted,2);
+  text(g,'E',X(0)+8,Y(E)-10,C.accent,14,'left',800); text(g,'I_z',X(Iz),y0-12,C.accent,14,'center',800);
+  dot(g,X(I),Y(U),7,C.accent2); text(g,'U(I)',X(Iz*0.15),Y(E*0.85)-14,C.accent,13,'left',700); };
+
+/* ===== R(T) ===== */
+bindVal('rt-t',v=>v+' °C');
+frame['s-rt']=()=>{ const {g,w,h}=fit($('#cv-rt')); const a=+$('#rt-m').value, R20=nm($('#rt-r').value)||1, T=+$('#rt-t').value, R=t=>R20*(1+a*(t-20)), RT=R(T);
+  $('#rt-o').textContent=ohm(RT); $('#rt-d').textContent=(RT>=R20?'+':'')+fmt(100*(RT/R20-1),1)+' % względem 20 °C';
+  const x0=56,x1=w-14,y0=h-34,y1=20, Rm=niceMax(R20*1.85), X=t=>x0+(x1-x0)*(t+40)/240, Y=r=>y0-(y0-y1)*r/Rm;
+  axes(g,x0,y0,x1,y1,200,Rm,'T [°C]','R [Ω]',6,4,v=>fmt(v,0),v=>fmt(v,2),-40,0);
+  line(g,X(-40),Y(R(-40)),X(200),Y(R(200)),C.accent,3); line(g,X(20),y0,X(20),Y(R20),C.muted,1,[4,4]); dot(g,X(20),Y(R20),5,C.muted); text(g,'R₂₀',X(20)+6,Y(R20)+14,C.muted,12,'left',700);
+  line(g,X(T),y0,X(T),Y(RT),C.accent2,1.5,[4,4]); line(g,x0,Y(RT),X(T),Y(RT),C.accent2,1.5,[4,4]); dot(g,X(T),Y(RT),7,C.accent2); };
+
+/* ===== PT100 kalkulator ===== */
+function ptUpd(){ const t=nm($('#pt-t').value), R=nm($('#pt-r').value);
+  $('#pt-r1').textContent=isFinite(t)?fmt(100*(1+0.00385*t),2)+' Ω':'—'; $('#pt-r2').textContent=isFinite(t)?fmt(1000*(1+0.00385*t),1)+' Ω':'—';
+  $('#pt-kb').textContent=isFinite(t)?'±'+fmt(0.3+0.005*Math.abs(t),2)+' °C':'—'; $('#pt-ka').textContent=isFinite(t)?'±'+fmt(0.15+0.002*Math.abs(t),2)+' °C':'—';
+  $('#pt-o').textContent=isFinite(R)?fmt((R/100-1)/0.00385,1)+' °C':'—'; }
+['pt-t','pt-r'].forEach(id=>$('#'+id).addEventListener('input',ptUpd)); ptUpd();
+
+
+
+/* ===== R / L / C przy prądzie przemiennym: przebiegi u(t), i(t) + wykres X(f) ===== */
+(()=>{
+  const cv=$('#cv-ac'); if(!cv) return;
+  const U=10, R=100, L=0.1, Cf=47e-6, sf=$('#ac-f'), out=$('#ac-out');
+  let el='L', ph=0;
+  const X=(e,f)=>e==='R'?R:e==='L'?2*Math.PI*f*L:1/(2*Math.PI*f*Cf);
+  const PHI={R:0,L:-Math.PI/2,C:Math.PI/2};
+  $$('[data-ac]').forEach(b=>b.onclick=()=>{ el=b.dataset.ac; $$('[data-ac]').forEach(x=>x.classList.toggle('sel',x===b)); });
+  frame[cv.closest('section').id]=()=>{
+    const f=+sf.value, Z=X(el,f), I=U/Z, Um=U*Math.SQRT2, Im=I*Math.SQRT2;
+    ph=(ph+DT*0.35)%1;
+    const {g,w,h}=fit(cv);
+    /* --- lewy wykres: dwa okresy --- */
+    const x0=60, x1=w*0.6, yt=h*0.1, yb=h-40, ym=(yt+yb)/2, A=(yb-yt)/2*0.9;
+    const Imax=U*Math.SQRT2/Math.min(X('L',10),X('C',500),R)*1.0;      // skala prądu wspólna (stała) — widać zmianę amplitudy
+    const iScale=Math.max(Im, 0.05)>Imax?Im:Imax;
+    line(g,x0,ym,x1,ym,C.muted,1.5); line(g,x0,yt,x0,yb,C.muted,1.5);
+    for(let k=1;k<=8;k++){ const x=x0+(x1-x0)*k/8; line(g,x,yt,x,yb,C.grid,1); }
+    text(g,'0',x0-10,ym,C.muted,12,'right',500); text(g,'2T',x1,yb+14,C.muted,12,'center',600); text(g,'T',(x0+x1)/2,yb+14,C.muted,12,'center',600);
+    const pu=[], pi=[];
+    for(let k=0;k<=400;k++){ const a=4*Math.PI*k/400, x=x0+(x1-x0)*k/400;
+      pu.push([x, ym-A*Math.sin(a)]); pi.push([x, ym-A*(Im/iScale)*Math.sin(a+PHI[el])]); }
+    poly(g,pu,C.accent,3); poly(g,pi,C.accent2,3);
+    const xc=x0+(x1-x0)*ph, ac=4*Math.PI*ph;
+    line(g,xc,yt,xc,yb,C.violet,1.5,[5,4]);
+    dot(g,xc,ym-A*Math.sin(ac),6,C.accent); dot(g,xc,ym-A*(Im/iScale)*Math.sin(ac+PHI[el]),6,C.accent2);
+    text(g,'u(t)  U = 10 V, Uₘ = '+fmt(Um,1)+' V',x0+8,yt-2,C.accent,13,'left',800);
+    text(g,'i(t)  I = '+fmt(I*1000,0)+' mA',x0+8,yt+16,C.accent2,13,'left',800);
+    const lab={R:'rezystor: prąd W FAZIE z napięciem',L:'cewka: prąd OPÓŹNIONY o 90°',C:'kondensator: prąd WYPRZEDZA o 90°'}[el];
+    text(g,lab,(x0+x1)/2,yb+30,C.fg,14,'center',800);
+    /* --- prawy wykres: X(f) --- */
+    const bx0=w*0.66, bx1=w-20, by0=yb, by1=yt+10, fmax=500, xmax=300;
+    axes(g,bx0,by0,bx1,by1,fmax,xmax,'f [Hz]','X [Ω]',5,3,v=>fmt(v,0),v=>fmt(v,0));
+    const PX=v=>bx0+(bx1-bx0)*v/fmax, PY=v=>by0+(by1-by0)*Math.min(v,xmax)/xmax;
+    const curve=e=>{ const p=[]; for(let k=1;k<=200;k++){ const ff=fmax*k/200; p.push([PX(ff),PY(X(e,ff))]); } return p; };
+    poly(g,curve('R'),el==='R'?C.accent3:C.grid,el==='R'?3:2); poly(g,curve('L'),el==='L'?C.accent2:C.grid,el==='L'?3:2); poly(g,curve('C'),el==='C'?C.accent:C.grid,el==='C'?3:2);
+    text(g,'X_L',PX(470),PY(X('L',470))-12,el==='L'?C.accent2:C.muted,13,'right',800);
+    text(g,'X_C',PX(40),PY(X('C',40))-4,el==='C'?C.accent:C.muted,13,'left',800);
+    text(g,'R',PX(480),PY(R)-12,el==='R'?C.accent3:C.muted,13,'right',800);
+    dot(g,PX(f),PY(Z),7,C.danger);
+    /* --- tekst --- */
+    const nm=el==='R'?'R':el==='L'?'X<sub>L</sub>':'X<sub>C</sub>';
+    out.innerHTML=`amperomierz: I = <span class="val">${fmt(I*1000,0)} mA</span><span class="sep">|</span>„opór”: ${nm} = U / I = 10 V / ${fmt(I,3)} A = <span class="val">${fmt(Z,1)} Ω</span><span class="sep">|</span>prąd ${el==='R'?'w fazie z napięciem':el==='L'?'opóźniony o 90°':'wyprzedza o 90°'}`;
+  };
+})();
+
+
+/* ===== wskazy: sinusoida = rzut obracającej się strzałki ===== */
+(()=>{
+  const cv=$('#cv-ph'); if(!cv) return;
+  let el='C', th=0, run=true;
+  const CFG={R:{a:0,lab:'rezystor: prąd w fazie (0°)'},L:{a:-90,lab:'cewka: prąd 90° ZA napięciem'},C:{a:90,lab:'kondensator: prąd 90° PRZED napięciem'},Cr:{a:70,lab:'kondensator rzeczywisty: 90° − δ (δ celowo powiększony)'}};
+  $$('[data-ph]').forEach(b=>b.onclick=()=>{ el=b.dataset.ph; $$('[data-ph]').forEach(x=>x.classList.toggle('sel',x===b)); });
+  const bs=$('#ph-stop'); if(bs) bs.onclick=()=>{ run=!run; bs.textContent=run?'⏸ zatrzymaj':'▶ wznów'; };
+  const arrow=(g,x0,y0,x1,y1,col,w)=>{ line(g,x0,y0,x1,y1,col,w); const a=Math.atan2(y1-y0,x1-x0), L=14;
+    g.fillStyle=col; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x1-L*Math.cos(a-0.4),y1-L*Math.sin(a-0.4)); g.lineTo(x1-L*Math.cos(a+0.4),y1-L*Math.sin(a+0.4)); g.fill(); };
+  frame[cv.closest('section').id]=()=>{
+    if(run) th=(th+DT*1.6)%TAU;
+    const {g,w,h}=fit(cv), c=CFG[el], ph=c.a*Math.PI/180;
+    const Rr=Math.min(h*0.38,w*0.17), cx=Rr+40, cy=h/2, ri=Rr*0.62;
+    line(g,cx-Rr-10,cy,cx+Rr+10,cy,C.grid,1.5); line(g,cx,cy-Rr-10,cx,cy+Rr+10,C.grid,1.5);
+    g.strokeStyle=C.grid; g.lineWidth=1.5; g.beginPath(); g.arc(cx,cy,Rr,0,TAU); g.stroke();
+    const ux=cx+Rr*Math.cos(th), uy=cy-Rr*Math.sin(th), ix=cx+ri*Math.cos(th+ph), iy=cy-ri*Math.sin(th+ph);
+    if(c.a){ g.strokeStyle=C.violet; g.lineWidth=2.5; g.beginPath(); g.arc(cx,cy,Rr*0.3,-(th+Math.max(ph,0)),-(th+Math.min(ph,0))); g.stroke();
+      const am=th+ph/2; text(g,Math.abs(c.a)+'°',cx+Rr*0.45*Math.cos(am),cy-Rr*0.45*Math.sin(am),C.violet,14,'center',800); }
+    arrow(g,cx,cy,ux,uy,C.accent,4); arrow(g,cx,cy,ix,iy,C.accent2,4);
+    if(el==='Cr'){ /* rozkład prądu: część wzdłuż U = czynna (ciepło) */
+      const d=Math.cos(ph)*ri, px=cx+d*Math.cos(th), py=cy-d*Math.sin(th);
+      line(g,cx,cy,px,py,C.danger,6); line(g,px,py,ix,iy,C.danger,1.5,[4,4]);
+      text(g,'część „czynna” → ciepło',px+8,py+16,C.danger,13,'left',800); }
+    /* wykresy po prawej: x = czas, rzut strzałek */
+    const x0=cx+Rr+60, x1=w-20, P=x=>x0+(x1-x0)*x/(2*TAU);
+    line(g,x0,cy,x1,cy,C.muted,1.5); line(g,x0,cy-Rr-10,x0,cy+Rr+10,C.muted,1.5);
+    const pu=[], pi=[]; for(let k=0;k<=300;k++){ const a=2*TAU*k/300; pu.push([P(a),cy-Rr*Math.sin(a)]); pi.push([P(a),cy-ri*Math.sin(a+ph)]); }
+    poly(g,pu,C.accent,3); poly(g,pi,C.accent2,3);
+    const xm=P(th+TAU);  /* znacznik w drugim okresie */
+    line(g,ux,uy,xm,uy,C.accent,1.2,[5,5]); line(g,ix,iy,xm,iy,C.accent2,1.2,[5,5]); line(g,xm,cy-Rr-10,xm,cy+Rr+10,C.violet,1.2,[4,4]);
+    dot(g,xm,uy,6,C.accent); dot(g,xm,iy,6,C.accent2);
+    text(g,'napięcie u',x0+8,cy-Rr-14,C.accent,14,'left',800); text(g,'prąd i',x0+120,cy-Rr-14,C.accent2,14,'left',800);
+    text(g,c.lab,(x0+x1)/2,h-14,C.fg,15,'center',800);
+  };
+})();
+
+/* ===== interaktywny trójkąt impedancji ===== */
+(()=>{
+  const cv=$('#cv-tri'); if(!cv) return;
+  const sR=$('#tri-r'), sX=$('#tri-x'), out=$('#tri-out'); let typ='L';
+  $$('[data-tri]').forEach(b=>b.onclick=()=>{ typ=b.dataset.tri; $$('[data-tri]').forEach(x=>x.classList.toggle('sel',x===b)); });
+  frame[cv.closest('section').id]=()=>{
+    const R=+sR.value, X=+sX.value, Z=Math.hypot(R,X), I=230/Z, phi=Math.atan2(X,R)*180/Math.PI, UR=I*R, UX=I*X;
+    $('#tri-rv').textContent=R+' Ω'; $('#tri-xv').textContent=X+' Ω';
+    const {g,w,h}=fit(cv), sc=Math.min((w*0.55-170)/Math.max(R,20),(h-90)/Math.max(X,20)), x0=90, y0=typ==='L'?h-45:45, sg=typ==='L'?-1:1;
+    const xa=x0+R*sc, ya=y0+sg*X*sc;
+    g.fillStyle=C.chip; g.beginPath(); g.moveTo(x0,y0); g.lineTo(xa,y0); g.lineTo(xa,ya); g.fill();
+    line(g,x0,y0,xa,y0,C.accent3,6); line(g,xa,y0,xa,ya,typ==='L'?C.accent2:C.accent,6); line(g,x0,y0,xa,ya,C.danger,6);
+    text(g,'R = '+R+' Ω',Math.max(x0+30,(x0+xa)/2),y0-sg*20,C.accent3,16,'center',800);
+    text(g,(typ==='L'?'X_L':'X_C')+' = '+X+' Ω',xa+12,(y0+ya)/2,typ==='L'?C.accent2:C.accent,16,'left',800);
+    text(g,'Z = '+fmt(Z,1)+' Ω',Math.max(110,(x0+xa)/2-14),(y0+ya)/2+sg*14,C.danger,17,'right',800);
+    if(R>0&&X>0){ g.strokeStyle=C.fg; g.lineWidth=2; g.beginPath(); const a=Math.atan2(X,R); if(sg<0) g.arc(x0,y0,40,-a,0); else g.arc(x0,y0,40,0,a); g.stroke();
+      text(g,'φ = '+fmt(phi,1)+'°',x0+48,y0+sg*18,C.fg,14,'left',800); }
+    /* słupki napięć: suma zwykła vs Pitagoras */
+    const bx=w*0.62, bw=w*0.34, k=bw/450, by=h*0.2;
+    const bar=(y,v,col,lab)=>{ g.fillStyle=col; g.fillRect(bx,y,v*k,26); text(g,lab,bx+v*k+8,y+13,C.fg,14,'left',700); };
+    text(g,'Co pokaże woltomierz:',bx,by-22,C.fg,15,'left',800);
+    bar(by,UR,C.accent3,'U_R = '+fmt(UR,0)+' V'); bar(by+36,UX,typ==='L'?C.accent2:C.accent,(typ==='L'?'U_L':'U_C')+' = '+fmt(UX,0)+' V');
+    g.fillStyle=C.accent3; g.fillRect(bx,by+90,UR*k,26); g.fillStyle=typ==='L'?C.accent2:C.accent; g.fillRect(bx+UR*k,by+90,UX*k,26);
+    text(g,'U_R + U_X = '+fmt(UR+UX,0)+' V ≠ 230 V',bx,by+132,C.danger,14,'left',800);
+    g.fillStyle=C.danger; g.fillRect(bx,by+150,230*k,26); text(g,'√(U_R² + U_X²) = 230 V ✔',bx+230*k+8,by+163,C.fg,14,'left',800);
+    out.innerHTML=`Z = √(${R}² + ${X}²) = <span class="val">${fmt(Z,1)} Ω</span><span class="sep">|</span>I = 230 / Z = <span class="val">${fmt(I,2)} A</span><span class="sep">|</span>cos φ = R/Z = <span class="val">${fmt(R/Z,2)}</span><span class="sep">|</span>P = I²·R = <span class="val">${fmt(I*I*R,0)} W</span> <span class="muted">(ciepło tylko w R)</span>`;
+  };
+})();
+
+
+/* ===== impedancja R + X_L + X_C ===== */
+(()=>{
+  const cv=$('#cv-z2'); if(!cv) return;
+  const sR=$('#z2-r'), sL=$('#z2-l'), sC=$('#z2-c');
+  $$('[data-z2]').forEach(b=>b.onclick=()=>{ const k=b.dataset.z2, l=+sL.value, c=+sC.value, keep=Math.max(l,c)||100;
+    if(k==='L'){ sL.value=l||keep; sC.value=0; }          /* tylko cewka: X_L zostaje albo przejmuje wartość X_C */
+    else if(k==='C'){ sC.value=c||keep; sL.value=0; }     /* tylko kondensator: X_C zostaje albo przejmuje wartość X_L */
+    else { const v=l||c||100; sL.value=v; sC.value=v; }   /* rezonans */
+  });
+  const arrow=(g,x0,y0,x1,y1,col,w)=>{ line(g,x0,y0,x1,y1,col,w); if(Math.hypot(x1-x0,y1-y0)<4) return; const a=Math.atan2(y1-y0,x1-x0), L=13;
+    g.fillStyle=col; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x1-L*Math.cos(a-0.4),y1-L*Math.sin(a-0.4)); g.lineTo(x1-L*Math.cos(a+0.4),y1-L*Math.sin(a+0.4)); g.fill(); };
+  frame['s-z2']=()=>{
+    const R=+sR.value, XL=+sL.value, XC=+sC.value, X=XL-XC, Z=Math.hypot(R,X), I=Z>0?230/Z:Infinity, phi=Math.atan2(X,R)*180/Math.PI;
+    $('#z2-rv').textContent=R+' Ω'; $('#z2-lv').textContent=XL+' Ω'; $('#z2-cv').textContent=XC+' Ω';
+    const {g,w,h}=fit(cv), x0=150, sc=Math.min((w*0.52-x0-190)/200,(h/2-30)/200), y0=h/2, xa=x0+R*sc;
+    line(g,20,y0,w*0.54,y0,C.grid,1.5);
+    /* trójkąt Z */
+    const ye=y0-X*sc;
+    g.fillStyle=C.chip; g.beginPath(); g.moveTo(x0,y0); g.lineTo(xa,y0); g.lineTo(xa,ye); g.fill();
+    arrow(g,x0,y0,xa,y0,C.accent3,6);
+    const both=XL>0&&XC>0, dL=both?-16:0, dC=both?16:0;
+    if(XL) arrow(g,xa+dL,y0,xa+dL,y0-XL*sc,C.accent2,5);
+    if(XC) arrow(g,xa+dC,y0,xa+dC,y0+XC*sc,C.accent,5);
+    if(XL&&XC) arrow(g,xa,y0,xa,ye,C.violet,7);
+    arrow(g,x0,y0,xa,ye,C.danger,6);
+    text(g,'R = '+R+' Ω',x0-12,y0,C.accent3,15,'right',800);
+    if(XL) text(g,'X_L = '+XL+' Ω',both?xa-24:xa+14,y0-XL*sc+8,C.accent2,15,both?'right':'left',800);
+    if(XC) text(g,'X_C = '+XC+' Ω',xa+(both?24:14),y0+XC*sc-4,C.accent,15,'left',800);
+    if(XL&&XC) text(g,'X = X_L − X_C = '+X+' Ω',xa+24,ye+(X>=0?-14:14),C.violet,15,'left',800);
+    text(g,'Z = '+fmt(Z,1)+' Ω',X===0?(x0+xa)/2:(x0+xa)/2-14,X===0?y0-26:(y0+ye)/2+(X>0?-14:14),C.danger,17,X===0?'center':'right',800); if(R*sc>80&&X!==0){ g.strokeStyle=C.fg; g.lineWidth=2; g.beginPath(); const a=Math.atan2(X,R); if(X>0) g.arc(x0,y0,34,-a,0); else g.arc(x0,y0,34,0,-a); g.stroke(); text(g,'φ',x0+42,y0+(X>0?-12:12),C.fg,15,'left',800); }
+    /* słupki napięć */
+    const UR=I*R, UL=I*XL, UC=I*XC, bx=w*0.6, bw=w*0.32, mx=500, k=bw/mx, by=h*0.16;
+    text(g,'Co pokaże woltomierz:',bx,by-24,C.fg,15,'left',800);
+    const bar=(y,v,col,lab)=>{ g.fillStyle=col; g.fillRect(bx,y,Math.min(v,mx)*k,24); text(g,(v>mx?'▶ ':'')+lab,bx+Math.min(v,mx)*k+8,y+12,C.fg,14,'left',700); };
+    if(isFinite(I)){
+      bar(by,UR,C.accent3,'U_R = '+fmt(UR,0)+' V'); bar(by+34,UL,C.accent2,'U_L = '+fmt(UL,0)+' V'); bar(by+68,UC,C.accent,'U_C = '+fmt(UC,0)+' V');
+      g.fillStyle=C.danger; g.fillRect(bx,by+120,230*k,24); text(g,'zasilanie 230 V',bx+230*k+8,by+132,C.fg,14,'left',800);
+      if(UL>230||UC>230) text(g,'napięcie na elemencie > zasilania!',bx,by+170,C.danger,14,'left',800);
+      text(g,'U_L i U_C są przeciwne — odejmują się',bx,by+(UL>230||UC>230?194:170),C.muted,13,'left',700);
+    } else text(g,'Z = 0 → zwarcie!',bx,by+20,C.danger,18,'left',800);
+    const ch=X>0?'indukcyjny (prąd opóźniony)':X<0?'pojemnościowy (prąd wyprzedza)':(R>0?'<b>rezonans</b>: X = 0, Z = R, prąd największy':'');
+    $('#z2-out').innerHTML=`X = ${XL} − ${XC} = <span class="val">${String(X).replace('-','−')} Ω</span><span class="sep">|</span>Z = √(${R}² + ${X<0?'(−'+(-X)+')':X}²) = <span class="val">${fmt(Z,1)} Ω</span><span class="sep">|</span>I = 230 / Z = <span class="val">${isFinite(I)?fmt(I,2)+' A':'∞'}</span><span class="sep">|</span>cos φ = <span class="val">${Z>0?fmt(R/Z,2):'—'}</span><span class="sep">|</span>charakter: ${ch}`;
+  };
+})();
+
+
+/* ===== omomierz 2/3/4-przewodowy ===== */
+(()=>{
+  const box=$('#om-svg'); if(!box) return;
+  let mode='2';
+  const I=1e-3, R0=100, AL=0.00385, f2=v=>fmt(v,2), mv=v=>fmt(v*1000,2)+' mV';
+  $$('[data-om]').forEach(b=>b.onclick=()=>{ mode=b.dataset.om; $$('[data-om]').forEach(x=>x.classList.toggle('sel',x===b)); draw(); });
+  ['om-z','om-t','om-r'].forEach(id=>{ $('#'+id).oninput=draw; $('#'+id).onchange=draw; });
+  function draw(){
+    const zw=$('#om-z').checked, T=+$('#om-t').value, r=+$('#om-r').value, Rpt=zw?0:R0*(1+AL*T);
+    $('#om-tv').textContent=T+' °C'; $('#om-rv').textContent=fmt(r,1)+' Ω';
+    const m2=mode==='2', m3=mode==='3', m4=mode==='4';
+    const O='#d2600f', Bl='#1f6fd1', G='#b8bec8', y=[50,100,160,210], X0=170, X1=520, XN=580;
+    /* rola żył: c = prądowa, s = napięciowa (bez prądu), n = nieużywana; dokąd: góra/dół czujnika */
+    const role=m2?['c','n','n','c']:m3?['c','n','s','c']:['c','s','s','c'];
+    const to=[0,0,1,1];  /* żyły 0,1 → górny zacisk czujnika; 2,3 → dolny */
+    const yT=112, yB=148;
+    const wire=i=>{ const k=role[i], col=k==='c'?O:k==='s'?Bl:G;
+      const end=to[i]?yB:yT;
+      return `<path d="M${X0} ${y[i]} H300 M350 ${y[i]} H${X1} L${XN} ${end}" stroke="${col}" stroke-width="${k==='n'?2:3}" fill="none" ${k==='c'?'class="flow"':k==='n'?'stroke-dasharray="5 5" opacity=".6"':''}/>
+        <rect x="300" y="${y[i]-8}" width="50" height="16" fill="#fff" stroke="${col}" stroke-width="2"/>
+        <text x="360" y="${y[i]-7}" font-size="13" fill="${col}">${k==='c'?'płynie prąd → spadek I·r':k==='s'?'I ≈ 0 → brak spadku':'nieużywana'}</text>`; };
+    let h=`<svg viewBox="0 0 760 262" width="100%" style="max-height:44vh" font-family="system-ui" font-size="15">
+    <rect x="10" y="22" width="160" height="215" rx="10" fill="#f4f6f9" stroke="#555" stroke-width="2"/>
+    <text x="18" y="15" font-weight="700" fill="currentColor">Omomierz / przetwornik (${mode}-przew.)</text>
+    <circle cx="45" cy="130" r="17" fill="#fff" stroke="${O}" stroke-width="2.5"/><path d="M45 141 V120 M39 126 L45 118 L51 126" stroke="${O}" stroke-width="2" fill="none"/>
+    <path d="M45 113 V${y[0]} H${X0} M45 147 V${y[3]} H${X0}" stroke="${O}" stroke-width="2.5" fill="none"/>
+    <text x="22" y="178" font-size="12" fill="${O}">źródło I</text>
+    <circle cx="105" cy="130" r="17" fill="#fff" stroke="${Bl}" stroke-width="2.5"/><text x="105" y="136" text-anchor="middle" font-weight="700" fill="${Bl}">V</text>
+    <path d="M105 113 V${y[1]} H${X0} M105 147 V${y[2]} H${X0}" stroke="${Bl}" stroke-width="2.5" fill="none"/>`;
+    /* zworki wewnątrz miernika */
+    const jump=(a,b)=>`<path d="M145 ${y[a]} V${y[b]}" stroke="${O}" stroke-width="3"/><circle cx="145" cy="${y[a]}" r="3.5" fill="${O}"/><circle cx="145" cy="${y[b]}" r="3.5" fill="${O}"/>`;
+    if(m2) h+=jump(0,1)+jump(2,3);
+    if(m3){ h+=jump(0,1);
+      h+=`<path d="M138 ${y[2]} V${(y[2]+y[3])/2-12} M138 ${(y[2]+y[3])/2+12} V${y[3]}" stroke="${Bl}" stroke-width="2" stroke-dasharray="3 2"/><circle cx="138" cy="${y[2]}" r="3" fill="${Bl}"/><circle cx="138" cy="${y[3]}" r="3" fill="${Bl}"/><circle cx="138" cy="${(y[2]+y[3])/2}" r="12" fill="#fff" stroke="${Bl}" stroke-width="2" stroke-dasharray="3 2"/><text x="138" y="${(y[2]+y[3])/2+5}" text-anchor="middle" font-size="12" font-weight="700" fill="${Bl}">V₂</text>`; }
+    h+=[0,1,2,3].map(i=>`<circle cx="${X0}" cy="${y[i]}" r="5" fill="#fff" stroke="#555" stroke-width="2"/>`).join('');
+    h+=`<text x="176" y="${y[0]-8}" font-size="12" fill="currentColor">I+</text><text x="176" y="${y[1]-8}" font-size="12" fill="currentColor">U+</text><text x="176" y="${y[2]-8}" font-size="12" fill="currentColor">U−</text><text x="176" y="${y[3]-8}" font-size="12" fill="currentColor">I−</text>`;
+    h+=[0,1,2,3].map(wire).join('');
+    h+=`<path d="M${XN} ${yT} V112 M${XN} ${yB} V148" stroke="${O}" stroke-width="3" fill="none"/>`;
+    h+=zw?`<path d="M${XN} 110 V150" stroke="#222" stroke-width="7" stroke-linecap="round"/><text x="${XN+14}" y="135" font-weight="700" fill="currentColor">zwora (R ≈ 0)</text>`
+         :`<rect x="${XN-13}" y="112" width="26" height="36" fill="#fff" stroke="#333" stroke-width="2.5"/><text x="${XN+20}" y="128" font-weight="700" fill="currentColor">PT100</text><text x="${XN+20}" y="146" font-size="13" fill="currentColor">${f2(Rpt)} Ω</text>`;
+    h+=`<circle cx="${XN}" cy="${yT}" r="4" fill="#333"/><circle cx="${XN}" cy="${yB}" r="4" fill="#333"/>`;
+    h+=`<text x="200" y="256" font-size="12.5" fill="#888">kabel: każda żyła ma rezystancję r · źródło wymusza I = 1 mA</text></svg>`;
+    box.innerHTML=h;
+    /* wyniki */
+    let U1, Rm, txt;
+    if(m2){ U1=I*(Rpt+2*r); Rm=U1/I; txt=`woltomierz: U = I·(R + 2r) = <span class="val">${mv(U1)}</span><span class="sep">|</span>R = U / I = <span class="val">${f2(Rm)} Ω</span>`; }
+    else if(m3){ U1=I*(Rpt+r); const U2=I*r; Rm=(U1-U2)/I; txt=`V₁: U₁ = I·(r + R) = <span class="val">${mv(U1)}</span><span class="sep">|</span>V₂: U₂ = I·r = <span class="val">${mv(U2)}</span><span class="sep">|</span>R = (U₁ − U₂) / I = <span class="val">${f2(Rm)} Ω</span>`; }
+    else { U1=I*Rpt; Rm=U1/I; txt=`woltomierz na zaciskach czujnika: U = I·R = <span class="val">${mv(U1)}</span><span class="sep">|</span>R = U / I = <span class="val">${f2(Rm)} Ω</span>`; }
+    if(!zw){ const Tm=(Rm/R0-1)/AL, d=Math.abs(Tm-T)<0.05?0:Tm-T; txt+=`<span class="sep">|</span>odczyt: <span class="val">${fmt(Tm,1)} °C</span> (prawdziwa ${T} °C, błąd <b style="color:${Math.abs(d)>0.05?'var(--danger)':'var(--accent3)'}">${d>0?'+':''}${fmt(d,1)} °C</b>)`; }
+    $('#om-out').innerHTML=txt;
+    let cap;
+    if(zw&&m2) cap=`<b>Zwora, 2-przewodowo:</b> czujnika nie ma, a miernik i tak pokazuje <b>2r = ${f2(2*r)} Ω</b> — to rezystancja pętli przewodów, która przy czujniku dodaje się do wyniku.`;
+    else if(zw) cap=`<b>Zwora, ${mode}-przewodowo:</b> wynik ≈ 0 — przewody „znikają” z pomiaru.`;
+    else if(m2) cap=`<b>2-przewodowo:</b> źródło i woltomierz są połączone w mierniku z tymi samymi zaciskami (pomarańczowe zworki). Woltomierz mierzy napięcie na zaciskach miernika — więc także spadki na obu żyłach, przez które płynie prąd. Odczyt zawyżony o 2r / 0,385 ≈ <b>${fmt(2*r/0.385,1)} °C</b>.`;
+    else if(m3) cap=`<b>3-przewodowo:</b> prąd płynie żyłą 1 → czujnik → żyła 3. Żyła 2 jest przy dolnym końcu czujnika i prąd przez nią nie płynie. V₁ mierzy czujnik + jedną żyłę, V₂ — samą żyłę powrotną. Różnica = sam czujnik — <b>pod warunkiem, że żyły mają jednakową rezystancję</b>.`;
+    else cap=`<b>4-przewodowo (Kelvin):</b> prąd płynie żyłami I+ / I−, a woltomierz mierzy napięcie żyłami U+ / U− <b>bezpośrednio na zaciskach czujnika</b>. Przez żyły napięciowe prąd praktycznie nie płynie (woltomierz ma ogromną rezystancję) → brak spadku → R = R<sub>czujnika</sub>.`;
+    $('#om-cap').innerHTML=cap;
+  }
+  draw();
+})();
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_pe5','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>
