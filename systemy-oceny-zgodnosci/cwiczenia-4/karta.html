@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teczka przyłączenia PV: Systemy oceny zgodności</title>
+<style>
+:root{--fg:#1d2330;--muted:#5d6675;--grid:#d9dce2;--accent:#1f6fd1;--accent2:#e2741d;--ok:#1f9a5a;--bad:#d23b3b;--bg:#f7f7f4;--panel:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:.2em 0} h2{font-size:19px;margin:1.2em 0 .3em}
+.box{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:10px 0}
+.task{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:12px 0}
+.task h3{margin:0 0 .3em;font-size:17px;display:flex;justify-content:space-between;gap:1em}
+.pts{color:var(--muted);font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)} .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+label{display:inline-flex;gap:.5em;align-items:center;margin-right:1em}
+input[type=text]{font:inherit;padding:.35em .6em;border:1px solid var(--grid);border-radius:8px;min-width:12em}
+textarea{font:inherit;width:100%;min-height:8em;padding:.5em;border:1px solid var(--grid);border-radius:8px}
+button{font:inherit;padding:.4em .9em;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#fff;color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:.4em 0}
+th,td{border:1px solid var(--grid);padding:.3em .5em;text-align:left;vertical-align:middle}
+th{background:#f0f2f6}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--accent2)}
+.hdr{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;align-items:baseline}
+.f{font:inherit;font-size:15px;padding:.25em .4em;border:1px solid #b9bfca;border-radius:6px;background:#fff;color:var(--fg)}
+input.f{min-width:0} textarea.f{width:100%;min-height:0;resize:vertical;display:block}
+.f:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--grid);border-radius:12px;padding:8px 12px;margin-top:12px;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+span.odp{display:inline-block;min-width:2em;padding:0 .35em;border-bottom:2px solid var(--accent);color:#0b3d91;font-weight:600}
+span.odp.long{display:block;white-space:pre-wrap;font-weight:500;border:1px solid var(--grid);border-radius:6px;padding:.2em .4em;margin:.2em 0}
+span.odp.empty{color:#999;font-weight:400}
+@media print{ body{background:#fff;font-size:12.5px} .noprint{display:none!important} .wrap{padding:0;max-width:none}
+  .task{border:1px solid #bbb;padding:8px 10px;margin:8px 0;break-inside:avoid} h1{font-size:20px} th{background:#fff} }
+
+.task table:not(:has(th)) td:first-child{width:62%} .task th{font-size:14px} select.f{width:100%;max-width:100%;white-space:normal} .task td select.f{min-width:8em}
+</style></head>
+<body><div class="wrap">
+<div class="hdr"><h1>Ćwiczenie 4: teczka przyłączenia PV z magazynem</h1><span class="muted">Systemy oceny zgodności | Energetyka III | 16.12.2026</span></div>
+
+<div class="box noprint">
+  <h2 style="margin-top:0">Jak pracować z kartą</h2>
+  <ol>
+    <li>Wpisz <b>imię i nazwisko</b> oraz <b>numer albumu</b> i kliknij „Generuj moje zadania”. Każdy numer albumu daje <b>inne obiekty, inną teczkę klienta i inny dziennik falownika</b>.</li>
+    <li>Odpowiedzi wybieraj z list; jedną liczbę (moc w kW) wpisz w polu. Odpowiedzi zapisują się same w tej przeglądarce - możesz zamknąć kartę i wrócić później (na tym samym komputerze).</li>
+    <li>Moc wpisuj w kW, np. <span class="mono">14,6</span>. Korzystaj z notatek z wykładu 5 (W5_notatki) i ze ściągi poniżej.</li>
+    <li>Na koniec kliknij <b>„💾 Zapisz plik z odpowiedziami”</b>. Pobierze się plik <span class="mono">SOZ_Teczka_&lt;nr albumu&gt;.html</span> - <b>ten plik oddaj</b> w MS Teams → Zadania, do <b>niedzieli 20.12.2026, 23:59</b>.</li>
+    <li>Na cudzym komputerze: po oddaniu kliknij „Usuń moje odpowiedzi z tego komputera”.</li>
+  </ol>
+  <p><label>Imię i nazwisko <input type="text" id="nm"></label><label>Nr albumu <input type="text" id="al"></label>
+  <button id="go">Generuj moje zadania</button></p>
+</div>
+
+<div id="sheet" style="display:none">
+  <div class="box"><div class="hdr"><span>Student: <b id="o-nm"></b></span><span>Nr albumu: <b id="o-al"></b></span><span>Kod wariantu: <span class="code" id="o-code"></span></span></div>
+  <details open style="margin-top:.4em"><summary><b>Ściąga</b></summary><table class="sciaga" style="width:100%;font-size:14px;margin-top:.3em"><tr><td><b>typ RfG</b></td><td>poniżej 0,8 kW: poza typami | A: 0,8-200 kW | B: 200 kW-10 MW | C: 10-75 MW | D: od 75 MW</td><td class="muted">przyłączenie do sieci 110 kV lub wyższej: zawsze D</td></tr><tr><td><b>mikroinstalacja</b></td><td>OZE do 50 kW (sieć poniżej 110 kV)</td><td class="muted">od 0,8 kW jest typu A; ale 150 kW to typ A i NIE mikroinstalacja</td></tr><tr><td><b>zgłoszenie</b></td><td>moc PV nie większa niż moc z warunków przyłączenia obiektu</td><td class="muted">większa: wniosek o warunki przyłączenia i umowa</td></tr><tr><td><b>ppoż.</b></td><td>PV powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ppoż. + zawiadomienie PSP</td><td class="muted">do 6,5 kW: nie wymagane</td></tr><tr><td><b>certyfikat</b></td><td>zgłoszenie do 31.12.2026: wersja 1.2 lub 1.3 | od 1.01.2027: tylko 1.3</td><td class="muted">liczy się data zgłoszenia, nie zakupu</td></tr><tr><td><b>magazyn</b></td><td>dwa osobne falowniki: moc PV + moc magazynu | hybryda z opisanym ograniczeniem: ta granica</td><td class="muted">więcej niż moc z warunków: ryzyko odrzucenia</td></tr><tr><td><b>częstotliwość</b></td><td>49-51 Hz: praca ciągła | 47,5-49 Hz i 51-51,5 Hz: co najmniej 30 min</td><td class="muted">wcześniejsze odłączenie: niezgodne</td></tr><tr><td><b>ponowne załączenie</b></td><td>co najmniej 60 s po powrocie napięcia</td><td class="muted"></td></tr><tr><td><b>narastanie mocy</b></td><td>maks. 10% mocy na minutę</td><td class="muted">czyli od 0 do 100% co najmniej 10 min</td></tr><tr><td><b>zabezpieczenia</b></td><td>nadnapięcie: odłączenie OK | zanik sieci: musi się odłączyć</td><td class="muted">praca dalej po zaniku sieci: niezgodne</td></tr></table>
+  <div class="muted" style="font-size:13px;margin-top:.4em"><b>RfG</b>: Requirements for Generators: kodeks sieci NC RfG, rozporządzenie (UE) 2016/631 | <b>OZE</b>: odnawialne źródła energii | <b>PV</b>: fotowoltaika (photovoltaics) | <b>ppoż.</b>: przeciwpożarowy (zabezpieczenia przeciwpożarowe) | <b>PSP</b>: Państwowa Straż Pożarna | <b>NC RfG</b>: Network Code Requirements for Generators: kodeks sieci, wymogi przyłączenia jednostek wytwórczych, rozporządzenie (UE) 2016/631 | <b>CE</b>: Conformité Européenne: oznakowanie zgodności wyrobu z wymaganiami UE | <b>UE</b>: Unia Europejska | <b>SN</b>: średnie napięcie (np. 15 kV, 20 kV) | <b>nN</b>: niskie napięcie (do 1 kV)</div></details></div>
+  <div id="tasks"></div>
+  <p class="muted">Razem: <b id="sum"></b> pkt.</p>
+</div>
+<div id="bar" class="savebar noprint" style="display:none">
+  <span id="prog" class="muted"></span>
+  <span><button id="save">💾 Zapisz plik z odpowiedziami</button> <button class="sec" id="pr">🖨 Drukuj</button> <button class="sec" id="clr">Usuń moje odpowiedzi z tego komputera</button></span>
+</div>
+</div>
+<script>
+
+function seedFrom(s){ let h=2166136261>>>0; for(const c of s){h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0;} return h; }
+function rngOf(a){ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+function normAlbum(s){ return String(s||'').replace(/\s+/g,'').toUpperCase(); }
+function variantCode(album){ return (seedFrom('KOD-SOZ4-'+normAlbum(album))%9000+1000).toString(); }
+function shuffled(a,R){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function fmt(x,d=2){ if(!isFinite(x)) return '-'; const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.'); const neg=a.startsWith('-'); if(neg) a=a.slice(1);
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); return (neg?'-':'')+(b&&+b?a+','+b.replace(/0+$/,''):a); }
+const p2=n=>String(n).padStart(2,'0');
+const dstr=d=>`${p2(d.d)}.${p2(d.m)}.${d.y}`;
+const dnum=d=>d.y*10000+d.m*100+d.d;
+const KW=p=>p>=1000?fmt(p/1000,1)+' MW':fmt(p,1)+' kW';
+const TYPY=['poza typami RfG (poniżej 0,8 kW)','A','B','C','D'];
+const KTO=['producent','akredytowana jednostka certyfikująca','instalator z kwalifikacjami (świadectwo E)','rzeczoznawca ds. zabezpieczeń przeciwpożarowych','operator sieci (OSD)'];
+const DOKS=[['deklaracja zgodności UE falownika',0],['znak CE na tabliczce znamionowej magazynu energii',0],['certyfikat zgodności falownika z wymaganiami sieciowymi (NC RfG)',1],
+ ['protokół z pomiarów odbiorczych instalacji PV',2],['ustawienie nastaw zabezpieczeń falownika w granicach podanych przez operatora i ich zabezpieczenie (np. plomba)',2],['uzgodnienie instalacji PV pod względem zabezpieczeń przeciwpożarowych',3]];
+function variant(al){
+  const R=rngOf(seedFrom('SOZ4-'+normAlbum(al))), pick=a=>a[Math.floor(R()*a.length)], ri=(a,b)=>a+Math.floor(R()*(b-a+1)), rf=(a,b,st)=>Math.round((a+R()*(b-a))/st)*st, V={};
+  /* zad. 1: obiekty (moc w kW) */
+  const KINDS=[
+    ()=>({n:'panel balkonowy z mikrofalownikiem, sieć nN',p:rf(0.3,0.7,0.1),hv:false}),
+    ()=>({n:'PV na domu jednorodzinnym, sieć nN',p:rf(3.5,19.5,0.1),hv:false}),
+    ()=>({n:'PV na dachu warsztatu, sieć nN',p:rf(22,46,1),hv:false}),
+    ()=>({n:'PV na hali magazynowej, sieć SN',p:rf(60,180,5),hv:false}),
+    ()=>({n:'farma PV, sieć SN',p:rf(500,9000,100),hv:false}),
+    ()=>({n:'farma PV, sieć SN',p:rf(12000,60000,1000),hv:false}),
+    ()=>({n:'farma PV przyłączona do sieci 110 kV',p:rf(15000,60000,1000),hv:true}),
+    ()=>({n:'farma wiatrowa przyłączona do sieci 110 kV',p:rf(80000,150000,5000),hv:true})];
+  const ks=shuffled([0,1,2,3,4,5,6,7],R).slice(0,5).sort((a,b)=>a-b);
+  V.ob=ks.map(k=>KINDS[k]());
+  /* zad. 2: teczka klienta */
+  V.pp=pick([11,12.5,14,16,17,20,22]);
+  do{ V.pv=R()<0.3?rf(V.pp+0.5,Math.min(V.pp+6,30),0.1):rf(4,V.pp-0.4,0.1); }while(Math.abs(V.pv-6.5)<0.3||Math.abs(V.pv-V.pp)<0.3);
+  V.dz=R()<0.45?{d:ri(17,31),m:12,y:2026}:{d:ri(4,29),m:pick([1,1,2]),y:2027};
+  V.cert=R()<0.5?'1.2':'1.3';
+  if(R()<0.5){ V.mag={typ:'osobny', p:pick([3,5,6,8,10])}; }
+  else { const pm=pick([5,8,10]), Ls=[5,6,8,10,11,12,15,18].filter(L=>L<V.pv+pm&&Math.abs(L-V.pp)>=0.3); V.mag={typ:'hybryda', p:pm, L:Ls.length?pick(Ls):Math.round(V.pv)}; }
+  V.ppoz=R()<0.6;
+  /* zad. 3: dokumenty */
+  V.doks=shuffled(DOKS,R).slice(0,5);
+  /* zad. 4: dziennik falownika */
+  { const c=R(); if(c<0.34) V.f={f:pick([49.3,49.5,49.7,50.3,50.6,50.8]), t:ri(3,20)};
+    else { const f=pick([48.2,48.5,48.8,51.1,51.3,51.4]); V.f={f, t:R()<0.5?ri(5,24):ri(35,60)}; } }
+  V.rs=R()<0.5?pick([15,30,45]):pick([75,90,120,180]);
+  V.ramp=R()<0.5?pick([2,4,6,8]):pick([12,15,20]);
+  V.zab=pick(['nad','wysp_ok','wysp_zle']);
+  return V;
+}
+
+
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const IN=(k,u,w)=>`<input type="text" class="f" data-k="${k}" style="width:${w||'6em'}" autocomplete="off"> ${u||''}`;
+const SEL=(k,o)=>`<select class="f" data-k="${k}"><option value="">-</option>${o.map(v=>`<option value="${v}">${v}</option>`).join('')}</select>`;
+const TA=(k,r)=>`<textarea class="f" data-k="${k}" rows="${r||2}"></textarea>`;
+const TN=['tak','nie'], TRYB=['zgłoszenie mikroinstalacji','wniosek o warunki przyłączenia i umowa'], ZG=['zgodne z wymaganiami','niezgodne z wymaganiami'];
+const ZAB={nad:'W słoneczne południe napięcie w sieci przekroczyło nastawę zabezpieczenia nadnapięciowego. Falownik odłączył się od sieci.',
+  wysp_ok:'Podczas awarii linii nN zanikło napięcie w sieci. Falownik od razu odłączył się od sieci.',
+  wysp_zle:'Podczas awarii linii nN zanikło napięcie w sieci. Falownik przez kilka minut dalej podawał napięcie do sieci.'};
+function magOpis(V){ return V.mag.typ==='osobny'
+  ? `falownik PV <b>${fmt(V.pv,1)} kW</b> oraz <b>osobny falownik magazynu energii ${fmt(V.mag.p,1)} kW</b>; w dokumentacji brak ograniczenia mocy oddawanej do sieci`
+  : `<b>jeden falownik hybrydowy</b> (PV ${fmt(V.pv,1)} kW + magazyn ${fmt(V.mag.p,1)} kW); w dokumentacji opisane ograniczenie mocy oddawanej do sieci do <b>${fmt(V.mag.L,1)} kW</b>`; }
+function questions(V){
+  return [
+   {t:'Zadanie 1. Typ modułu wg kodeksu sieci NC RfG i mikroinstalacja', p:5,
+    q:`<table><tr><th>obiekt</th><th>moc</th><th>typ RfG</th><th>mikroinstalacja?</th></tr>
+      ${V.ob.map((o,i)=>`<tr><td>${o.n}</td><td><b>${KW(o.p)}</b></td><td>${SEL('z1_t'+i,TYPY)}</td><td>${SEL('z1_m'+i,TN)}</td></tr>`).join('')}</table>`},
+   {t:'Zadanie 2. Teczka klienta: dom jednorodzinny, PV z magazynem', p:5,
+    q:`<div class="muted" style="margin-bottom:.4em">moc z warunków przyłączenia domu: <b>${fmt(V.pp,1)} kW</b> | moc zainstalowana PV: <b>${fmt(V.pv,1)} kW</b> | układ: ${magOpis(V)}<br>
+      certyfikat sieciowy falownika: wg zasad PTPiREE w wersji <b>${V.cert}</b> | planowana data zgłoszenia: <b>${dstr(V.dz)}</b> | w teczce uzgodnienie z rzeczoznawcą ppoż.: <b>${V.ppoz?'jest':'brak'}</b></div>
+      <table><tr><td>a) tryb przyłączenia (porównaj moc PV z mocą z warunków przyłączenia)</td><td>${SEL('z2_a',TRYB)}</td></tr>
+      <tr><td>b) czy operator przyjmie certyfikat falownika przy tej dacie zgłoszenia?</td><td>${SEL('z2_b',TN)}</td></tr>
+      <tr><td>c) czy wymagane jest uzgodnienie z rzeczoznawcą ppoż. i zawiadomienie PSP?</td><td>${SEL('z2_c',TN)}</td></tr>
+      <tr><td>d) jaką największą moc układ może oddać do sieci naraz?</td><td>${IN('z2_d','kW','5em')}</td></tr>
+      <tr><td>e) czy z tego powodu zgłoszenie jest narażone na odrzucenie (moc z d) większa niż moc z warunków przyłączenia)?</td><td>${SEL('z2_e',TN)}</td></tr></table>`},
+   {t:'Zadanie 3. Kto wystawia lub wykonuje?', p:5,
+    q:`<table><tr><th>dokument / czynność</th><th>kto</th></tr>
+      ${V.doks.map((d,i)=>`<tr><td>${d[0]}</td><td>${SEL('z3_'+i,KTO)}</td></tr>`).join('')}</table>`},
+   {t:'Zadanie 4. Dziennik zdarzeń falownika tego klienta', p:4,
+    q:`Oceń każde zdarzenie według wymagań dla mikroinstalacji.
+      <table><tr><td>a) Częstotliwość w sieci utrzymywała się na poziomie <b>${fmt(V.f.f,1)} Hz</b>. Falownik odłączył się od sieci po <b>${V.f.t} min</b>.</td><td>${SEL('z4_a',ZG)}</td></tr>
+      <tr><td>b) Po powrocie napięcia w sieci falownik ponownie połączył się z siecią po <b>${V.rs} s</b>.</td><td>${SEL('z4_b',ZG)}</td></tr>
+      <tr><td>c) Po ponownym połączeniu moc wzrosła od 0 do 100% mocy maksymalnej w ciągu <b>${V.ramp} min</b>.</td><td>${SEL('z4_c',ZG)}</td></tr>
+      <tr><td>d) ${ZAB[V.zab]}</td><td>${SEL('z4_d',ZG)}</td></tr></table>`},
+   {t:'Zadanie 5. Wniosek dla klienta', p:1,
+    q:`<table><tr><td>Czy teczkę z zadania 2 można złożyć <b>bez żadnych poprawek</b> (przyłączenie na zgłoszenie, certyfikat przyjęty, brak ryzyka z powodu mocy, uzgodnienie ppoż. jest, jeśli wymagane)?</td><td>${SEL('z5_a',TN)}</td></tr></table>
+      Co klient powinien poprawić? (nieoceniane, ale warto) ${TA('z5_u',3)}`}
+  ];
+}
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let AL='';
+const KEY=()=>'soz4-odp-'+AL;
+function collect(){ const A={}; $$('#tasks [data-k]').forEach(el=>{ A[el.dataset.k]=el.value; }); return A; }
+function progress(){ const f=$$('#tasks [data-k]'), n=f.filter(el=>el.value.trim()).length;
+  $('#prog').textContent=`Wypełniono ${n} z ${f.length} pól | zapis automatyczny w przeglądarce`; }
+function store(){ try{ localStorage.setItem(KEY(),JSON.stringify(collect())); }catch(e){} progress(); }
+function gen(){
+  const al=normAlbum($('#al').value); if(!al){ $('#al').focus(); return; }
+  AL=al; const V=variant(al), Q=questions(V);
+  $('#o-nm').textContent=$('#nm').value.trim()||'-'; $('#o-al').textContent=al; $('#o-code').textContent=variantCode(al);
+  $('#tasks').innerHTML=Q.map(t=>`<div class="task"><h3><span>${t.t}</span><span class="pts">${t.p} pkt</span></h3><div>${t.q}</div></div>`).join('');
+  $('#sum').textContent=Q.reduce((a,t)=>a+t.p,0);
+  let A={}; try{ A=JSON.parse(localStorage.getItem(KEY())||'{}')||{}; }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>{ if(A[el.dataset.k]!=null) el.value=A[el.dataset.k]; el.addEventListener('input',store); el.addEventListener('change',store); });
+  $('#sheet').style.display='block'; $('#bar').style.display='flex'; progress();
+  try{ localStorage.setItem('soz4-karta',JSON.stringify({nm:$('#nm').value,al})); }catch(e){}
+}
+function saveFile(){
+  if(!AL) return;
+  const nm=$('#nm').value.trim(); if(!nm){ $('#nm').focus(); $('#prog').textContent='Wpisz imię i nazwisko przed zapisaniem pliku.'; return; }
+  $('#o-nm').textContent=nm;
+  const A=collect(), now=new Date();
+  const clone=$('#sheet').cloneNode(true);
+  clone.querySelectorAll('[data-k]').forEach(el=>{ const v=A[el.dataset.k]||'', s=document.createElement('span');
+    s.className='odp'+(el.tagName==='TEXTAREA'?' long':''); if(v.trim()) s.textContent=v; else { s.textContent='-'; s.classList.add('empty'); } el.replaceWith(s); });
+  const data={kurs:'soz-ene3-teczka',wersja:1,nm,al:AL,kod:variantCode(AL),zapisano:now.toISOString(),A};
+  const css=document.querySelector('style').textContent;
+  const html=`<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><title>Odpowiedzi - ${esc(nm)} - ${esc(AL)}</title><style>${css}</style></head>
+<body><div class="wrap"><div class="hdr"><h1>Odpowiedzi: teczka przyłączenia PV (SOZ)</h1><span class="muted">zapisano ${now.toLocaleString('pl-PL')}</span></div>
+<p class="muted">Plik z odpowiedziami studenta. Prowadzący wczytuje go w kluczu („Sprawdzanie oddanych prac”).</p>
+${clone.innerHTML}</div>
+<script type="application/json" id="odp">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script>
+</body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download=`SOZ_Teczka_${AL.replace(/[^A-Z0-9_-]/gi,'_')}.html`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  $('#prog').textContent=`Zapisano plik ${a.download} (folder „Pobrane”). Oddaj go w Teams → Zadania.`;
+}
+function clearMe(){
+  try{ localStorage.removeItem(KEY()); localStorage.removeItem('soz4-karta'); }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>el.value=''); $('#nm').value=''; $('#al').value='';
+  $('#sheet').style.display='none'; $('#bar').style.display='none'; AL='';
+}
+$('#go').onclick=gen; $('#al').addEventListener('keydown',e=>{ if(e.key==='Enter') gen(); });
+$('#save').onclick=saveFile; $('#pr').onclick=()=>window.print(); $('#clr').onclick=clearMe;
+$('#nm').addEventListener('input',()=>{ if(AL){ $('#o-nm').textContent=$('#nm').value.trim()||'-'; try{ localStorage.setItem('soz4-karta',JSON.stringify({nm:$('#nm').value,al:AL})); }catch(e){} } });
+try{ const s=JSON.parse(localStorage.getItem('soz4-karta')||'null'); if(s){ $('#nm').value=s.nm||''; $('#al').value=s.al||''; if(s.al) gen(); } }catch(e){}
+</script>
+</body></html>

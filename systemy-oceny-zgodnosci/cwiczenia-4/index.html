@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systemy oceny zgodności: ćwiczenie 4, teczka przyłączenia PV</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.12vw,19px)}
+table.cmp td:first-child{font-weight:600}
+.you h3{font-size:clamp(15px,1.5vw,25px)!important;line-height:1.35}
+table.sciaga td{padding:.22em .6em;vertical-align:top;font-size:clamp(14px,1.3vw,23px)!important} table.sciaga td:first-child{white-space:nowrap}
+.src{color:var(--muted);font-size:.9em}
+.acr{margin-top:1.4vh;padding-top:.6vh;border-top:1px solid var(--grid);color:var(--muted);font-size:clamp(11px,.85vw,15px);line-height:1.35}
+.acr b{color:var(--fg)}
+
+#notes .srcl li{font-size:.85em} #notes a{color:var(--accent)}</style>
+</head>
+<body>
+<div class="hint">← → przewijanie | N notatki | S notatki w osobnym oknie | F pełny ekran | T motyw</div>
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="Ćwiczenie 4 | teczka przyłączenia">
+  <div class="title-wrap">
+    <div class="kicker">Systemy oceny zgodności, certyfikacja instalacji i urządzeń | ćwiczenie 4</div>
+    <h1>Teczka przyłączenia: PV z magazynem energii</h1>
+    <p class="big muted">czy ten klient może jutro złożyć zgłoszenie do operatora?</p>
+    <p class="muted">Energetyka, III rok, mgr inż. Marcin Okarmus | zajęcia zdalne, praca indywidualna, karta oddawana</p>
+  </div>
+  <div class="acr"><b>PV</b>: fotowoltaika (photovoltaics)</div>
+  <aside class="notes">
+    <p><b>Ćwiczenie 4</b> sprawdza teczkę dokumentów mikroinstalacji fotowoltaicznej z magazynem energii: typ modułu wg kodeksu sieci, tryb przyłączenia, certyfikat falownika, wymagania ppoż., moc oddawana do sieci oraz zachowanie falownika w sieci. Każdy numer albumu daje inny przypadek. Materiał uzupełnia wykład 5.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-start" data-blok="Ćwiczenie 4 | teczka przyłączenia">
+  <div class="kicker">Rozgrzewka | odpowiedz na czacie</div>
+  <h2>Klient kupił falownik w listopadzie. Certyfikat sieciowy wg starej wersji zasad (1.2).<br>Zgłoszenie składa 8 stycznia. Przejdzie?</h2>
+  <div class="you"><details><summary>odpowiedź</summary><p><b>Nie.</b> Dla zgłoszeń od 1.01.2027 operator przyjmie tylko certyfikat wg wersji 1.3. Liczy się data <b>zgłoszenia</b>, nie data zakupu ani „data ważności” na certyfikacie.</p><p>Co zrobić: zgłosić do 31.12.2026 albo wymienić falownik na taki z aktualnego wykazu PTPiREE.</p></details></div>
+  <p class="info"><span class="src">[WIPWC, GLOB]</span></p>
+  <div class="acr"><b>PTPiREE</b>: Polskie Towarzystwo Przesyłu i Rozdziału Energii Elektrycznej (stowarzyszenie operatorów sieci)</div>
+  <aside class="notes">
+    <p><b>Certyfikat falownika a data zgłoszenia.</b> Dla mikroinstalacji (moduły typu A), dla których zgłoszenie zostanie złożone lub warunki przyłączenia wydane od 1 stycznia 2027 r., operatorzy nie przyjmą falowników z certyfikatem wg wersji 1.2 zasad PTPiREE (WiPWC); wymagana jest wersja 1.3. Decyduje data zgłoszenia, nie data zakupu falownika ani data ważności wpisana na certyfikacie [WIPWC, GLOB].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[WIPWC]</b> Gramwzielone.pl (6.10.2026, akt. 1.12.2026): certyfikaty falowników wg PTPiREE WiPWC 1.2 - dla typu A z warunkami lub zgłoszeniem od 1.01.2027 nieakceptowane; wymagane certyfikaty wg WiPWC 1.3 od jednostek akredytowanych wg EN ISO/IEC 17065: <a href="https://www.gramwzielone.pl/energia-sloneczna/20380023/montaz-falownika-certyfikat-ptpiree" target="_blank">https://www.gramwzielone.pl/energia-sloneczna/20380023/montaz-falownika-certyfikat-ptpiree</a></li><li><b>[GLOB]</b> Globenergia.pl: Masz już falownik lub magazyn energii? Po tych zmianach możesz mieć problem z przyłączeniem (koniec akceptacji certyfikatów wg WiPWC 1.2 z 31.12.2026; dla typu A od 1.01.2027 wymagane WiPWC 1.3): <a href="https://globenergia.pl/masz-juz-falownik-lub-magazyn-energii-po-tych-zmianach-mozesz-miec-problem-z-przylaczeniem/" target="_blank">https://globenergia.pl/masz-juz-falownik-lub-magazyn-energii-po-tych-zmianach-mozesz-miec-problem-z-przylaczeniem/</a></li></ul>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-przyklad" data-blok="Ćwiczenie 4 | teczka przyłączenia">
+  <div class="kicker">Przykład | robimy razem, typujcie na czacie</div>
+  <h2>Dom: PV 9,6 kW + osobny falownik magazynu 5 kW</h2>
+  <div class="cols">
+    <div class="card"><h3>Teczka</h3><ul><li>moc z warunków przyłączenia domu: <b>14 kW</b></li><li>data zgłoszenia: <b>8.01.2027</b></li><li>certyfikat falownika PV: wg <b>1.3</b></li><li>uzgodnienie z rzeczoznawcą ppoż.: <b>jest</b></li></ul></div>
+    <div class="card"><h3>Sprawdzamy</h3>
+      <details><summary>typ RfG, mikroinstalacja?</summary><p>9,6 kW: typ <b>A</b>, mikroinstalacja <b>tak</b></p></details>
+      <details><summary>zgłoszenie czy wniosek?</summary><p>9,6 ≤ 14 kW: <b>zgłoszenie</b></p></details>
+      <details><summary>ppoż.?</summary><p>9,6 &gt; 6,5 kW: <b>wymagane</b>, a uzgodnienie jest</p></details>
+      <details><summary>moc oddawana naraz</summary><p>9,6 + 5 = <b>14,6 kW</b> &gt; 14 kW: <b>ryzyko odrzucenia</b></p></details>
+      <details><summary>wniosek</summary><p>W tej postaci <b>nie składać</b>. Poprawka: jeden falownik hybrydowy albo ograniczenie mocy oddawanej, opisane w dokumentacji.</p></details></div>
+  </div>
+  <p class="info"><span class="src">[RFGPL, PE7, PB29, MAGOSD]</span></p>
+  <div class="acr"><b>PV</b>: fotowoltaika (photovoltaics) | <b>ppoż.</b>: przeciwpożarowy (zabezpieczenia przeciwpożarowe) | <b>RfG</b>: Requirements for Generators: kodeks sieci NC RfG, rozporządzenie (UE) 2016/631</div>
+  <aside class="notes">
+    <p><b>Przykład.</b> Dom z PV 9,6 kW i osobnym falownikiem magazynu 5 kW; moc z warunków przyłączenia 14 kW; zgłoszenie 8.01.2027; certyfikat wg wersji 1.3; uzgodnienie ppoż. jest.</p>
+<ul><li>9,6 kW: typ A, mikroinstalacja [RFGPL];</li><li>9,6 ≤ 14 kW: przyłączenie na zgłoszenie [PE7];</li><li>9,6 &gt; 6,5 kW: uzgodnienie z rzeczoznawcą ppoż. i zawiadomienie PSP wymagane [PB29];</li><li>moc, którą układ może oddać naraz: 9,6 + 5 = 14,6 kW &gt; 14 kW: operator może odrzucić zgłoszenie [MAGOSD].</li></ul>
+<p><b>Wniosek:</b> przed złożeniem zmienić układ (falownik hybrydowy) albo ustawić i opisać w dokumentacji ograniczenie mocy oddawanej do sieci.</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[RFGPL]</b> ENERGA-OPERATOR: Kodeks sieci RfG - progi mocy typów A-D w Polsce (A: 0,8 kW-200 kW, B: 200 kW-10 MW, C: 10-75 MW, D: od 75 MW, poniżej 110 kV; przyłączenie ≥ 110 kV - typ D), procedury przyłączenia: <a href="https://energa-operator.pl/przylaczenie-do-sieci/kodeksy-sieciowe/rfg" target="_blank">https://energa-operator.pl/przylaczenie-do-sieci/kodeksy-sieciowe/rfg</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. - Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku - umowa); wersja z ostatnią zmianą 16.06.2026: <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li><li><b>[PB29]</b> Prawo budowlane, art. 29 ust. 4 pkt 3 lit. c - urządzenia fotowoltaiczne do 150 kW bez pozwolenia i zgłoszenia; powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie PSP, plan dla ekip ratowniczych (wersja z ostatnią zmianą 27.05.2026): <a href="https://dlajurysty.pl/prawo/art/29prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/29prawo-budowlane</a></li><li><b>[MAGOSD]</b> Gramwzielone.pl: Jak OSD odrzuca zgłoszenia mikroinstalacji z magazynem energii? (magazyn traktowany jako dodatkowe źródło oddające moc do sieci): <a href="https://www.gramwzielone.pl/energia-sloneczna/20280379/jak-osd-odrzuca-zgloszenia-mikroinstalacji-z-magazynem-energii" target="_blank">https://www.gramwzielone.pl/energia-sloneczna/20280379/jak-osd-odrzuca-zgloszenia-mikroinstalacji-z-magazynem-energii</a></li></ul>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-jak" data-blok="Ćwiczenie 4 | teczka przyłączenia">
+  <div class="kicker">Jak pracować</div>
+  <h2>Karta: pięć zadań, 20 punktów</h2>
+  <div class="cols">
+    <div class="card"><ol><li>pobierz <b>C4_Karta_teczka.html</b>, otwórz w przeglądarce (nie w podglądzie Teams)</li><li>wpisz imię, nazwisko, numer albumu, kliknij „Generuj moje zadania”</li><li>wypełnij zadania (zapisuje się samo)</li><li>„Zapisz plik z odpowiedziami”: pobierze się <b>SOZ_Teczka_&lt;album&gt;.html</b></li><li>oddaj w Teams → Zadania „Teczka przyłączenia PV”</li></ol></div>
+    <div class="card"><h3>Zadania</h3><ol><li>typ RfG i mikroinstalacja: 5 obiektów</li><li>teczka klienta: tryb, certyfikat, ppoż., moc oddawana</li><li>kto wystawia który dokument</li><li>dziennik zdarzeń falownika: zgodne czy nie</li><li>wniosek: składać czy poprawić</li></ol></div>
+  </div>
+  <p class="info">termin: niedziela 20.12.2026, 23:59<br>na zajęciach ok. 20 min pracy</p>
+  <div class="acr"><b>PV</b>: fotowoltaika (photovoltaics) | <b>RfG</b>: Requirements for Generators: kodeks sieci NC RfG, rozporządzenie (UE) 2016/631 | <b>ppoż.</b>: przeciwpożarowy (zabezpieczenia przeciwpożarowe)</div>
+  <aside class="notes">
+    <p><b>Jak pracować:</b> pobierz C4_Karta_teczka.html, otwórz w przeglądarce, wpisz dane i numer albumu, wypełnij zadania, zapisz plik SOZ_Teczka_&lt;album&gt;.html i oddaj go w Teams → Zadania. Termin: niedziela 20.12.2026, 23:59.</p>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-praca" data-blok="Ćwiczenie 4 | teczka przyłączenia">
+  <div class="kicker">Praca własna | ok. 20 min</div>
+  <h2>Ściąga</h2>
+  <div class="card"><table class="cmp sciaga"><tr><td><b>typ RfG</b></td><td>poniżej 0,8 kW: poza typami | A: 0,8-200 kW | B: 200 kW-10 MW | C: 10-75 MW | D: od 75 MW</td><td class="muted">przyłączenie do sieci 110 kV lub wyższej: zawsze D</td></tr><tr><td><b>mikroinstalacja</b></td><td>OZE do 50 kW (sieć poniżej 110 kV)</td><td class="muted">od 0,8 kW jest typu A; ale 150 kW to typ A i NIE mikroinstalacja</td></tr><tr><td><b>zgłoszenie</b></td><td>moc PV nie większa niż moc z warunków przyłączenia obiektu</td><td class="muted">większa: wniosek o warunki przyłączenia i umowa</td></tr><tr><td><b>ppoż.</b></td><td>PV powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ppoż. + zawiadomienie PSP</td><td class="muted">do 6,5 kW: nie wymagane</td></tr><tr><td><b>certyfikat</b></td><td>zgłoszenie do 31.12.2026: wersja 1.2 lub 1.3 | od 1.01.2027: tylko 1.3</td><td class="muted">liczy się data zgłoszenia, nie zakupu</td></tr><tr><td><b>magazyn</b></td><td>dwa osobne falowniki: moc PV + moc magazynu | hybryda z opisanym ograniczeniem: ta granica</td><td class="muted">więcej niż moc z warunków: ryzyko odrzucenia</td></tr><tr><td><b>częstotliwość</b></td><td>49-51 Hz: praca ciągła | 47,5-49 Hz i 51-51,5 Hz: co najmniej 30 min</td><td class="muted">wcześniejsze odłączenie: niezgodne</td></tr><tr><td><b>ponowne załączenie</b></td><td>co najmniej 60 s po powrocie napięcia</td><td class="muted"></td></tr><tr><td><b>narastanie mocy</b></td><td>maks. 10% mocy na minutę</td><td class="muted">czyli od 0 do 100% co najmniej 10 min</td></tr><tr><td><b>zabezpieczenia</b></td><td>nadnapięcie: odłączenie OK | zanik sieci: musi się odłączyć</td><td class="muted">praca dalej po zaniku sieci: niezgodne</td></tr></table></div>
+  <p class="info">pytania na czacie; ten slajd zostaje na ekranie <span class="src">[RFGPL, PE7, PB29, WIPWC, MAGOSD, MIKRO]</span></p>
+  <div class="acr"><b>RfG</b>: Requirements for Generators: kodeks sieci NC RfG, rozporządzenie (UE) 2016/631 | <b>OZE</b>: odnawialne źródła energii | <b>PV</b>: fotowoltaika (photovoltaics) | <b>ppoż.</b>: przeciwpożarowy (zabezpieczenia przeciwpożarowe) | <b>PSP</b>: Państwowa Straż Pożarna</div>
+  <aside class="notes">
+    <p><b>Ściąga:</b> typy RfG w Polsce: A 0,8-200 kW, B 200 kW-10 MW, C 10-75 MW, D od 75 MW lub przy przyłączeniu 110 kV i wyżej [RFGPL]; mikroinstalacja do 50 kW, na zgłoszenie, jeśli moc nie przekracza mocy z warunków przyłączenia [PE7]; PV powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ppoż. i zawiadomienie PSP [PB29]; certyfikat: od 1.01.2027 tylko wersja 1.3 [WIPWC]; magazyn: liczy się moc, jaką układ może oddać do sieci naraz [MAGOSD]; falownik: praca ciągła 49-51 Hz, 47,5-49 i 51-51,5 Hz co najmniej 30 min, ponowne załączenie po co najmniej 60 s, narastanie mocy maks. 10% na minutę, obowiązkowe odłączenie po zaniku napięcia sieci [MIKRO].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[RFGPL]</b> ENERGA-OPERATOR: Kodeks sieci RfG - progi mocy typów A-D w Polsce (A: 0,8 kW-200 kW, B: 200 kW-10 MW, C: 10-75 MW, D: od 75 MW, poniżej 110 kV; przyłączenie ≥ 110 kV - typ D), procedury przyłączenia: <a href="https://energa-operator.pl/przylaczenie-do-sieci/kodeksy-sieciowe/rfg" target="_blank">https://energa-operator.pl/przylaczenie-do-sieci/kodeksy-sieciowe/rfg</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. - Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku - umowa); wersja z ostatnią zmianą 16.06.2026: <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li><li><b>[PB29]</b> Prawo budowlane, art. 29 ust. 4 pkt 3 lit. c - urządzenia fotowoltaiczne do 150 kW bez pozwolenia i zgłoszenia; powyżej 6,5 kW: uzgodnienie z rzeczoznawcą ds. zabezpieczeń przeciwpożarowych, zawiadomienie PSP, plan dla ekip ratowniczych (wersja z ostatnią zmianą 27.05.2026): <a href="https://dlajurysty.pl/prawo/art/29prawo-budowlane" target="_blank">https://dlajurysty.pl/prawo/art/29prawo-budowlane</a></li><li><b>[WIPWC]</b> Gramwzielone.pl (6.10.2026, akt. 1.12.2026): certyfikaty falowników wg PTPiREE WiPWC 1.2 - dla typu A z warunkami lub zgłoszeniem od 1.01.2027 nieakceptowane; wymagane certyfikaty wg WiPWC 1.3 od jednostek akredytowanych wg EN ISO/IEC 17065: <a href="https://www.gramwzielone.pl/energia-sloneczna/20380023/montaz-falownika-certyfikat-ptpiree" target="_blank">https://www.gramwzielone.pl/energia-sloneczna/20380023/montaz-falownika-certyfikat-ptpiree</a></li><li><b>[MAGOSD]</b> Gramwzielone.pl: Jak OSD odrzuca zgłoszenia mikroinstalacji z magazynem energii? (magazyn traktowany jako dodatkowe źródło oddające moc do sieci): <a href="https://www.gramwzielone.pl/energia-sloneczna/20280379/jak-osd-odrzuca-zgloszenia-mikroinstalacji-z-magazynem-energii" target="_blank">https://www.gramwzielone.pl/energia-sloneczna/20280379/jak-osd-odrzuca-zgloszenia-mikroinstalacji-z-magazynem-energii</a></li><li><b>[MIKRO]</b> Rozporządzenie MKiŚ z 31 maja 2023 r. w sprawie wymagań technicznych, warunków przyłączania oraz współpracy mikroinstalacji z systemem elektroenergetycznym (Dz.U. 2023 poz. 1098) - § 2 i załącznik nr 1 (częstotliwość, zabezpieczenia, RS485, moc bierna, uruchomienie, ochrona nastaw): <a href="https://eli.gov.pl/eli/DU/2023/1098/ogl" target="_blank">https://eli.gov.pl/eli/DU/2023/1098/ogl</a></li></ul>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-omow" data-blok="Ćwiczenie 4 | teczka przyłączenia">
+  <div class="kicker">Omówienie | typowe błędy</div>
+  <h2>Na co uważać</h2>
+  <div class="cols">
+    <div class="you"><h3>Liczby i progi</h3><ul><li>150 kW to typ <b>A</b>, ale <b>nie</b> mikroinstalacja; panel balkonowy 0,5 kW to mikroinstalacja poza typami RfG</li><li>farma przyłączona do 110 kV to typ <b>D</b> nawet przy małej mocy</li><li>dwa osobne falowniki: moce się <b>sumują</b></li></ul></div>
+    <div class="you"><h3>Daty i zachowanie falownika</h3><ul><li>liczy się data <b>zgłoszenia</b>, nie zakupu</li><li>odłączenie przy nadnapięciu to <b>nie</b> usterka</li><li>praca po zaniku sieci to poważna niezgodność: zagrożenie dla montera na „wyłączonej” linii</li></ul></div>
+  </div>
+  <p class="info">termin oddania pliku: niedziela 20.12.2026, 23:59<br>następne zajęcia: wykład 6, efektywność energetyczna</p>
+  <div class="acr"><b>RfG</b>: Requirements for Generators: kodeks sieci NC RfG, rozporządzenie (UE) 2016/631</div>
+  <aside class="notes">
+    <p><b>Typowe błędy:</b> mylenie typu A z mikroinstalacją (moduł 150 kW jest typu A, ale nie jest mikroinstalacją) [RFGPL, PE7]; pomijanie przyłączenia do 110 kV (zawsze typ D) [RFGPL]; liczenie daty zakupu zamiast daty zgłoszenia przy certyfikacie [WIPWC]; pomijanie mocy magazynu przy osobnych falownikach [MAGOSD]; uznawanie odłączenia przy nadnapięciu za usterkę [URE]; niedocenianie pracy po zaniku napięcia sieci (falownik musi się odłączyć) [MIKRO].</p><p style="margin-top:.6em"><b>Źródła do slajdu:</b></p><ul class="srcl"><li><b>[RFGPL]</b> ENERGA-OPERATOR: Kodeks sieci RfG - progi mocy typów A-D w Polsce (A: 0,8 kW-200 kW, B: 200 kW-10 MW, C: 10-75 MW, D: od 75 MW, poniżej 110 kV; przyłączenie ≥ 110 kV - typ D), procedury przyłączenia: <a href="https://energa-operator.pl/przylaczenie-do-sieci/kodeksy-sieciowe/rfg" target="_blank">https://energa-operator.pl/przylaczenie-do-sieci/kodeksy-sieciowe/rfg</a></li><li><b>[PE7]</b> Ustawa z 10 kwietnia 1997 r. - Prawo energetyczne, art. 7 ust. 8 pkt 3 lit. b (brak opłaty za przyłączenie mikroinstalacji) i ust. 8d4 (przyłączenie na zgłoszenie, gdy moc mikroinstalacji nie jest większa niż określona w warunkach przyłączenia; w innym przypadku - umowa); wersja z ostatnią zmianą 16.06.2026: <a href="https://dlajurysty.pl/prawo/art/7prawo-energetyczne" target="_blank">https://dlajurysty.pl/prawo/art/7prawo-energetyczne</a></li><li><b>[WIPWC]</b> Gramwzielone.pl (6.10.2026, akt. 1.12.2026): certyfikaty falowników wg PTPiREE WiPWC 1.2 - dla typu A z warunkami lub zgłoszeniem od 1.01.2027 nieakceptowane; wymagane certyfikaty wg WiPWC 1.3 od jednostek akredytowanych wg EN ISO/IEC 17065: <a href="https://www.gramwzielone.pl/energia-sloneczna/20380023/montaz-falownika-certyfikat-ptpiree" target="_blank">https://www.gramwzielone.pl/energia-sloneczna/20380023/montaz-falownika-certyfikat-ptpiree</a></li><li><b>[MAGOSD]</b> Gramwzielone.pl: Jak OSD odrzuca zgłoszenia mikroinstalacji z magazynem energii? (magazyn traktowany jako dodatkowe źródło oddające moc do sieci): <a href="https://www.gramwzielone.pl/energia-sloneczna/20280379/jak-osd-odrzuca-zgloszenia-mikroinstalacji-z-magazynem-energii" target="_blank">https://www.gramwzielone.pl/energia-sloneczna/20280379/jak-osd-odrzuca-zgloszenia-mikroinstalacji-z-magazynem-energii</a></li><li><b>[URE]</b> URE: Fotowoltaika - dlaczego panele wyłączają się w słoneczne dni (wzrost napięcia w sieci nN, zabezpieczenie nadnapięciowe falownika): <a href="https://ure.gov.pl/pl/urzad/informacje-ogolne/aktualnosci/10971,Fotowoltaika-dlaczego-panele-wylaczaja-sie-w-sloneczne-dni.pdf" target="_blank">https://ure.gov.pl/pl/urzad/informacje-ogolne/aktualnosci/10971,Fotowoltaika-dlaczego-panele-wylaczaja-sie-w-sloneczne-dni.pdf</a></li><li><b>[MIKRO]</b> Rozporządzenie MKiŚ z 31 maja 2023 r. w sprawie wymagań technicznych, warunków przyłączania oraz współpracy mikroinstalacji z systemem elektroenergetycznym (Dz.U. 2023 poz. 1098) - § 2 i załącznik nr 1 (częstotliwość, zabezpieczenia, RS485, moc bierna, uruchomienie, ochrona nastaw): <a href="https://eli.gov.pl/eli/DU/2023/1098/ogl" target="_blank">https://eli.gov.pl/eli/DU/2023/1098/ogl</a></li></ul>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '-'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'- koniec -';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_soz_c4','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body></html>
