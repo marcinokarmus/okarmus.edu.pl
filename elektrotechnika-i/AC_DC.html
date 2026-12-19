@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektrotechnika I: AC czy DC?</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --fg:#1d2330; --muted:#5d6675; --grid:#d9dce2;
+  --accent:#1f6fd1; --accent2:#e2741d; --accent3:#1f9a5a; --danger:#d23b3b; --violet:#7a4cc9; --gold:#c49a00;
+  --chip:#eef2f8;
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --panel:#1b2029; --fg:#e9edf3; --muted:#9aa4b4; --grid:#323a47;
+  --accent:#5aa2ff; --accent2:#ff9a4a; --accent3:#43c785; --danger:#ff6464; --violet:#ae8cff; --gold:#e8c040;
+  --chip:#232a36;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:3.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.4vh;overflow:auto}
+.slide.active{display:flex}
+.kicker{font-size:clamp(13px,1.05vw,18px);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(32px,4.4vw,76px);margin:0;line-height:1.05}
+h2{font-size:clamp(24px,2.8vw,46px);margin:0;line-height:1.1}
+p,li,td,th,label,.txt{font-size:clamp(16px,1.45vw,25px);line-height:1.4}
+p{margin:.2em 0}
+ul,ol{margin:.2em 0;padding-left:1.3em} li{margin:.2em 0}
+.muted{color:var(--muted)}
+.big{font-size:clamp(21px,2vw,34px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:start}
+.cols.c3{grid-template-columns:1fr 1fr 1fr}
+.cols.c64{grid-template-columns:1.5fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.5fr}
+.card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;padding:1.2vh 1.2vw}
+.card h3{margin:.1em 0 .3em;font-size:clamp(17px,1.5vw,27px)}
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.25vw,21px)}
+.def{border-left:6px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9vh 1.3vw}
+.def p{font-size:clamp(17px,1.6vw,28px)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:clamp(20px,2.1vw,36px);background:var(--panel);border:2px solid var(--grid);border-radius:12px;padding:.25em .7em;display:inline-block}
+canvas.viz{width:100%;height:44vh;display:block;background:var(--panel);border:1px solid var(--grid);border-radius:14px}
+canvas.short{height:30vh}
+canvas.tall{height:54vh}
+canvas.mini{height:19vh;margin:.4vh 0}
+.ctrl{display:flex;gap:.9vw;align-items:center;flex-wrap:wrap}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-size:clamp(14px,1.2vw,20px)}
+input[type=range]{width:clamp(140px,14vw,280px);accent-color:var(--accent);height:28px}
+input[type=checkbox]{width:1.2em;height:1.2em;accent-color:var(--accent3)}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:clamp(14px,1.2vw,20px);padding:.3em .7em;border-radius:10px;border:1px solid var(--grid);background:var(--panel);color:var(--fg)}
+input[type=number]{width:6.5em}
+button,select{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.res{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent3);font-size:clamp(20px,2vw,34px)}
+.bad{color:var(--danger);font-weight:800}
+.info{font-size:clamp(14px,1.2vw,20px);color:var(--muted)}
+.info b{color:var(--fg)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--grid);padding:.3em .55em;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--grid);border-left:6px solid var(--accent2);border-radius:12px;padding:.9vh 1.2vw}
+.ex h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent2)}
+.ex ol li{display:none}
+.ex ol li.on{display:list-item}
+.ex .step{margin-top:.4em}
+.you{background:var(--panel);border:1px dashed var(--accent3);border-radius:12px;padding:.8vh 1.2vw}
+.you h3{margin:0 0 .3em;font-size:clamp(16px,1.45vw,25px);color:var(--accent3)}
+details summary{cursor:pointer;font-weight:600;font-size:clamp(15px,1.3vw,22px)}
+details p{color:var(--accent3);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw}
+.plan .card{border-top:6px solid var(--accent)}
+.plan .card:nth-child(2){border-top-color:var(--accent2)}
+.plan .card:nth-child(3){border-top-color:var(--accent3)}
+.plan .card:nth-child(4){border-top-color:var(--violet)}
+.plan .time{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:clamp(13px,1.1vw,18px)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr button{display:block;text-align:center;font-weight:700;border-width:2px;padding:.55em .5em;font-size:clamp(14px,1.25vw,21px)}
+.pyr button.sel{box-shadow:0 0 0 4px var(--accent2)}
+.chain{display:flex;align-items:stretch;gap:.4vw;flex-wrap:wrap}
+.chain button{flex:1;min-width:110px;text-align:center;font-weight:700;padding:.6em .4em;font-size:clamp(13px,1.1vw,19px);line-height:1.25}
+.chain .arr{align-self:center;color:var(--muted);font-size:clamp(18px,1.8vw,30px)}
+.chain button small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+.chain button.sel small{color:#fff}
+.title-wrap{margin:auto 0;display:flex;flex-direction:column;gap:2vh}
+.hint{position:fixed;right:1.2vw;top:1vh;font-size:13px;color:var(--muted);opacity:.7}
+#bar{position:fixed;left:0;right:0;bottom:0;height:6vh;min-height:44px;display:flex;align-items:center;gap:.8vw;padding:0 1.2vw;background:var(--panel);border-top:1px solid var(--grid);z-index:10}
+#bar button{padding:.2em .7em}
+#prog{flex:1;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+#prog div{height:100%;background:var(--accent);width:0}
+#cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-width:5ch;text-align:right}
+#blk{color:var(--muted);font-size:15px;white-space:nowrap}
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:6vh;max-height:42vh;overflow:auto;background:var(--panel);border-top:3px solid var(--accent2);padding:1.2vh 2vw;display:none;z-index:9;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+#notes.show{display:block}
+#notes, #notes *{font-size:clamp(14px,1.12vw,19px)}
+@media (max-width:800px){.cols,.cols.c3,.cols.c64,.cols.c46,.plan{grid-template-columns:1fr}}
+
+.card p,.card li,.card td,.card th{font-size:clamp(14px,1.3vw,22px)}
+table.cmp td,table.cmp th{font-size:clamp(13px,1.2vw,20px)}
+table.cmp td:first-child{font-weight:600}
+table.mini td{font-size:clamp(12px,1vw,17px);padding:.12em .4em}
+svg.dia{width:100%;height:auto;display:block;max-height:50vh}
+svg.dia text{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.formula{font-size:clamp(17px,1.65vw,28px)!important}
+.dev{display:flex;align-items:center;gap:.6vw;margin:.5vh 0;font-size:clamp(14px,1.25vw,21px)}
+.dev input{width:1.3em;height:1.3em}
+#rc-ctl select{min-width:7.5em}
+
+.cols.c4{grid-template-columns:repeat(4,1fr)}
+svg.stages .st{display:none} svg.stages .st.on{display:inline}
+@media (max-width:800px){.cols.c4{grid-template-columns:1fr}}
+
+#rc-out,#rl-out{margin:.3vh 0}
+#rc-out .val,#rl-out .val{margin-right:.2em}
+.sep{color:var(--muted);margin:0 .7em;font-weight:300}
+
+#ac-out,#tri-out{margin:.3vh 0}
+#tri-out .val{margin-right:.2em}
+input[type=range]{width:14em;vertical-align:middle}
+#ac-out .val{margin-right:.2em}
+.sep{color:var(--muted);margin:0 .7em;font-weight:300}
+
+#kp-out{margin:.3vh 0}
+.acr{margin-top:1.2vh;padding-top:.6vh;border-top:1px solid var(--grid);color:var(--muted);font-size:clamp(11px,.85vw,15px);line-height:1.35}
+.acr b{color:var(--fg)}
+.v-sa{stroke:var(--accent)}.v-fa{fill:var(--accent)}.v-so{stroke:var(--accent2)}.v-fo{fill:var(--accent2)}.v-sg{stroke:var(--accent3)}.v-fg{fill:var(--accent3)}.v-sr{stroke:var(--danger)}.v-fr{fill:var(--danger)}.v-sv{stroke:var(--violet)}.v-fv{fill:var(--violet)}.v-sm{stroke:var(--muted)}.v-fm{fill:var(--muted)}.v-sf{stroke:var(--fg)}.v-ff{fill:var(--fg)}.v-sy{stroke:var(--gold)}.v-fy{fill:var(--gold)}
+.v-sc{stroke:var(--chip)}.v-fc{fill:var(--chip)}.v-fp{fill:var(--panel)}
+svg.dia .v-l{fill:none;stroke-linecap:round;stroke-linejoin:round}
+svg.dia .v-t{font-size:16px;font-weight:700}
+svg.dia .v-t:not([class*="v-f"]){fill:var(--fg)}
+svg.dia .v-ts{font-size:13px;font-weight:500}
+svg.dia .v-ts:not([class*="v-f"]){fill:var(--muted)}
+svg.dia .v-tb{font-weight:800}
+.v-dash{stroke-dasharray:6 6}
+.v-flow{stroke-dasharray:12 12;animation:vflow 1.1s linear infinite}
+.v-flowr{animation-direction:reverse}
+@keyframes vflow{to{stroke-dashoffset:-24}}
+.icons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2vw}
+.icons svg.dia{max-height:17vh}
+#st-out,#ld-out,#pr-out,#ko-out{margin:.3vh 0}
+</style>
+</head>
+<body>
+
+<div class="hint">← → przewijanie | N notatki | S notatki w osobnym oknie | F pełny ekran | T motyw</div>
+
+<!-- 1 -->
+<section class="slide" id="s-title" data-blok="AC czy DC | historia">
+  <div class="kicker">Elektrotechnika I | Energetyka, I rok</div>
+  <h1>AC czy DC?<br>Sieć na prąd przemienny, pociąg PKP na prąd stały</h1>
+  <svg class="dia" viewBox="0 0 1000 310" style="max-height:42vh"><polyline points="104.0,262.0 140.0,82.0 176.0,262.0" class="v-l v-sm " style="stroke-width:3"/><line x1="82.4" y1="120.4" x2="197.6" y2="120.4" class="v-l v-sm " style="stroke-width:3"/><line x1="94.4" y1="160.0" x2="185.6" y2="160.0" class="v-l v-sm " style="stroke-width:3"/><polyline points="113.6,208.0 156.8,160.0 128.0,120.4" class="v-l v-sm " style="stroke-width:1.6"/><polyline points="166.4,208.0 123.2,160.0 152.0,120.4" class="v-l v-sm " style="stroke-width:1.6"/><path d="M198 120 Q340 160 480 128" class="v-l v-sm " style="stroke-width:2"/><path d="M186 160 Q340 196 480 166" class="v-l v-sm " style="stroke-width:2"/><polyline points="220.0,225.0 222.1,221.9 224.2,218.8 226.2,215.7 228.3,212.8 230.4,210.0 232.5,207.4 234.6,204.9 236.7,202.7 238.8,200.7 240.8,199.0 242.9,197.6 245.0,196.5 247.1,195.7 249.2,195.2 251.2,195.0 253.3,195.2 255.4,195.7 257.5,196.5 259.6,197.6 261.7,199.0 263.8,200.7 265.8,202.7 267.9,204.9 270.0,207.4 272.1,210.0 274.2,212.8 276.2,215.7 278.3,218.8 280.4,221.9 282.5,225.0 284.6,228.1 286.7,231.2 288.8,234.3 290.8,237.2 292.9,240.0 295.0,242.6 297.1,245.1 299.2,247.3 301.2,249.3 303.3,251.0 305.4,252.4 307.5,253.5 309.6,254.3 311.7,254.8 313.8,255.0 315.8,254.8 317.9,254.3 320.0,253.5 322.1,252.4 324.2,251.0 326.2,249.3 328.3,247.3 330.4,245.1 332.5,242.6 334.6,240.0 336.7,237.2 338.8,234.3 340.8,231.2 342.9,228.1 345.0,225.0 347.1,221.9 349.2,218.8 351.2,215.7 353.3,212.8 355.4,210.0 357.5,207.4 359.6,204.9 361.7,202.7 363.8,200.7 365.8,199.0 367.9,197.6 370.0,196.5 372.1,195.7 374.2,195.2 376.2,195.0 378.3,195.2 380.4,195.7 382.5,196.5 384.6,197.6 386.7,199.0 388.8,200.7 390.8,202.7 392.9,204.9 395.0,207.4 397.1,210.0 399.2,212.8 401.2,215.7 403.3,218.8 405.4,221.9 407.5,225.0 409.6,228.1 411.7,231.2 413.8,234.3 415.8,237.2 417.9,240.0 420.0,242.6 422.1,245.1 424.2,247.3 426.2,249.3 428.3,251.0 430.4,252.4 432.5,253.5 434.6,254.3 436.7,254.8 438.8,255.0 440.8,254.8 442.9,254.3 445.0,253.5 447.1,252.4 449.2,251.0 451.2,249.3 453.3,247.3 455.4,245.1 457.5,242.6 459.6,240.0 461.7,237.2 463.8,234.3 465.8,231.2 467.9,228.1 470.0,225.0" class="v-l v-so " style="stroke-width:4"/><text x="345" y="292" text-anchor="middle" class="v-t v-fo" style="font-size:18px">sieć: prąd przemienny 50 Hz</text><text x="510" y="175" text-anchor="middle" class="v-tb v-fv" style="font-size:70px">?</text><path d="M560 44 Q760 66 960 44" class="v-l v-sm " style="stroke-width:2"/><line x1="560" y1="62" x2="960" y2="62" class="v-l v-sm " style="stroke-width:2.5"/><line x1="600" y1="49.36" x2="600" y2="62" class="v-l v-sm " style="stroke-width:1.2"/><line x1="660" y1="49.6" x2="660" y2="62" class="v-l v-sm " style="stroke-width:1.2"/><line x1="720" y1="49.84" x2="720" y2="62" class="v-l v-sm " style="stroke-width:1.2"/><line x1="780" y1="49.92" x2="780" y2="62" class="v-l v-sm " style="stroke-width:1.2"/><line x1="840" y1="49.68" x2="840" y2="62" class="v-l v-sm " style="stroke-width:1.2"/><line x1="900" y1="49.44" x2="900" y2="62" class="v-l v-sm " style="stroke-width:1.2"/><polyline points="742.0,150.0 782.0,108.0 748.0,64.0" class="v-l v-sf " style="stroke-width:3"/><line x1="722" y1="64" x2="792" y2="64" class="v-l v-sf " style="stroke-width:5"/><rect x="600" y="150" width="320" height="78" rx="22" style="fill:var(--chip);stroke:var(--accent);stroke-width:3" class=""/><rect x="625" y="166" width="40" height="26" rx="4" style="fill:var(--panel);stroke:var(--accent);stroke-width:2" class=""/><rect x="683" y="166" width="40" height="26" rx="4" style="fill:var(--panel);stroke:var(--accent);stroke-width:2" class=""/><rect x="741" y="166" width="40" height="26" rx="4" style="fill:var(--panel);stroke:var(--accent);stroke-width:2" class=""/><rect x="799" y="166" width="40" height="26" rx="4" style="fill:var(--panel);stroke:var(--accent);stroke-width:2" class=""/><rect x="857" y="166" width="40" height="26" rx="4" style="fill:var(--panel);stroke:var(--accent);stroke-width:2" class=""/><circle cx="650" cy="236" r="10" style="fill:var(--panel);stroke:var(--fg);stroke-width:3" class=""/><circle cx="700" cy="236" r="10" style="fill:var(--panel);stroke:var(--fg);stroke-width:3" class=""/><circle cx="820" cy="236" r="10" style="fill:var(--panel);stroke:var(--fg);stroke-width:3" class=""/><circle cx="870" cy="236" r="10" style="fill:var(--panel);stroke:var(--fg);stroke-width:3" class=""/><line x1="570" y1="248" x2="960" y2="248" class="v-l v-sf " style="stroke-width:3"/><line x1="660" y1="270" x2="860" y2="270" class="v-l v-sa " style="stroke-width:5"/><text x="760" y="296" text-anchor="middle" class="v-t v-fa" style="font-size:18px">pociąg PKP: prąd stały 3 kV</text></svg>
+  <p class="big">mgr inż. Marcin Okarmus</p>
+  <div class="acr"><b>AC</b>: prąd przemienny (alternating current) | <b>DC</b>: prąd stały (direct current) | <b>PKP</b>: Polskie Koleje Państwowe</div>
+  <aside class="notes">
+    <p>Sieć elektroenergetyczna w Polsce i prawie na całym świecie pracuje na <b>prądzie przemiennym</b> 50 Hz (w Ameryce Północnej 60 Hz), a polska kolej od 1936 roku jeździ na <b>prądzie stałym 3 kV</b>. Te slajdy wyjaśniają, skąd ten podział, gdzie dziś wraca prąd stały (HVDC) i dlaczego kolej ma kilka systemów zasilania.</p>
+  </aside>
+</section>
+<!-- 2 -->
+<section class="slide" id="s-wojna" data-blok="AC czy DC | historia">
+  <div class="kicker">Wojna prądów i co było potem</div>
+  <h2>Od Edisona do linii ±1100 kV: 140 lat w jednej osi</h2>
+  <svg class="dia" viewBox="0 0 1000 330" style=""><line x1="30" y1="165" x2="970" y2="165" class="v-l v-sm " style="stroke-width:3"/><line x1="62" y1="165" x2="62" y2="112" class="v-l v-sa " style="stroke-width:2"/><circle cx="62" cy="165" r="9" style="fill:var(--accent);stroke:var(--accent);stroke-width:2.5" class=""/><text x="62" y="52" text-anchor="middle" class="v-tb v-fa" style="font-size:19px">1882</text><text x="62" y="76" text-anchor="middle" class="v-t" style="font-size:14px">Edison, Nowy Jork</text><text x="62" y="96" text-anchor="middle" class="v-ts" style="font-size:13px">DC 110 V</text><line x1="150" y1="165" x2="150" y2="205" class="v-l v-so " style="stroke-width:2"/><circle cx="150" cy="165" r="9" style="fill:var(--accent2);stroke:var(--accent2);stroke-width:2.5" class=""/><text x="150" y="235" text-anchor="middle" class="v-tb v-fo" style="font-size:19px">1886</text><text x="150" y="257" text-anchor="middle" class="v-t" style="font-size:14px">transformator</text><text x="150" y="275" text-anchor="middle" class="v-ts" style="font-size:13px">Stanley, Westinghouse</text><line x1="238" y1="165" x2="238" y2="112" class="v-l v-so " style="stroke-width:2"/><circle cx="238" cy="165" r="9" style="fill:var(--accent2);stroke:var(--accent2);stroke-width:2.5" class=""/><text x="238" y="52" text-anchor="middle" class="v-tb v-fo" style="font-size:19px">1888</text><text x="238" y="76" text-anchor="middle" class="v-t" style="font-size:14px">silnik indukcyjny</text><text x="238" y="96" text-anchor="middle" class="v-ts" style="font-size:13px">Tesla</text><line x1="326" y1="165" x2="326" y2="205" class="v-l v-so " style="stroke-width:2"/><circle cx="326" cy="165" r="9" style="fill:var(--accent2);stroke:var(--accent2);stroke-width:2.5" class=""/><text x="326" y="235" text-anchor="middle" class="v-tb v-fo" style="font-size:19px">1891</text><text x="326" y="257" text-anchor="middle" class="v-t" style="font-size:14px">Lauffen-Frankfurt</text><text x="326" y="275" text-anchor="middle" class="v-ts" style="font-size:13px">175 km, 3 fazy</text><line x1="414" y1="165" x2="414" y2="112" class="v-l v-so " style="stroke-width:2"/><circle cx="414" cy="165" r="9" style="fill:var(--accent2);stroke:var(--accent2);stroke-width:2.5" class=""/><text x="414" y="52" text-anchor="middle" class="v-tb v-fo" style="font-size:19px">1896</text><text x="414" y="76" text-anchor="middle" class="v-t" style="font-size:14px">Niagara-Buffalo</text><text x="414" y="96" text-anchor="middle" class="v-ts" style="font-size:13px">AC wygrywa</text><line x1="502" y1="165" x2="502" y2="205" class="v-l v-sv " style="stroke-width:2"/><circle cx="502" cy="165" r="9" style="fill:var(--violet);stroke:var(--violet);stroke-width:2.5" class=""/><text x="502" y="235" text-anchor="middle" class="v-tb v-fv" style="font-size:19px">1936</text><text x="502" y="257" text-anchor="middle" class="v-t" style="font-size:14px">Warszawa</text><text x="502" y="275" text-anchor="middle" class="v-ts" style="font-size:13px">PKP: 3 kV DC</text><line x1="590" y1="165" x2="590" y2="112" class="v-l v-sg " style="stroke-width:2"/><circle cx="590" cy="165" r="9" style="fill:var(--accent3);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="590" y="52" text-anchor="middle" class="v-tb v-fg" style="font-size:19px">1954</text><text x="590" y="76" text-anchor="middle" class="v-t" style="font-size:14px">Gotlandia</text><text x="590" y="96" text-anchor="middle" class="v-ts" style="font-size:13px">pierwsze HVDC</text><line x1="678" y1="165" x2="678" y2="205" class="v-l v-sg " style="stroke-width:2"/><circle cx="678" cy="165" r="9" style="fill:var(--accent3);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="678" y="235" text-anchor="middle" class="v-tb v-fg" style="font-size:19px">lata 70.</text><text x="678" y="257" text-anchor="middle" class="v-t" style="font-size:14px">tyrystory</text><text x="678" y="275" text-anchor="middle" class="v-ts" style="font-size:13px">HVDC tańsze</text><line x1="766" y1="165" x2="766" y2="112" class="v-l v-sg " style="stroke-width:2"/><circle cx="766" cy="165" r="9" style="fill:var(--accent3);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="766" y="52" text-anchor="middle" class="v-tb v-fg" style="font-size:19px">1997</text><text x="766" y="76" text-anchor="middle" class="v-t" style="font-size:14px">tranzystory IGBT</text><text x="766" y="96" text-anchor="middle" class="v-ts" style="font-size:13px">HVDC typu VSC</text><line x1="854" y1="165" x2="854" y2="205" class="v-l v-sg " style="stroke-width:2"/><circle cx="854" cy="165" r="9" style="fill:var(--accent3);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="854" y="235" text-anchor="middle" class="v-tb v-fg" style="font-size:19px">2000</text><text x="854" y="257" text-anchor="middle" class="v-t" style="font-size:14px">SwePol</text><text x="854" y="275" text-anchor="middle" class="v-ts" style="font-size:13px">Polska-Szwecja</text><line x1="942" y1="165" x2="942" y2="112" class="v-l v-sg " style="stroke-width:2"/><circle cx="942" cy="165" r="9" style="fill:var(--accent3);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="942" y="52" text-anchor="middle" class="v-tb v-fg" style="font-size:19px">2019</text><text x="942" y="76" text-anchor="middle" class="v-t" style="font-size:14px">±1100 kV DC</text><text x="942" y="96" text-anchor="middle" class="v-ts" style="font-size:13px">3293 km, Chiny</text><text x="150" y="320" text-anchor="middle" class="v-ts v-fa" style="font-size:14px">DC Edisona</text><text x="330" y="320" text-anchor="middle" class="v-ts v-fo" style="font-size:14px">zwycięstwo AC</text><text x="520" y="320" text-anchor="middle" class="v-ts v-fv" style="font-size:14px">kolej</text><text x="780" y="320" text-anchor="middle" class="v-ts v-fg" style="font-size:14px">powrót DC: elektronika mocy</text></svg>
+  <div class="def"><p>AC wygrało pod koniec XIX wieku, bo miało <b>transformator</b>. DC wróciło do przesyłu dopiero, gdy pojawiła się <b>elektronika mocy</b>, która umie zamieniać AC na DC i z powrotem.</p></div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current) | <b>PKP</b>: Polskie Koleje Państwowe | <b>HVDC</b>: High Voltage Direct Current: przesył prądem stałym wysokiego napięcia | <b>IGBT</b>: Insulated Gate Bipolar Transistor: tranzystor mocy w przekształtnikach | <b>VSC</b>: Voltage Source Converter: przekształtnik napięciowy (na tranzystorach)</div>
+  <aside class="notes">
+    <p><b>1882</b>: Edison uruchamia w Nowym Jorku elektrownię prądu stałego 110 V (Pearl Street). <b>1886</b>: Stanley i Westinghouse pokazują praktyczny system z transformatorem. <b>1888</b>: Tesla patentuje silnik indukcyjny na prąd przemienny. <b>1891</b>: przesył trójfazowy Lauffen-Frankfurt, ok. 175 km. <b>1896</b>: elektrownia wodna Niagara zasila Buffalo prądem przemiennym; to symboliczny koniec „wojny prądów”.</p>
+<p><b>1936</b>: pierwsza elektryfikacja PKP w węźle warszawskim (15.12.1936), system 3 kV DC. <b>1954</b>: pierwsze komercyjne łącze HVDC (Gotlandia, zawory rtęciowe). <b>Lata 70.</b>: tyrystory. <b>1997</b>: pierwsze łącze HVDC z tranzystorami IGBT (typ VSC). <b>2000</b>: łącze SwePol Polska-Szwecja. <b>2018-2019</b>: Changji-Guquan w Chinach, ±1100 kV, 3293 km, 12 GW.</p>
+  </aside>
+</section>
+<!-- 3 -->
+<section class="slide" id="s-edwest" data-blok="AC czy DC | historia">
+  <div class="kicker">Dlaczego AC wygrało w XIX wieku</div>
+  <h2>Edison nie umiał zmienić napięcia. Westinghouse miał transformator</h2>
+  <svg class="dia" viewBox="0 0 1000 336" style=""><text x="20" y="28" text-anchor="start" class="v-t v-fa" style="font-size:19px">Edison: prąd stały 110 V</text><circle cx="150" cy="102" r="62" style="fill:none;stroke:var(--accent);stroke-width:2" class="v-dash"/><rect x="134" y="86" width="32" height="32" rx="3" style="fill:var(--accent);stroke:var(--accent);stroke-width:2.5" class=""/><polygon points="175.2,107.2 188.2,94.2 201.2,107.2" class="v-fm"/><rect x="178.21345956502424" y="107.22976785313091" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="124.1,132.0 137.1,119.0 150.1,132.0" class="v-fm"/><rect x="127.06841732545988" y="131.95940333212175" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="98.3,86.3 111.3,73.3 124.3,86.3" class="v-fm"/><rect x="101.32807229682156" y="86.28943812298041" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="140.5,58.1 153.5,45.1 166.5,58.1" class="v-fm"/><rect x="143.49995933757785" y="58.145744864238054" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><circle cx="380" cy="102" r="62" style="fill:none;stroke:var(--accent);stroke-width:2" class="v-dash"/><rect x="364" y="86" width="32" height="32" rx="3" style="fill:var(--accent);stroke:var(--accent);stroke-width:2.5" class=""/><polygon points="405.2,107.2 418.2,94.2 431.2,107.2" class="v-fm"/><rect x="408.2134595650242" y="107.22976785313091" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="354.1,132.0 367.1,119.0 380.1,132.0" class="v-fm"/><rect x="357.06841732545985" y="131.95940333212175" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="328.3,86.3 341.3,73.3 354.3,86.3" class="v-fm"/><rect x="331.3280722968216" y="86.28943812298041" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="370.5,58.1 383.5,45.1 396.5,58.1" class="v-fm"/><rect x="373.4999593375779" y="58.145744864238054" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><circle cx="610" cy="102" r="62" style="fill:none;stroke:var(--accent);stroke-width:2" class="v-dash"/><rect x="594" y="86" width="32" height="32" rx="3" style="fill:var(--accent);stroke:var(--accent);stroke-width:2.5" class=""/><polygon points="635.2,107.2 648.2,94.2 661.2,107.2" class="v-fm"/><rect x="638.2134595650242" y="107.22976785313091" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="584.1,132.0 597.1,119.0 610.1,132.0" class="v-fm"/><rect x="587.0684173254599" y="131.95940333212175" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="558.3,86.3 571.3,73.3 584.3,86.3" class="v-fm"/><rect x="561.3280722968216" y="86.28943812298041" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="600.5,58.1 613.5,45.1 626.5,58.1" class="v-fm"/><rect x="603.4999593375778" y="58.145744864238054" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><circle cx="840" cy="102" r="62" style="fill:none;stroke:var(--accent);stroke-width:2" class="v-dash"/><rect x="824" y="86" width="32" height="32" rx="3" style="fill:var(--accent);stroke:var(--accent);stroke-width:2.5" class=""/><polygon points="865.2,107.2 878.2,94.2 891.2,107.2" class="v-fm"/><rect x="868.2134595650242" y="107.22976785313091" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="814.1,132.0 827.1,119.0 840.1,132.0" class="v-fm"/><rect x="817.0684173254599" y="131.95940333212175" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="788.3,86.3 801.3,73.3 814.3,86.3" class="v-fm"/><rect x="791.3280722968216" y="86.28943812298041" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><polygon points="830.5,58.1 843.5,45.1 856.5,58.1" class="v-fm"/><rect x="833.4999593375778" y="58.145744864238054" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--muted);stroke-width:2" class=""/><text x="500" y="186" text-anchor="middle" class="v-ts v-fa" style="font-size:14px">napięcie 110 V nie zmienisz: prąd duży, straty I²R duże, zasięg ok. 1-2 km, więc elektrownia w każdej dzielnicy</text><text x="20" y="222" text-anchor="start" class="v-t v-fo" style="font-size:19px">Westinghouse i Tesla: prąd przemienny + transformator</text><rect x="30" y="260" width="60" height="46" rx="3" style="fill:var(--accent2);stroke:var(--accent2);stroke-width:2.5" class=""/><rect x="66" y="236" width="12" height="26" rx="2" style="fill:var(--accent2);stroke:var(--accent2);stroke-width:2.5" class=""/><text x="60" y="326" text-anchor="middle" class="v-ts">elektrownia</text><line x1="96" y1="283" x2="139.6" y2="283.0" class="v-l v-so " style="stroke-width:3"/><polygon points="150.0,283.0 138.1,288.3 138.1,277.7" class="v-fo"/><circle cx="170.65" cy="283" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="189.35" cy="283" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><text x="180" y="326" text-anchor="middle" class="v-ts">podwyższa U</text><line x1="205" y1="283" x2="768" y2="283" class="v-l v-so v-flow" style="stroke-width:5"/><text x="487" y="266" text-anchor="middle" class="v-t v-fo" style="font-size:16px">linia wysokiego napięcia: dziesiątki-setki km</text><text x="487" y="308" text-anchor="middle" class="v-ts">duże U, mały prąd: małe straty I²R</text><circle cx="785.65" cy="283" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="804.35" cy="283" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><text x="795" y="326" text-anchor="middle" class="v-ts">obniża U</text><line x1="820" y1="283" x2="847.6" y2="283.0" class="v-l v-so " style="stroke-width:3"/><polygon points="858.0,283.0 846.1,288.3 846.1,277.7" class="v-fo"/><polygon points="867.0,282.0 880.0,269.0 893.0,282.0" class="v-ff"/><rect x="870" y="282" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--fg);stroke-width:2" class=""/><polygon points="902.0,282.0 915.0,269.0 928.0,282.0" class="v-ff"/><rect x="905" y="282" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--fg);stroke-width:2" class=""/><polygon points="937.0,282.0 950.0,269.0 963.0,282.0" class="v-ff"/><rect x="940" y="282" width="20" height="16" rx="1" style="fill:var(--panel);stroke:var(--fg);stroke-width:2" class=""/><text x="915" y="326" text-anchor="middle" class="v-ts">odbiorcy 230 V</text></svg>
+  <div class="cols c3">
+    <div class="card" style="border-top:6px solid var(--accent2)"><h3>transformator</h3><p>bez części ruchomych, sprawność ok. 99%; podwyższa U do przesyłu i obniża u odbiorcy</p></div>
+    <div class="card" style="border-top:6px solid var(--accent2)"><h3>prądnica synchroniczna</h3><p>wirnik w polu „sam” daje sinusoidę; prądnica DC potrzebuje komutatora, który ogranicza napięcie i moc</p></div>
+    <div class="card" style="border-top:6px solid var(--accent2)"><h3>silnik indukcyjny</h3><p>tani, bez szczotek, idealny dla przemysłu</p></div>
+  </div>
+  <div class="acr"><b>AC</b>: prąd przemienny (alternating current) | <b>DC</b>: prąd stały (direct current)</div>
+  <aside class="notes">
+    <p><b>Edison</b> budował sieci prądu stałego 110 V. Napięcia nie dało się łatwo obniżyć u odbiorcy, więc przesyłano je od razu na 110 V. Przy niskim napięciu prąd jest duży, straty I²R rosną z kwadratem prądu, a spadki napięcia ograniczały zasięg do ok. 1-2 km: elektrownia musiała stać w każdej dzielnicy. Zmiana napięcia DC wymagała wtedy zespołu silnik-prądnica, czyli wirującej maszyny.</p>
+<p><b>Westinghouse i Tesla</b> mieli trzy przewagi: <b>transformator</b> (prosty, sprawny, bez ruchomych części), <b>prądnicę synchroniczną</b> (wytwarza sinusoidę bez komutatora, więc łatwo budować duże moce i wysokie napięcia) i <b>silnik indukcyjny</b> (tani, bez szczotek). Dzięki temu jedna duża elektrownia mogła zasilać odbiorców oddalonych o dziesiątki i setki kilometrów.</p>
+  </aside>
+</section>
+<!-- 4 -->
+<section class="slide" id="s-straty" data-blok="AC czy DC | historia">
+  <div class="kicker">Po co wysokie napięcie | suwaki</div>
+  <h2>Ta sama moc, wyższe napięcie: mniejszy prąd, a straty spadają z kwadratem</h2>
+  <canvas class="viz" id="cv-str"></canvas>
+  <div class="ctrl">
+    <label>moc P <input type="range" id="st-p" min="10" max="1000" step="10" value="100"> <b id="st-pv"></b></label>
+    <label>długość linii <input type="range" id="st-l" min="10" max="400" step="10" value="100"> <b id="st-lv"></b></label>
+    <button data-st="15">15 kV</button><button data-st="110" class="sel">110 kV</button><button data-st="220">220 kV</button><button data-st="400">400 kV</button>
+  </div>
+  <p class="txt" id="st-out"></p>
+  <aside class="notes">
+    <p>Linia trójfazowa przesyła moc P = √3 × U × I × cos φ, więc przy tej samej mocy prąd jest odwrotnie proporcjonalny do napięcia: I = P / (√3 × U × cos φ). Straty w przewodach to P<sub>str</sub> = 3 × I² × R, czyli rosną z kwadratem prądu. <b>Dwa razy wyższe napięcie to dwa razy mniejszy prąd i cztery razy mniejsze straty.</b></p>
+<p>Przykład (przewód 0,06 Ω/km, 100 km, cos φ = 0,95): 100 MW przy 110 kV to ok. 553 A i straty ok. 5,5%; przy 220 kV ok. 276 A i ok. 1,4%; przy 400 kV ok. 152 A i ok. 0,4%; przy 15 kV prąd przekracza 4000 A i straty byłyby większe niż przesyłana moc. Dlatego przesył idzie liniami 220 i 400 kV, a do odbiorców schodzi się transformatorami przez 110 kV, SN i nN. Tę zamianę napięcia AC umożliwia transformator.</p>
+  </aside>
+</section>
+<!-- 5 -->
+<section class="slide" id="s-hvdc" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Dziś DC też umiemy przetwarzać</div>
+  <h2>Łącze HVDC: AC → DC → przesył → DC → AC</h2>
+  <svg class="dia" viewBox="0 0 1000 300" style=""><rect x="15" y="95" width="125" height="100" rx="12" style="fill:var(--panel);stroke:var(--accent2);stroke-width:2.5" class=""/><polyline points="32.0,132.0 32.8,130.7 33.5,129.5 34.2,128.3 35.0,127.1 35.8,125.9 36.5,124.7 37.2,123.6 38.0,122.6 38.8,121.6 39.5,120.7 40.2,119.8 41.0,119.1 41.8,118.4 42.5,117.7 43.2,117.2 44.0,116.8 44.8,116.4 45.5,116.2 46.2,116.0 47.0,116.0 47.8,116.0 48.5,116.2 49.2,116.4 50.0,116.8 50.8,117.2 51.5,117.7 52.2,118.4 53.0,119.1 53.8,119.8 54.5,120.7 55.2,121.6 56.0,122.6 56.8,123.6 57.5,124.7 58.2,125.9 59.0,127.1 59.8,128.3 60.5,129.5 61.2,130.7 62.0,132.0 62.8,133.3 63.5,134.5 64.2,135.7 65.0,136.9 65.8,138.1 66.5,139.3 67.2,140.4 68.0,141.4 68.8,142.4 69.5,143.3 70.2,144.2 71.0,144.9 71.8,145.6 72.5,146.3 73.2,146.8 74.0,147.2 74.8,147.6 75.5,147.8 76.2,148.0 77.0,148.0 77.8,148.0 78.5,147.8 79.2,147.6 80.0,147.2 80.8,146.8 81.5,146.3 82.2,145.6 83.0,144.9 83.8,144.2 84.5,143.3 85.2,142.4 86.0,141.4 86.8,140.4 87.5,139.3 88.2,138.1 89.0,136.9 89.8,135.7 90.5,134.5 91.2,133.3 92.0,132.0 92.8,130.7 93.5,129.5 94.2,128.3 95.0,127.1 95.8,125.9 96.5,124.7 97.2,123.6 98.0,122.6 98.8,121.6 99.5,120.7 100.2,119.8 101.0,119.1 101.8,118.4 102.5,117.7 103.2,117.2 104.0,116.8 104.8,116.4 105.5,116.2 106.2,116.0 107.0,116.0 107.8,116.0 108.5,116.2 109.2,116.4 110.0,116.8 110.8,117.2 111.5,117.7 112.2,118.4 113.0,119.1 113.8,119.8 114.5,120.7 115.2,121.6 116.0,122.6 116.8,123.6 117.5,124.7 118.2,125.9 119.0,127.1 119.8,128.3 120.5,129.5 121.2,130.7 122.0,132.0" class="v-l v-so " style="stroke-width:3"/><text x="77" y="178" text-anchor="middle" class="v-t" style="font-size:15px">sieć AC 1</text><line x1="140" y1="145" x2="168" y2="145" class="v-l v-sf " style="stroke-width:3"/><circle cx="180.65" cy="145" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="199.35" cy="145" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><line x1="212" y1="145" x2="245" y2="145" class="v-l v-sf " style="stroke-width:3"/><rect x="245" y="95" width="150" height="100" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><polygon points="259.0,117.0 259.0,143.0 282.4,130.0" class="v-fg"/><line x1="282.4" y1="117" x2="282.4" y2="143" class="v-l v-sg " style="stroke-width:3.5"/><text x="342" y="136" text-anchor="middle" class="v-t v-fg" style="font-size:15px">AC → DC</text><text x="320" y="178" text-anchor="middle" class="v-t" style="font-size:15px">prostownik</text><line x1="395" y1="125" x2="605" y2="125" class="v-l v-sa v-flow" style="stroke-width:5"/><line x1="395" y1="170" x2="605" y2="170" class="v-l v-sa v-flow v-flowr" style="stroke-width:5"/><text x="410" y="115" text-anchor="start" class="v-tb v-fa" style="font-size:22px">+</text><text x="410" y="200" text-anchor="start" class="v-tb v-fa" style="font-size:22px">−</text><text x="500" y="85" text-anchor="middle" class="v-t v-fa" style="font-size:16px">linia albo kabel DC</text><text x="500" y="150" text-anchor="middle" class="v-ts" style="font-size:13px">brak mocy biernej</text><rect x="605" y="95" width="150" height="100" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="680" y="136" text-anchor="middle" class="v-t v-fg" style="font-size:15px">DC → AC</text><text x="680" y="178" text-anchor="middle" class="v-t" style="font-size:15px">falownik</text><line x1="755" y1="145" x2="788" y2="145" class="v-l v-sf " style="stroke-width:3"/><circle cx="800.65" cy="145" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="819.35" cy="145" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><line x1="832" y1="145" x2="860" y2="145" class="v-l v-sf " style="stroke-width:3"/><rect x="860" y="95" width="125" height="100" rx="12" style="fill:var(--panel);stroke:var(--accent2);stroke-width:2.5" class=""/><polyline points="877.0,116.8 877.8,117.2 878.5,117.7 879.2,118.4 880.0,119.1 880.8,119.8 881.5,120.7 882.2,121.6 883.0,122.6 883.8,123.6 884.5,124.7 885.2,125.9 886.0,127.1 886.8,128.3 887.5,129.5 888.2,130.7 889.0,132.0 889.8,133.3 890.5,134.5 891.2,135.7 892.0,136.9 892.8,138.1 893.5,139.3 894.2,140.4 895.0,141.4 895.8,142.4 896.5,143.3 897.2,144.2 898.0,144.9 898.8,145.6 899.5,146.3 900.2,146.8 901.0,147.2 901.8,147.6 902.5,147.8 903.2,148.0 904.0,148.0 904.8,148.0 905.5,147.8 906.2,147.6 907.0,147.2 907.8,146.8 908.5,146.3 909.2,145.6 910.0,144.9 910.8,144.2 911.5,143.3 912.2,142.4 913.0,141.4 913.8,140.4 914.5,139.3 915.2,138.1 916.0,136.9 916.8,135.7 917.5,134.5 918.2,133.3 919.0,132.0 919.8,130.7 920.5,129.5 921.2,128.3 922.0,127.1 922.8,125.9 923.5,124.7 924.2,123.6 925.0,122.6 925.8,121.6 926.5,120.7 927.2,119.8 928.0,119.1 928.8,118.4 929.5,117.7 930.2,117.2 931.0,116.8 931.8,116.4 932.5,116.2 933.2,116.0 934.0,116.0 934.8,116.0 935.5,116.2 936.2,116.4 937.0,116.8 937.8,117.2 938.5,117.7 939.2,118.4 940.0,119.1 940.8,119.8 941.5,120.7 942.2,121.6 943.0,122.6 943.8,123.6 944.5,124.7 945.2,125.9 946.0,127.1 946.8,128.3 947.5,129.5 948.2,130.7 949.0,132.0 949.8,133.3 950.5,134.5 951.2,135.7 952.0,136.9 952.8,138.1 953.5,139.3 954.2,140.4 955.0,141.4 955.8,142.4 956.5,143.3 957.2,144.2 958.0,144.9 958.8,145.6 959.5,146.3 960.2,146.8 961.0,147.2 961.8,147.6 962.5,147.8 963.2,148.0 964.0,148.0 964.8,148.0 965.5,147.8 966.2,147.6 967.0,147.2" class="v-l v-so " style="stroke-width:3"/><text x="922" y="178" text-anchor="middle" class="v-t" style="font-size:15px">sieć AC 2</text><text x="320" y="225" text-anchor="middle" class="v-ts">stacja przekształtnikowa: duży koszt</text><text x="680" y="225" text-anchor="middle" class="v-ts">straty rzędu 1% na stację</text><text x="77" y="225" text-anchor="middle" class="v-ts">50 Hz</text><text x="922" y="225" text-anchor="middle" class="v-ts">inna faza lub f</text><text x="500" y="270" text-anchor="middle" class="v-t" style="font-size:15px">elektronika mocy: zawory rtęciowe (1954), tyrystory (lata 70.), tranzystory IGBT (od 1997)</text></svg>
+  <div class="cols">
+    <div class="def"><p><b>Tego brakowało w XIX wieku:</b> urządzenia, które sprawnie zamieni AC na DC i z powrotem. Dziś jest: <b>stacja przekształtnikowa</b> z tyrystorami albo tranzystorami IGBT.</p></div>
+    <div class="you"><h3>Na czat: skoro to umiemy, dlaczego cała sieć nie przeszła na DC?</h3><details><summary>odpowiedź</summary><p>bo przekształtnik w każdym węźle jest drogi, a wyłączanie zwarć w DC trudne; DC opłaca się tylko w szczególnych przypadkach (następne slajdy)</p></details></div>
+  </div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>HVDC</b>: High Voltage Direct Current: przesył prądem stałym wysokiego napięcia | <b>AC</b>: prąd przemienny (alternating current) | <b>IGBT</b>: Insulated Gate Bipolar Transistor: tranzystor mocy w przekształtnikach</div>
+  <aside class="notes">
+    <p><b>Łącze HVDC</b> (przesył prądem stałym wysokiego napięcia) składa się z dwóch <b>stacji przekształtnikowych</b>. W pierwszej transformator dopasowuje napięcie, a prostownik zamienia AC na DC. Linią lub kablem płynie prąd stały, a w drugiej stacji falownik zamienia go z powrotem na AC. Kierunek przesyłu można odwrócić.</p>
+<p>Przekształtniki budowano kolejno na zaworach rtęciowych (Gotlandia 1954), tyrystorach (od lat 70., układy LCC) i tranzystorach IGBT (od 1997, układy VSC). Straty jednej stacji to rząd 1% przesyłanej mocy, a koszt stacji jest duży. Dlatego HVDC nie zastępuje całej sieci, tylko wybrane połączenia.</p>
+  </aside>
+</section>
+<!-- 6 -->
+<section class="slide" id="s-koszt" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Kiedy DC się opłaca | suwak</div>
+  <h2>DC ma drogi start i tańszy kilometr. Dla kabla próg jest kilka razy bliżej</h2>
+  <canvas class="viz" id="cv-ko"></canvas>
+  <div class="ctrl">
+    <button data-ko="nap" class="sel">linia napowietrzna</button><button data-ko="kab">kabel</button>
+    <label>odległość <input type="range" id="ko-x" min="0" max="1500" step="5" value="450"> <b id="ko-xv"></b></label>
+  </div>
+  <p class="txt" id="ko-out"></p>
+  <div class="acr"><b>DC</b>: prąd stały (direct current)</div>
+  <aside class="notes">
+    <p><b>Koszt łącza AC</b> to tanie stacje (transformatory) i drogi kilometr: trzy przewody, większe słupy, straty, a na długich liniach także kompensacja mocy biernej i problemy ze stabilnością. <b>Koszt łącza DC</b> to dwie drogie stacje przekształtnikowe na start, ale tańszy kilometr: dwa przewody (albo nawet jeden z powrotem przez ziemię lub morze), mniejsze słupy, brak mocy biernej.</p>
+<p>Proste kosztu przecinają się w <b>progu opłacalności</b>: dla linii napowietrznych zwykle ok. 600-800 km, dla kabli zaledwie kilkadziesiąt kilometrów (rząd 50-100 km). Powyżej progu taniej jest DC. Wartości są orientacyjne i zależą od mocy, napięcia i cen.</p>
+  </aside>
+</section>
+<!-- 7 -->
+<section class="slide" id="s-kabel" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Kabel to kondensator</div>
+  <h2>Żyła i ekran to okładki, izolacja to dielektryk. I to ma setki kilometrów</h2>
+  <svg class="dia" viewBox="0 0 1000 330" style=""><circle cx="190" cy="165" r="120" style="fill:var(--chip);stroke:var(--muted);stroke-width:2" class=""/><circle cx="190" cy="165" r="104" style="fill:none;stroke:var(--accent2);stroke-width:7" class=""/><circle cx="190" cy="165" r="92" style="fill:var(--panel);stroke:var(--muted);stroke-width:1" class=""/><circle cx="190" cy="165" r="44" style="fill:var(--gold);stroke:var(--gold);stroke-width:2" class=""/><line x1="240.0" y1="165.0" x2="269.6" y2="165.0" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="276.0,165.0 268.7,168.3 268.7,161.7" class="v-fa"/><line x1="233.30127018922195" y1="190.0" x2="258.9356221412413" y2="204.8" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="264.5,208.0 256.5,207.2 259.8,201.5" class="v-fa"/><line x1="215.0" y1="208.30127018922192" x2="229.8" y2="233.9356221412413" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="233.0,239.5 226.5,234.8 232.2,231.5" class="v-fa"/><line x1="190.0" y1="215.0" x2="190.0" y2="244.6" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="190.0,251.0 186.7,243.7 193.3,243.7" class="v-fa"/><line x1="165.0" y1="208.30127018922195" x2="150.2" y2="233.93562214124134" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="147.0,239.5 147.8,231.5 153.5,234.8" class="v-fa"/><line x1="146.69872981077805" y1="190.0" x2="121.06437785875868" y2="204.8" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="115.5,208.0 120.2,201.5 123.5,207.2" class="v-fa"/><line x1="140.0" y1="165.0" x2="110.4" y2="165.0" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="104.0,165.0 111.3,161.7 111.3,168.3" class="v-fa"/><line x1="146.69872981077808" y1="140.0" x2="121.06437785875869" y2="125.2" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="115.5,122.0 123.5,122.8 120.2,128.5" class="v-fa"/><line x1="164.99999999999997" y1="121.69872981077808" x2="150.19999999999996" y2="96.0643778587587" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="147.0,90.5 153.5,95.2 147.8,98.5" class="v-fa"/><line x1="190.0" y1="115.0" x2="189.99999999999997" y2="85.4" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="190.0,79.0 193.3,86.3 186.7,86.3" class="v-fa"/><line x1="215.0" y1="121.69872981077808" x2="229.8" y2="96.06437785875869" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="233.0,90.5 232.2,98.5 226.5,95.2" class="v-fa"/><line x1="233.30127018922192" y1="139.99999999999997" x2="258.93562214124125" y2="125.19999999999997" class="v-l v-sa " style="stroke-width:1.6"/><polygon points="264.5,122.0 259.8,128.5 256.5,122.8" class="v-fa"/><line x1="234" y1="150" x2="400" y2="70" class="v-l v-sm " style="stroke-width:1.5"/><text x="408" y="66" text-anchor="start" class="v-t v-fy" style="font-size:15px">żyła: pierwsza okładka (napięcie U)</text><line x1="270" y1="130" x2="400" y2="135" class="v-l v-sm " style="stroke-width:1.5"/><text x="408" y="140" text-anchor="start" class="v-t" style="font-size:15px">izolacja XLPE: dielektryk, cienka</text><line x1="285" y1="215" x2="400" y2="210" class="v-l v-sm " style="stroke-width:1.5"/><text x="408" y="214" text-anchor="start" class="v-t v-fo" style="font-size:15px">ekran: druga okładka (uziemiony)</text><text x="190" y="312" text-anchor="middle" class="v-tb v-fa" style="font-size:18px">kabel ≈ 0,2 µF/km</text><line x1="690" y1="0" x2="690" y2="330" class="v-l v-sm v-dash" style="stroke-width:1"/><circle cx="760" cy="70" r="7" style="fill:var(--fg);stroke:var(--fg);stroke-width:2.5" class=""/><circle cx="930" cy="70" r="7" style="fill:var(--fg);stroke:var(--fg);stroke-width:2.5" class=""/><line x1="845.0" y1="70.0" x2="777.4" y2="70.0" class="v-l v-sm " style="stroke-width:1.5"/><polygon points="767.0,70.0 778.9,64.7 778.9,75.3" class="v-fm"/><line x1="845.0" y1="70.0" x2="912.6" y2="70.0" class="v-l v-sm " style="stroke-width:1.5"/><polygon points="923.0,70.0 911.1,75.3 911.1,64.7" class="v-fm"/><text x="845" y="58" text-anchor="middle" class="v-ts">kilka metrów powietrza</text><line x1="720" y1="250" x2="980" y2="250" class="v-l v-sm " style="stroke-width:3"/><text x="850" y="272" text-anchor="middle" class="v-ts">ziemia</text><line x1="760.0" y1="164.0" x2="760.0" y2="90.4" class="v-l v-sm " style="stroke-width:1.5"/><polygon points="760.0,80.0 765.3,91.9 754.7,91.9" class="v-fm"/><line x1="760.0" y1="164.0" x2="760.0" y2="237.6" class="v-l v-sm " style="stroke-width:1.5"/><polygon points="760.0,248.0 754.7,236.1 765.3,236.1" class="v-fm"/><text x="780" y="170" text-anchor="start" class="v-ts">kilkanaście m</text><text x="845" y="312" text-anchor="middle" class="v-tb v-fg" style="font-size:18px">linia napowietrzna ≈ 0,01 µF/km</text></svg>
+  <div class="def"><p>Pojemność kabla jest <b>ok. 20 razy większa</b> niż linii napowietrznej: okładki są blisko (centymetry izolacji zamiast metrów powietrza), a izolacja ma większą przenikalność niż powietrze. Przy AC kondensator ciągle się ładuje i rozładowuje: <b>płynie prąd ładowania</b>, nawet gdy na końcu nic nie jest podłączone.</p></div>
+  <div class="acr"><b>XLPE</b>: polietylen usieciowany (izolacja kabli) | <b>AC</b>: prąd przemienny (alternating current)</div>
+  <aside class="notes">
+    <p>Kabel wysokiego napięcia ma budowę współosiową: <b>żyła</b> (miedź albo aluminium) jest pod napięciem, otacza ją <b>izolacja</b> z polietylenu usieciowanego (XLPE), a na niej leży uziemiony <b>ekran</b>. Żyła i ekran to dwie okładki kondensatora, izolacja to dielektryk. Rzędy wielkości: kabel ok. 0,2 µF/km, linia napowietrzna ok. 0,01 µF/km.</p>
+<p>Przy prądzie przemiennym kondensator ładuje się i rozładowuje 100 razy na sekundę, więc kablem płynie <b>prąd ładowania</b> I<sub>C</sub> = U × 2πfC, proporcjonalny do długości. Przy prądzie stałym kabel ładuje się raz, przy załączeniu, a potem prąd ładowania nie płynie.</p>
+  </aside>
+</section>
+<!-- 8 -->
+<section class="slide" id="s-ladowanie" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Problem z cos φ na kablu | suwaki</div>
+  <h2>Im dłuższy kabel AC, tym więcej prądu zjada jego własne ładowanie</h2>
+  <canvas class="viz tall" id="cv-ld"></canvas>
+  <div class="ctrl">
+    <label>długość <input type="range" id="ld-l" min="0" max="250" step="5" value="40"> <b id="ld-lv"></b></label>
+    <button data-ldu="110">110 kV</button><button data-ldu="220" class="sel">220 kV</button><button data-ldu="400">400 kV</button>
+    <button data-ldt="kab" class="sel">kabel</button><button data-ldt="nap">linia napowietrzna</button>
+  </div>
+  <p class="txt" id="ld-out"></p>
+  <div class="acr"><b>AC</b>: prąd przemienny (alternating current)</div>
+  <aside class="notes">
+    <p>Prąd w kablu ma dwie składowe: <b>czynną</b> I<sub>P</sub> (przenosi moc do odbiorcy) i <b>bierną pojemnościową</b> I<sub>C</sub> (ładowanie kabla). Razem nie mogą przekroczyć obciążalności cieplnej kabla I<sub>max</sub>: I<sub>P</sub>² + I<sub>C</sub>² ≤ I<sub>max</sub>², czyli to ten sam trójkąt co trójkąt mocy przy kompensacji. Prąd ładowania rośnie z długością: I<sub>C</sub> = (U/√3) × 2πf × C<sub>0</sub> × l.</p>
+<p>Przykład (orientacyjnie, C<sub>0</sub> = 0,2 µF/km, I<sub>max</sub> = 1000 A): kabel 220 kV „ładuje się” prądem ok. 8 A na każdy kilometr, więc po ok. 125 km cały prąd zjada ładowanie i nie da się przesłać żadnej mocy czynnej. Dla 400 kV ta długość krytyczna to ok. 70 km. Moc bierną kabla kompensuje się <b>dławikami</b> (cewkami) na końcach i po drodze, co na morzu jest trudne i drogie.</p>
+<p><b>Przy DC</b> prąd ładowania w stanie ustalonym nie płynie, więc cała obciążalność kabla służy do przesyłu mocy czynnej. Dlatego długie kable podmorskie i odległe farmy wiatrowe łączy się prądem stałym.</p>
+  </aside>
+</section>
+<!-- 9 -->
+<section class="slide" id="s-wyl" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Wyłączanie zwarć | animacja</div>
+  <h2>Prąd przemienny sam przechodzi przez zero co 10 ms. Prąd stały nigdy</h2>
+  <canvas class="viz" id="cv-wy"></canvas>
+  <div class="ctrl"><button class="primary" data-wy="open">Otwórz styki</button><button data-wy="reset">Od początku</button>
+    <label>zwolnione ok. 100 razy</label></div>
+  <div class="cols">
+    <div class="def"><p><b>AC:</b> łuk między stykami gaśnie przy najbliższym przejściu prądu przez zero, najpóźniej po 10 ms. Wyłącznik musi tylko nie dopuścić do ponownego zapłonu.</p></div>
+    <div class="def" style="border-left-color:var(--danger)"><p><b>DC:</b> łuk pali się dalej. Wyłącznik DC wysokiego napięcia musi sam „zrobić” zero: obwód rezonansowy albo wyłącznik hybrydowy z elektroniką. Drogie i trudne.</p></div>
+  </div>
+  <div class="acr"><b>AC</b>: prąd przemienny (alternating current) | <b>DC</b>: prąd stały (direct current)</div>
+  <aside class="notes">
+    <p>Gdy styki wyłącznika się rozchodzą, między nimi zapala się <b>łuk elektryczny</b> i prąd płynie dalej przez zjonizowany gaz. Przy <b>prądzie przemiennym</b> prąd przechodzi przez zero co pół okresu (przy 50 Hz co 10 ms) i w tym momencie łuk gaśnie. Wyłącznik musi tylko szybko odbudować wytrzymałość przerwy, żeby łuk nie zapalił się ponownie.</p>
+<p>Przy <b>prądzie stałym</b> naturalnego zera nie ma. Wyłącznik DC wysokiego napięcia musi sam sprowadzić prąd do zera: obwodem rezonansowym, który dokłada przeciwny prąd, albo układem hybrydowym, w którym prąd przejmuje elektronika mocy, a energię pochłaniają warystory. To jeden z głównych powodów, dla których sieci DC z wieloma węzłami dopiero powstają.</p>
+  </aside>
+</section>
+<!-- 10 -->
+<section class="slide" id="s-siatka" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Dlaczego nie cała sieć na DC</div>
+  <h2>Sieć to setki węzłów. W AC każdy to tani transformator, w DC drogi przekształtnik</h2>
+  <svg class="dia" viewBox="0 0 1000 320" style=""><line x1="110" y1="85" x2="250" y2="55" class="v-l v-so " style="stroke-width:3.5"/><line x1="250" y1="55" x2="370" y2="120" class="v-l v-so " style="stroke-width:3.5"/><line x1="370" y1="120" x2="290" y2="230" class="v-l v-so " style="stroke-width:3.5"/><line x1="290" y1="230" x2="130" y2="225" class="v-l v-so " style="stroke-width:3.5"/><line x1="130" y1="225" x2="110" y2="85" class="v-l v-so " style="stroke-width:3.5"/><line x1="110" y1="85" x2="220" y2="145" class="v-l v-so " style="stroke-width:3.5"/><line x1="250" y1="55" x2="220" y2="145" class="v-l v-so " style="stroke-width:3.5"/><line x1="370" y1="120" x2="220" y2="145" class="v-l v-so " style="stroke-width:3.5"/><line x1="290" y1="230" x2="220" y2="145" class="v-l v-so " style="stroke-width:3.5"/><line x1="130" y1="225" x2="220" y2="145" class="v-l v-so " style="stroke-width:3.5"/><line x1="370" y1="120" x2="440" y2="230" class="v-l v-so " style="stroke-width:3.5"/><line x1="290" y1="230" x2="440" y2="230" class="v-l v-so " style="stroke-width:3.5"/><circle cx="104" cy="85" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="116" cy="85" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><circle cx="244" cy="55" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="256" cy="55" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><circle cx="364" cy="120" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="376" cy="120" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><circle cx="284" cy="230" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="296" cy="230" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><circle cx="124" cy="225" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="136" cy="225" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><circle cx="214" cy="145" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="226" cy="145" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><circle cx="434" cy="230" r="11" style="fill:var(--panel);stroke:var(--accent3);stroke-width:3" class=""/><circle cx="446" cy="230" r="11" style="fill:none;stroke:var(--accent3);stroke-width:3" class=""/><line x1="610" y1="85" x2="750" y2="55" class="v-l v-sa " style="stroke-width:3.5"/><line x1="750" y1="55" x2="870" y2="120" class="v-l v-sa " style="stroke-width:3.5"/><line x1="870" y1="120" x2="790" y2="230" class="v-l v-sa " style="stroke-width:3.5"/><line x1="790" y1="230" x2="630" y2="225" class="v-l v-sa " style="stroke-width:3.5"/><line x1="630" y1="225" x2="610" y2="85" class="v-l v-sa " style="stroke-width:3.5"/><line x1="610" y1="85" x2="720" y2="145" class="v-l v-sa " style="stroke-width:3.5"/><line x1="750" y1="55" x2="720" y2="145" class="v-l v-sa " style="stroke-width:3.5"/><line x1="870" y1="120" x2="720" y2="145" class="v-l v-sa " style="stroke-width:3.5"/><line x1="790" y1="230" x2="720" y2="145" class="v-l v-sa " style="stroke-width:3.5"/><line x1="630" y1="225" x2="720" y2="145" class="v-l v-sa " style="stroke-width:3.5"/><line x1="870" y1="120" x2="940" y2="230" class="v-l v-sa " style="stroke-width:3.5"/><line x1="790" y1="230" x2="940" y2="230" class="v-l v-sa " style="stroke-width:3.5"/><rect x="595" y="70" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="610" y="91" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><rect x="735" y="40" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="750" y="61" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><rect x="855" y="105" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="870" y="126" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><rect x="775" y="215" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="790" y="236" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><rect x="615" y="210" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="630" y="231" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><rect x="705" y="130" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="720" y="151" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><rect x="925" y="215" width="30" height="30" rx="4" style="fill:var(--danger);stroke:var(--danger);stroke-width:2.5" class=""/><text x="940" y="236" text-anchor="middle" class="v-tb v-fp" style="font-size:18px">≈</text><text x="260" y="28" text-anchor="middle" class="v-t v-fo" style="font-size:17px">sieć AC: w każdym węźle transformator</text><text x="760" y="28" text-anchor="middle" class="v-t v-fa" style="font-size:17px">sieć DC: w każdym węźle przekształtnik</text><text x="260" y="285" text-anchor="middle" class="v-ts">transformator: tani, prosty, sprawność 99% i więcej, przeciążalny</text><text x="260" y="308" text-anchor="middle" class="v-ts">wyłącznik: prąd sam przechodzi przez zero co 10 ms</text><text x="760" y="285" text-anchor="middle" class="v-ts">przekształtnik: drogi, straty ok. 1%, elektronika czuła na przeciążenia</text><text x="760" y="308" text-anchor="middle" class="v-ts">wyłącznik DC: zera nie ma, trzeba je wymusić</text><line x1="500" y1="40" x2="500" y2="320" class="v-l v-sm v-dash" style="stroke-width:1"/></svg>
+  <div class="def"><p>Do tego <b>bezwładność</b>: tysiące wirujących generatorów synchronicznych same stabilizują częstotliwość. I <b>100 lat infrastruktury</b>, urządzeń i norm w AC.</p></div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current)</div>
+  <aside class="notes">
+    <p>Sieć przesyłowa i rozdzielcza to setki stacji, w których łączą się linie i odchodzą odbiorcy. W <b>AC</b> w każdym takim węźle wystarczy transformator (tani, bardzo sprawny, przeciążalny) i wyłączniki, które łatwo przerywają prąd. W <b>DC</b> każdy węzeł wymaga przekształtnika i wyłącznika DC, czyli drogiej elektroniki mocy.</p>
+<p>Sieć AC ma też <b>bezwładność</b>: wirujące masy generatorów synchronicznych spowalniają zmiany częstotliwości po zakłóceniach. Dlatego DC stosuje się jako pojedyncze połączenia punkt-punkt, a nie jako całą sieć.</p>
+  </aside>
+</section>
+<!-- 11 -->
+<section class="slide" id="s-gdzie" data-blok="AC czy DC | sieć dziś">
+  <div class="kicker">Gdzie DC wygrywa</div>
+  <h2>Trzy przypadki, w których prąd stały jest lepszy</h2>
+  <div class="icons">
+    <div class="card"><svg class="dia" viewBox="0 0 300 150" style=""><polyline points="17.5,140.0 40.0,27.5 62.5,140.0" class="v-l v-sm " style="stroke-width:3"/><line x1="4.0" y1="51.5" x2="76.0" y2="51.5" class="v-l v-sm " style="stroke-width:3"/><line x1="11.5" y1="76.25" x2="68.5" y2="76.25" class="v-l v-sm " style="stroke-width:3"/><polyline points="23.5,106.2 50.5,76.2 32.5,51.5" class="v-l v-sm " style="stroke-width:1.6"/><polyline points="56.5,106.2 29.5,76.2 47.5,51.5" class="v-l v-sm " style="stroke-width:1.6"/><polyline points="237.5,140.0 260.0,27.5 282.5,140.0" class="v-l v-sm " style="stroke-width:3"/><line x1="224.0" y1="51.5" x2="296.0" y2="51.5" class="v-l v-sm " style="stroke-width:3"/><line x1="231.5" y1="76.25" x2="288.5" y2="76.25" class="v-l v-sm " style="stroke-width:3"/><polyline points="243.5,106.2 270.5,76.2 252.5,51.5" class="v-l v-sm " style="stroke-width:1.6"/><polyline points="276.5,106.2 249.5,76.2 267.5,51.5" class="v-l v-sm " style="stroke-width:1.6"/><path d="M76 52 Q150 82 224 52" class="v-l v-sa " style="stroke-width:3"/><path d="M68 78 Q150 108 232 78" class="v-l v-sa " style="stroke-width:3"/><text x="150" y="30" text-anchor="middle" class="v-tb v-fa" style="font-size:18px">tysiące km</text></svg><p><b>bardzo długie linie</b>: Changji-Guquan (Chiny) ±1100 kV, 3293 km, 12 GW</p></div>
+    <div class="card"><svg class="dia" viewBox="0 0 300 150" style=""><polygon points="0.0,50.0 55.0,50.0 75.0,140.0 0.0,140.0" class="v-fc"/><polygon points="300.0,50.0 245.0,50.0 225.0,140.0 300.0,140.0" class="v-fc"/><path d="M55 50 Q75 42 95 50 T135 50 T175 50 T215 50 T245 50" class="v-l v-sa " style="stroke-width:2.5"/><path d="M80 82 Q100 74 120 82 T160 82 T200 82 T240 82" class="v-l v-sa " style="stroke-width:1.4"/><path d="M30 50 L60 128 L240 128 L270 50" class="v-l v-so " style="stroke-width:5"/><text x="150" y="118" text-anchor="middle" class="v-ts">kabel na dnie</text><text x="150" y="24" text-anchor="middle" class="v-tb v-fo" style="font-size:18px">kable morskie</text></svg><p><b>kable</b>: <b>SwePol</b> Polska-Szwecja, 600 MW, 450 kV, ok. 250 km, od 2000; <b>SuedLink</b> (Niemcy) ±525 kV, 4 GW, ok. 700 km kablem w ziemi</p></div>
+    <div class="card"><svg class="dia" viewBox="0 0 300 150" style=""><rect x="10" y="45" width="90" height="70" rx="12" style="fill:var(--panel);stroke:var(--accent2);stroke-width:2.5" class=""/><polyline points="20.0,80.0 20.6,78.7 21.2,77.5 21.8,76.3 22.3,75.1 22.9,73.9 23.5,72.7 24.1,71.6 24.7,70.6 25.2,69.6 25.8,68.7 26.4,67.8 27.0,67.1 27.6,66.4 28.2,65.7 28.8,65.2 29.3,64.8 29.9,64.4 30.5,64.2 31.1,64.0 31.7,64.0 32.2,64.0 32.8,64.2 33.4,64.4 34.0,64.8 34.6,65.2 35.2,65.7 35.8,66.4 36.3,67.1 36.9,67.8 37.5,68.7 38.1,69.6 38.7,70.6 39.2,71.6 39.8,72.7 40.4,73.9 41.0,75.1 41.6,76.3 42.2,77.5 42.8,78.7 43.3,80.0 43.9,81.3 44.5,82.5 45.1,83.7 45.7,84.9 46.2,86.1 46.8,87.3 47.4,88.4 48.0,89.4 48.6,90.4 49.2,91.3 49.8,92.2 50.3,92.9 50.9,93.6 51.5,94.3 52.1,94.8 52.7,95.2 53.2,95.6 53.8,95.8 54.4,96.0 55.0,96.0 55.6,96.0 56.2,95.8 56.8,95.6 57.3,95.2 57.9,94.8 58.5,94.3 59.1,93.6 59.7,92.9 60.2,92.2 60.8,91.3 61.4,90.4 62.0,89.4 62.6,88.4 63.2,87.3 63.8,86.1 64.3,84.9 64.9,83.7 65.5,82.5 66.1,81.3 66.7,80.0 67.2,78.7 67.8,77.5 68.4,76.3 69.0,75.1 69.6,73.9 70.2,72.7 70.8,71.6 71.3,70.6 71.9,69.6 72.5,68.7 73.1,67.8 73.7,67.1 74.2,66.4 74.8,65.7 75.4,65.2 76.0,64.8 76.6,64.4 77.2,64.2 77.8,64.0 78.3,64.0 78.9,64.0 79.5,64.2 80.1,64.4 80.7,64.8 81.2,65.2 81.8,65.7 82.4,66.4 83.0,67.1 83.6,67.8 84.2,68.7 84.8,69.6 85.3,70.6 85.9,71.6 86.5,72.7 87.1,73.9 87.7,75.1 88.2,76.3 88.8,77.5 89.4,78.7 90.0,80.0" class="v-l v-so " style="stroke-width:3"/><rect x="200" y="45" width="90" height="70" rx="12" style="fill:var(--panel);stroke:var(--violet);stroke-width:2.5" class=""/><polyline points="210.0,67.1 210.6,67.8 211.2,68.7 211.8,69.6 212.3,70.6 212.9,71.6 213.5,72.7 214.1,73.9 214.7,75.1 215.2,76.3 215.8,77.5 216.4,78.7 217.0,80.0 217.6,81.3 218.2,82.5 218.8,83.7 219.3,84.9 219.9,86.1 220.5,87.3 221.1,88.4 221.7,89.4 222.2,90.4 222.8,91.3 223.4,92.2 224.0,92.9 224.6,93.6 225.2,94.3 225.8,94.8 226.3,95.2 226.9,95.6 227.5,95.8 228.1,96.0 228.7,96.0 229.2,96.0 229.8,95.8 230.4,95.6 231.0,95.2 231.6,94.8 232.2,94.3 232.8,93.6 233.3,92.9 233.9,92.2 234.5,91.3 235.1,90.4 235.7,89.4 236.2,88.4 236.8,87.3 237.4,86.1 238.0,84.9 238.6,83.7 239.2,82.5 239.8,81.3 240.3,80.0 240.9,78.7 241.5,77.5 242.1,76.3 242.7,75.1 243.2,73.9 243.8,72.7 244.4,71.6 245.0,70.6 245.6,69.6 246.2,68.7 246.8,67.8 247.3,67.1 247.9,66.4 248.5,65.7 249.1,65.2 249.7,64.8 250.2,64.4 250.8,64.2 251.4,64.0 252.0,64.0 252.6,64.0 253.2,64.2 253.8,64.4 254.3,64.8 254.9,65.2 255.5,65.7 256.1,66.4 256.7,67.1 257.2,67.8 257.8,68.7 258.4,69.6 259.0,70.6 259.6,71.6 260.2,72.7 260.8,73.9 261.3,75.1 261.9,76.3 262.5,77.5 263.1,78.7 263.7,80.0 264.2,81.3 264.8,82.5 265.4,83.7 266.0,84.9 266.6,86.1 267.2,87.3 267.8,88.4 268.3,89.4 268.9,90.4 269.5,91.3 270.1,92.2 270.7,92.9 271.2,93.6 271.8,94.3 272.4,94.8 273.0,95.2 273.6,95.6 274.2,95.8 274.8,96.0 275.3,96.0 275.9,96.0 276.5,95.8 277.1,95.6 277.7,95.2 278.2,94.8 278.8,94.3 279.4,93.6 280.0,92.9" class="v-l v-sv " style="stroke-width:3"/><rect x="122" y="58" width="56" height="44" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="150" y="87" text-anchor="middle" class="v-tb v-fg" style="font-size:18px">DC</text><line x1="100" y1="80" x2="122" y2="80" class="v-l v-sf " style="stroke-width:3"/><line x1="178" y1="80" x2="200" y2="80" class="v-l v-sf " style="stroke-width:3"/><text x="150" y="30" text-anchor="middle" class="v-tb v-fv" style="font-size:18px">różne systemy</text><text x="55" y="136" text-anchor="middle" class="v-ts">system A</text><text x="245" y="136" text-anchor="middle" class="v-ts">system B</text></svg><p><b>łączenie systemów</b>, które nie pracują synchronicznie (inna częstotliwość albo osobne systemy)</p></div>
+  </div>
+  <div class="you"><h3>Na czat: polskie farmy wiatrowe na Bałtyku są ok. 20-40 km od brzegu. AC czy DC?</h3><details><summary>odpowiedź</summary><p>pierwsze polskie farmy łączy się kablami AC, bo są stosunkowo blisko brzegu; farmy oddalone o ponad ok. 100 km (np. niemieckie na Morzu Północnym) łączy się już HVDC</p></details></div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current) | <b>HVDC</b>: High Voltage Direct Current: przesył prądem stałym wysokiego napięcia</div>
+  <aside class="notes">
+    <p><b>DC wygrywa w trzech przypadkach.</b> (1) <b>Bardzo długie linie napowietrzne</b>, powyżej kilkuset kilometrów: rekordowe łącze Changji-Guquan w Chinach pracuje przy ±1100 kV, ma 3293 km i 12 GW. (2) <b>Kable podmorskie i podziemne</b>, już od kilkudziesięciu kilometrów, bo w AC przeszkadza prąd ładowania kabla: łącze SwePol (Polska-Szwecja, 600 MW, 450 kV, ok. 250 km, od 2000 r.), budowane w Niemczech łącze SuedLink (±525 kV, 4 GW, ok. 700 km trasy, kable w ziemi). (3) <b>Łączenie systemów niesynchronicznych</b>, np. o różnych częstotliwościach albo osobnych systemów, których nie można zsynchronizować.</p>
+<p><b>Morskie farmy wiatrowe:</b> te bliżej brzegu łączy się zwykle kablami AC, odległe (ponad ok. 100 km) prądem stałym.</p>
+  </aside>
+</section>
+<!-- 12 -->
+<section class="slide" id="s-silnik" data-blok="AC czy DC | kolej">
+  <div class="kicker">Kolej: DC wybrano ze względu na silnik, nie na przesył</div>
+  <h2>Sto lat temu najlepszym silnikiem trakcyjnym był szeregowy silnik prądu stałego</h2>
+  <div class="cols c46">
+    <div class="card"><svg class="dia" viewBox="0 0 460 300" style="max-height:36vh"><line x1="50" y1="260" x2="429.6" y2="260.0" class="v-l v-sm " style="stroke-width:2"/><polygon points="440.0,260.0 428.1,265.3 428.1,254.7" class="v-fm"/><line x1="50" y1="260" x2="50.0" y2="35.4" class="v-l v-sm " style="stroke-width:2"/><polygon points="50.0,25.0 55.3,36.9 44.7,36.9" class="v-fm"/><text x="438" y="285" text-anchor="end" class="v-ts">prędkość obrotowa n</text><text x="58" y="30" text-anchor="start" class="v-ts">moment M</text><polyline points="64.8,45.0 68.4,45.0 71.9,45.0 75.5,45.0 79.0,45.0 82.6,45.0 86.1,45.0 89.7,45.0 93.2,49.1 96.8,65.2 100.3,79.6 103.9,92.4 107.4,103.9 111.0,114.2 114.5,123.6 118.1,132.0 121.6,139.8 125.2,146.8 128.7,153.2 132.3,159.1 135.8,164.6 139.4,169.6 142.9,174.2 146.5,178.5 150.0,182.4 153.6,186.1 157.2,189.5 160.7,192.7 164.3,195.7 167.8,198.5 171.4,201.1 174.9,203.5 178.5,205.8 182.0,208.0 185.6,210.0 189.1,211.9 192.7,213.7 196.2,215.4 199.8,217.1 203.3,218.6 206.9,220.0 210.4,221.4 214.0,222.7 217.5,224.0 221.1,225.1 224.6,226.3 228.2,227.3 231.7,228.3 235.3,229.3 238.8,230.2 242.4,231.1 246.0,232.0 249.5,232.8 253.1,233.6 256.6,234.3 260.2,235.0 263.7,235.7 267.3,236.4 270.8,237.0 274.4,237.6 277.9,238.2 281.5,238.7 285.0,239.3 288.6,239.8 292.1,240.3 295.7,240.8 299.2,241.2 302.8,241.7 306.3,242.1 309.9,242.5 313.4,242.9 317.0,243.3 320.5,243.7 324.1,244.0 327.6,244.4 331.2,244.7 334.8,245.1 338.3,245.4 341.9,245.7 345.4,246.0 349.0,246.3 352.5,246.5 356.1,246.8 359.6,247.1 363.2,247.3 366.7,247.6 370.3,247.8 373.8,248.1 377.4,248.3 380.9,248.5 384.5,248.7 388.0,248.9 391.6,249.1 395.1,249.3 398.7,249.5 402.2,249.7 405.8,249.9 409.3,250.1 412.9,250.2 416.4,250.4 420.0,250.6" class="v-l v-sv " style="stroke-width:4"/><line x1="50" y1="47" x2="140" y2="47" class="v-l v-sv v-dash" style="stroke-width:1"/><text x="150" y="60" text-anchor="start" class="v-t v-fv" style="font-size:15px">ruszanie: bardzo duży moment</text><text x="300" y="205" text-anchor="start" class="v-t" style="font-size:14px">szybko: moment mały</text><text x="245" y="120" text-anchor="start" class="v-ts v-fv" style="font-size:15px">silnik szeregowy DC</text></svg><p class="info">duży moment przy ruszaniu, prędkość regulowana rezystorami i przełączaniem silników</p></div>
+    <div class="card"><h3>Trzy drogi, które przetrwały do dziś</h3>
+      <table class="cmp"><tr><th>system</th><th>gdzie</th><th>skąd</th></tr>
+        <tr><td style="color:var(--accent)">3 kV DC</td><td>Polska (od 1936), Włochy, Belgia, część Czech</td><td>silnik DC zasilany wprost</td></tr>
+        <tr><td style="color:var(--violet)">15 kV AC 16,7 Hz</td><td>Niemcy, Austria, Szwajcaria, Szwecja, Norwegia</td><td>przy niskiej częstotliwości silnik komutatorowy działa; osobna sieć kolejowa</td></tr>
+        <tr><td style="color:var(--accent2)">25 kV AC 50 Hz</td><td>Francja (nowsze linie), Wielka Brytania, linie dużych prędkości</td><td>możliwe, gdy na lokomotywie pojawiły się prostowniki (od lat 50.)</td></tr></table></div>
+  </div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current)</div>
+  <aside class="notes">
+    <p>Na przełomie XIX i XX wieku najlepszym silnikiem trakcyjnym był <b>szeregowy silnik prądu stałego</b>: daje bardzo duży moment przy ruszaniu, a prędkość reguluje się prosto rezystorami i przełączaniem połączeń silników (szeregowo, równolegle). Silniki komutatorowe zasilane prądem przemiennym 50 Hz źle znosiły tak wysoką częstotliwość (iskrzenie na komutatorze).</p>
+<p>Stąd trzy systemy: <b>3 kV DC</b> (Polska od 1936, Włochy, Belgia, część Czech): silnik DC zasilany wprost z sieci. <b>15 kV AC 16,7 Hz</b> (Niemcy, Austria, Szwajcaria, Szwecja, Norwegia): obniżona częstotliwość, przy której silnik komutatorowy pracuje dobrze; wymaga osobnej sieci kolejowej z własnymi elektrowniami albo przetwornicami częstotliwości. <b>25 kV AC 50 Hz</b> (nowsze linie we Francji, Wielka Brytania, większość linii dużych prędkości): możliwe od lat 50., gdy na lokomotywie zaczęto prostować prąd przemienny.</p>
+  </aside>
+</section>
+<!-- 13 -->
+<section class="slide" id="s-ostkm" data-blok="AC czy DC | kolej">
+  <div class="kicker">3 kV DC to „ostatni kilometr”, a nie przesył</div>
+  <h2>Podstacja trakcyjna bierze AC z sieci, obniża napięcie i prostuje</h2>
+  <svg class="dia" viewBox="0 0 1000 432" style="max-height:52vh"><line x1="20" y1="34" x2="980" y2="34" class="v-l v-so " style="stroke-width:4"/><text x="500" y="22" text-anchor="middle" class="v-t v-fo" style="font-size:16px">sieć zasilająca AC: SN albo 110 kV, 50 Hz</text><line x1="170" y1="34" x2="170" y2="80" class="v-l v-so " style="stroke-width:3"/><rect x="75" y="80" width="190" height="96" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="170" y="101" text-anchor="middle" class="v-t v-fg" style="font-size:14px">podstacja trakcyjna</text><circle cx="124.65" cy="128" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="143.35" cy="128" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><polygon points="191.0,115.0 191.0,141.0 214.4,128.0" class="v-fg"/><line x1="214.4" y1="115" x2="214.4" y2="141" class="v-l v-sg " style="stroke-width:3.5"/><text x="170" y="166" text-anchor="middle" class="v-ts" style="font-size:12px">transformator + prostownik</text><line x1="240" y1="176" x2="240" y2="210" class="v-l v-sa " style="stroke-width:3"/><line x1="100" y1="176" x2="100" y2="300" class="v-l v-sm v-dash" style="stroke-width:2.5"/><line x1="830" y1="34" x2="830" y2="80" class="v-l v-so " style="stroke-width:3"/><rect x="735" y="80" width="190" height="96" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="830" y="101" text-anchor="middle" class="v-t v-fg" style="font-size:14px">podstacja trakcyjna</text><circle cx="784.65" cy="128" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="803.35" cy="128" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><polygon points="851.0,115.0 851.0,141.0 874.4,128.0" class="v-fg"/><line x1="874.4" y1="115" x2="874.4" y2="141" class="v-l v-sg " style="stroke-width:3.5"/><text x="830" y="166" text-anchor="middle" class="v-ts" style="font-size:12px">transformator + prostownik</text><line x1="900" y1="176" x2="900" y2="210" class="v-l v-sa " style="stroke-width:3"/><line x1="760" y1="176" x2="760" y2="300" class="v-l v-sm v-dash" style="stroke-width:2.5"/><line x1="40" y1="210" x2="960" y2="210" class="v-l v-sa v-flow" style="stroke-width:5"/><text x="500" y="200" text-anchor="middle" class="v-t v-fa" style="font-size:16px">sieć jezdna: +3 kV DC, prąd kilka kA</text><polyline points="522.0,240.0 548.0,225.0 528.0,212.0" class="v-l v-sf " style="stroke-width:3"/><line x1="510" y1="212" x2="548" y2="212" class="v-l v-sf " style="stroke-width:4"/><rect x="420" y="240" width="210" height="50" rx="16" style="fill:var(--chip);stroke:var(--accent);stroke-width:2.5" class=""/><text x="525" y="270" text-anchor="middle" class="v-ts">pociąg</text><circle cx="445" cy="296" r="7" style="fill:var(--panel);stroke:var(--fg);stroke-width:2.5" class=""/><circle cx="480" cy="296" r="7" style="fill:var(--panel);stroke:var(--fg);stroke-width:2.5" class=""/><circle cx="570" cy="296" r="7" style="fill:var(--panel);stroke:var(--fg);stroke-width:2.5" class=""/><circle cx="605" cy="296" r="7" style="fill:var(--panel);stroke:var(--fg);stroke-width:2.5" class=""/><line x1="40" y1="304" x2="960" y2="304" class="v-l v-sm " style="stroke-width:6"/><text x="300" y="326" text-anchor="middle" class="v-ts">szyny: powrót prądu do podstacji</text><rect x="600" y="352" width="380" height="16" rx="8" style="fill:var(--chip);stroke:var(--muted);stroke-width:2.5" class=""/><text x="790" y="392" text-anchor="middle" class="v-t v-fr" style="font-size:15px">rura lub kabel w ziemi: korozja</text><line x1="680" y1="308" x2="680.0" y2="339.6" class="v-l v-sr " style="stroke-width:2.5"/><polygon points="680.0,350.0 674.7,338.1 685.3,338.1" class="v-fr"/><line x1="900" y1="350" x2="900.0" y2="318.4" class="v-l v-sr " style="stroke-width:2.5"/><polygon points="900.0,308.0 905.3,319.9 894.7,319.9" class="v-fr"/><text x="672" y="338" text-anchor="end" class="v-t v-fr" style="font-size:14px">prąd błądzący</text><line x1="500.0" y1="420.0" x2="180.4" y2="420.0" class="v-l v-sf " style="stroke-width:2"/><polygon points="170.0,420.0 181.9,414.7 181.9,425.3" class="v-ff"/><line x1="500.0" y1="420.0" x2="819.6" y2="420.0" class="v-l v-sf " style="stroke-width:2"/><polygon points="830.0,420.0 818.1,425.3 818.1,414.7" class="v-ff"/><text x="500" y="412" text-anchor="middle" class="v-t" style="font-size:15px">podstacje co kilkanaście-dwadzieścia kilka km (3 kV DC)</text></svg>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current) | <b>SN</b>: średnie napięcie</div>
+  <aside class="notes">
+    <p>Pociąg na 3 kV DC nie jest zasilany „siecią prądu stałego” w sensie energetycznym. <b>Podstacja trakcyjna</b> pobiera prąd przemienny z sieci SN albo 110 kV, obniża napięcie transformatorem i prostuje (prostowniki wielopulsowe). Prąd stały płynie <b>siecią jezdną</b> (+3 kV) do pociągu, a wraca <b>szynami</b> do podstacji. Podstacje stoją co kilkanaście-dwadzieścia kilka kilometrów, bo przy niskim napięciu i dużym prądzie spadki napięcia w sieci jezdnej szybko rosną.</p>
+<p><b>Prądy błądzące:</b> szyny nie są idealnie odizolowane od ziemi, więc część prądu powrotnego płynie ziemią i metalowymi instalacjami w pobliżu (rury, kable, zbrojenie). W miejscach, gdzie prąd wypływa z metalu do ziemi, metal koroduje elektrolitycznie. To problem typowy dla trakcji prądu stałego.</p>
+  </aside>
+</section>
+<!-- 14 -->
+<section class="slide" id="s-prad" data-blok="AC czy DC | kolej">
+  <div class="kicker">Dlaczego nowe linie dostają 25 kV AC | suwak</div>
+  <h2>Ta sama moc pociągu: przy 3 kV prąd jest ponad 8 razy większy niż przy 25 kV</h2>
+  <canvas class="viz" id="cv-pr"></canvas>
+  <div class="ctrl"><label>moc pociągu <input type="range" id="pr-p" min="1" max="10" step="0.5" value="6"> <b id="pr-pv"></b></label></div>
+  <p class="txt" id="pr-out"></p>
+  <div class="cols">
+    <div class="def"><p><b>3 kV DC:</b> ciężka sieć jezdna (kilka przewodów miedzianych), gęste podstacje, ograniczona moc dla szybkich i ciężkich pociągów, prądy błądzące.</p></div>
+    <div class="def" style="border-left-color:var(--accent2)"><p><b>25 kV AC:</b> mały prąd, rzadsze podstacje. Wada: obciążenie jednofazowe rozsymetryzowuje sieć trójfazową, potrzebne silne przyłącze 110 kV lub wyższe. Polskie linie dużych prędkości: <b>2 × 25 kV AC 50 Hz</b>.</p></div>
+  </div>
+  <div class="acr"><b>AC</b>: prąd przemienny (alternating current) | <b>DC</b>: prąd stały (direct current)</div>
+  <aside class="notes">
+    <p>Pociąg o mocy 6 MW pobiera przy 3 kV DC prąd ok. 2000 A, a przy 25 kV AC ok. 240 A (I = P / U, przy cos φ ≈ 1). Prąd jest ponad 8 razy większy, więc straty I²R w tej samej sieci byłyby ok. 69 razy większe. Sieć 3 kV musi mieć duży przekrój miedzi, a podstacje stoją gęsto; ogranicza to też moc dostępną dla szybkich i ciężkich pociągów.</p>
+<p><b>25 kV 50 Hz</b> wymaga za to silnego przyłącza: pociąg to obciążenie jednofazowe, które rozsymetryzowuje sieć trójfazową, więc podstacje zasila się z 110 kV albo wyższych napięć. Polskie linie kolei dużych prędkości mają być zasilane w systemie <b>2 × 25 kV AC 50 Hz</b>; spółka CPK podpisała z PSE umowy przyłączeniowe dla podstacji. Istniejących linii 3 kV jest tyle, że nie przerabia się ich hurtowo.</p>
+  </aside>
+</section>
+<!-- 15 -->
+<section class="slide" id="s-loco" data-blok="AC czy DC | kolej">
+  <div class="kicker">Dziś silnik już nie decyduje</div>
+  <h2>Nowoczesna lokomotywa: cokolwiek z sieci → obwód DC → falownik → silnik asynchroniczny</h2>
+  <svg class="dia" viewBox="0 0 1000 300" style=""><rect x="15" y="45" width="125" height="60" rx="12" style="fill:var(--panel);stroke:var(--accent2);stroke-width:2.5" class=""/><text x="77" y="82" text-anchor="middle" class="v-tb v-fo" style="font-size:17px">25 kV AC</text><line x1="140" y1="75" x2="157.6" y2="75.0" class="v-l v-sf " style="stroke-width:3"/><polygon points="168.0,75.0 156.1,80.3 156.1,69.7" class="v-ff"/><circle cx="185.65" cy="75" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="204.35" cy="75" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><line x1="222" y1="75" x2="234.6" y2="75.0" class="v-l v-sf " style="stroke-width:3"/><polygon points="245.0,75.0 233.1,80.3 233.1,69.7" class="v-ff"/><rect x="245" y="45" width="165" height="60" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="327" y="81" text-anchor="middle" class="v-t" style="font-size:14px">prostownik sterowany</text><rect x="15" y="185" width="125" height="60" rx="12" style="fill:var(--panel);stroke:var(--accent);stroke-width:2.5" class=""/><text x="77" y="222" text-anchor="middle" class="v-tb v-fa" style="font-size:17px">3 kV DC</text><line x1="140" y1="215" x2="234.6" y2="215.0" class="v-l v-sf " style="stroke-width:3"/><polygon points="245.0,215.0 233.1,220.3 233.1,209.7" class="v-ff"/><rect x="245" y="185" width="165" height="60" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><text x="327" y="213" text-anchor="middle" class="v-t" style="font-size:14px">filtr</text><text x="327" y="232" text-anchor="middle" class="v-ts" style="font-size:12px">(i przetwornica DC/DC)</text><line x1="410" y1="75" x2="462.3335969419123" y2="122.97246386341959" class="v-l v-sf " style="stroke-width:3"/><polygon points="470.0,130.0 457.7,125.9 464.8,118.1" class="v-ff"/><line x1="410" y1="215" x2="462.0104986921873" y2="171.65791775651059" class="v-l v-sf " style="stroke-width:3"/><polygon points="470.0,165.0 464.3,176.7 457.5,168.5" class="v-ff"/><rect x="470" y="110" width="150" height="80" rx="12" style="fill:var(--chip);stroke:var(--violet);stroke-width:2.5" class=""/><text x="545" y="143" text-anchor="middle" class="v-t" style="font-size:14px">obwód</text><text x="545" y="163" text-anchor="middle" class="v-t" style="font-size:14px">pośredni DC</text><line x1="620" y1="150" x2="649.6" y2="150.0" class="v-l v-sf " style="stroke-width:3"/><polygon points="660.0,150.0 648.1,155.3 648.1,144.7" class="v-ff"/><rect x="660" y="110" width="130" height="80" rx="12" style="fill:var(--chip);stroke:var(--violet);stroke-width:2.5" class=""/><text x="725" y="143" text-anchor="middle" class="v-t" style="font-size:14px">falownik</text><text x="725" y="163" text-anchor="middle" class="v-t" style="font-size:14px">IGBT</text><line x1="790" y1="150" x2="821.6" y2="150.0" class="v-l v-sf " style="stroke-width:3"/><polygon points="832.0,150.0 820.1,155.3 820.1,144.7" class="v-ff"/><circle cx="880" cy="150" r="46" style="fill:var(--panel);stroke:var(--violet);stroke-width:4" class=""/><text x="880" y="146" text-anchor="middle" class="v-tb v-fv" style="font-size:24px">M</text><text x="880" y="170" text-anchor="middle" class="v-t v-fv" style="font-size:16px">3~</text><text x="880" y="220" text-anchor="middle" class="v-ts">silnik asynchroniczny</text><polyline points="670.0,238.0 670.9,236.4 671.8,234.9 672.8,233.5 673.7,232.1 674.6,230.9 675.5,229.9 676.4,229.1 677.3,228.5 678.2,228.1 679.2,228.0 680.1,228.1 681.0,228.5 681.9,229.1 682.8,229.9 683.8,230.9 684.7,232.1 685.6,233.5 686.5,234.9 687.4,236.4 688.3,238.0 689.2,239.6 690.2,241.1 691.1,242.5 692.0,243.9 692.9,245.1 693.8,246.1 694.8,246.9 695.7,247.5 696.6,247.9 697.5,248.0 698.4,247.9 699.3,247.5 700.2,246.9 701.2,246.1 702.1,245.1 703.0,243.9 703.9,242.5 704.8,241.1 705.8,239.6 706.7,238.0 707.6,236.4 708.5,234.9 709.4,233.5 710.3,232.1 711.2,230.9 712.2,229.9 713.1,229.1 714.0,228.5 714.9,228.1 715.8,228.0 716.8,228.1 717.7,228.5 718.6,229.1 719.5,229.9 720.4,230.9 721.3,232.1 722.2,233.5 723.2,234.9 724.1,236.4 725.0,238.0 725.9,239.6 726.8,241.1 727.8,242.5 728.7,243.9 729.6,245.1 730.5,246.1 731.4,246.9 732.3,247.5 733.2,247.9 734.2,248.0 735.1,247.9 736.0,247.5 736.9,246.9 737.8,246.1 738.8,245.1 739.7,243.9 740.6,242.5 741.5,241.1 742.4,239.6 743.3,238.0 744.2,236.4 745.2,234.9 746.1,233.5 747.0,232.1 747.9,230.9 748.8,229.9 749.8,229.1 750.7,228.5 751.6,228.1 752.5,228.0 753.4,228.1 754.3,228.5 755.2,229.1 756.2,229.9 757.1,230.9 758.0,232.1 758.9,233.5 759.8,234.9 760.8,236.4 761.7,238.0 762.6,239.6 763.5,241.1 764.4,242.5 765.3,243.9 766.2,245.1 767.2,246.1 768.1,246.9 769.0,247.5 769.9,247.9 770.8,248.0 771.8,247.9 772.7,247.5 773.6,246.9 774.5,246.1 775.4,245.1 776.3,243.9 777.2,242.5 778.2,241.1 779.1,239.6 780.0,238.0" class="v-l v-sv " style="stroke-width:2.5"/><text x="725" y="268" text-anchor="middle" class="v-ts">dowolna f i U</text><text x="500" y="290" text-anchor="middle" class="v-t" style="font-size:15px">ten sam falownik i silnik przy każdym zasilaniu: lokomotywa wielosystemowa</text></svg>
+  <div class="def"><p>Lokomotywy <b>wielosystemowe</b> przejeżdżają przez granice bez zmiany lokomotywy. O wyborze systemu zasilania decyduje już tylko koszt infrastruktury i potrzebna moc.</p></div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current) | <b>IGBT</b>: Insulated Gate Bipolar Transistor: tranzystor mocy w przekształtnikach</div>
+  <aside class="notes">
+    <p>Nowoczesny pojazd trakcyjny ma <b>falownik</b> na tranzystorach IGBT i <b>silnik asynchroniczny</b> trójfazowy. Niezależnie od zasilania energia trafia najpierw do <b>obwodu pośredniego prądu stałego</b>: z sieci 25 kV AC przez transformator i prostownik sterowany, z sieci 3 kV DC przez filtr (często z przetwornicą DC/DC). Falownik wytwarza z niego napięcie trójfazowe o dowolnej częstotliwości i wartości, czyli steruje prędkością silnika.</p>
+<p>Dzięki temu ten sam pojazd może jeździć pod różnymi systemami (<b>lokomotywa wielosystemowa</b>). Rodzaj silnika przestał decydować o systemie zasilania, decydują koszt infrastruktury i potrzebna moc.</p>
+  </aside>
+</section>
+<!-- 16 -->
+<section class="slide" id="s-hamowanie" data-blok="AC czy DC | kolej">
+  <div class="kicker">Hamowanie odzyskowe</div>
+  <h2>Hamujący pociąg jest prądnicą. Ale dokąd oddać energię?</h2>
+  <svg class="dia" viewBox="0 0 1000 330" style=""><text x="250" y="26" text-anchor="middle" class="v-t v-fa" style="font-size:16px">3 kV DC: podstacja z prostownikiem diodowym</text><text x="760" y="26" text-anchor="middle" class="v-t v-fo" style="font-size:16px">25 kV AC</text><line x1="500" y1="40" x2="500" y2="320" class="v-l v-sm v-dash" style="stroke-width:1"/><rect x="30" y="50" width="120" height="70" rx="12" style="fill:var(--chip);stroke:var(--accent3);stroke-width:2.5" class=""/><polygon points="76.0,71.0 76.0,99.0 101.2,85.0" class="v-fg"/><line x1="101.2" y1="71" x2="101.2" y2="99" class="v-l v-sg " style="stroke-width:3.5"/><line x1="56" y1="60" x2="124" y2="112" class="v-l v-sr " style="stroke-width:4"/><line x1="124" y1="60" x2="56" y2="112" class="v-l v-sr " style="stroke-width:4"/><text x="160" y="80" text-anchor="start" class="v-t v-fr" style="font-size:14px">prostownik:</text><text x="160" y="100" text-anchor="start" class="v-t v-fr" style="font-size:14px">energii nie przyjmie</text><line x1="90" y1="120" x2="90" y2="170" class="v-l v-sa " style="stroke-width:3"/><line x1="30" y1="170" x2="480" y2="170" class="v-l v-sa " style="stroke-width:5"/><rect x="190" y="205" width="120" height="46" rx="14" style="fill:var(--chip);stroke:var(--accent);stroke-width:2.5" class=""/><text x="250" y="278" text-anchor="middle" class="v-ts">pociąg hamuje</text><line x1="250" y1="205" x2="250" y2="170" class="v-l v-sf " style="stroke-width:3"/><line x1="270" y1="200" x2="330.1621621621622" y2="179.37297297297297" class="v-l v-sg " style="stroke-width:3"/><polygon points="340.0,176.0 330.5,184.9 327.1,174.8" class="v-fg"/><path d="M215 228 l8 -10 l8 20 l8 -20 l8 20 l8 -20 l8 10" class="v-l v-sr " style="stroke-width:2.5"/><text x="250" y="300" text-anchor="middle" class="v-ts v-fr">albo: rezystor hamowania (ciepło)</text><rect x="355" y="205" width="120" height="46" rx="14" style="fill:var(--chip);stroke:var(--accent);stroke-width:2.5" class=""/><line x1="415" y1="205" x2="415" y2="170" class="v-l v-sf " style="stroke-width:3"/><text x="415" y="278" text-anchor="middle" class="v-ts">drugi pociąg</text><text x="415" y="300" text-anchor="middle" class="v-ts v-fg">pobiera energię</text><line x1="520" y1="60" x2="980" y2="60" class="v-l v-so " style="stroke-width:4"/><text x="750" y="50" text-anchor="middle" class="v-ts">sieć 110 kV</text><rect x="640" y="80" width="120" height="64" rx="12" style="fill:var(--chip);stroke:var(--accent2);stroke-width:2.5" class=""/><circle cx="690.65" cy="112" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><circle cx="709.35" cy="112" r="17" style="fill:none;stroke:var(--fg);stroke-width:3" class=""/><line x1="700" y1="60" x2="700" y2="80" class="v-l v-so " style="stroke-width:3"/><line x1="700" y1="144" x2="700" y2="170" class="v-l v-so " style="stroke-width:3"/><line x1="540" y1="170" x2="980" y2="170" class="v-l v-so " style="stroke-width:5"/><rect x="760" y="205" width="120" height="46" rx="14" style="fill:var(--chip);stroke:var(--accent2);stroke-width:2.5" class=""/><line x1="820" y1="205" x2="820" y2="170" class="v-l v-sf " style="stroke-width:3"/><text x="820" y="278" text-anchor="middle" class="v-ts">pociąg hamuje</text><line x1="800" y1="200" x2="729.9613933663" y2="178.98841800988998" class="v-l v-sg " style="stroke-width:3"/><polygon points="720.0,176.0 732.9,174.3 729.8,184.5" class="v-fg"/><line x1="620" y1="160" x2="620.0" y2="80.4" class="v-l v-sg " style="stroke-width:3"/><polygon points="620.0,70.0 625.3,81.9 614.7,81.9" class="v-fg"/><text x="606" y="108" text-anchor="end" class="v-t v-fg" style="font-size:14px">energia</text><text x="606" y="128" text-anchor="end" class="v-t v-fg" style="font-size:14px">wraca do sieci</text></svg>
+  <div class="cols">
+    <div class="def"><p><b>3 kV DC:</b> prostownik diodowy przepuszcza prąd tylko w jedną stronę. Energię musi przejąć inny pociąg w pobliżu, inaczej idzie w ciepło na rezystorach.</p></div>
+    <div class="def" style="border-left-color:var(--accent2)"><p><b>25 kV AC:</b> energia wraca przez transformator do sieci 110 kV i zasila innych odbiorców.</p></div>
+  </div>
+  <div class="acr"><b>DC</b>: prąd stały (direct current) | <b>AC</b>: prąd przemienny (alternating current)</div>
+  <aside class="notes">
+    <p>Przy <b>hamowaniu odzyskowym</b> silniki pracują jako prądnice i oddają energię do sieci jezdnej. W systemie <b>3 kV DC</b> podstacje mają zwykle prostowniki diodowe, które przewodzą tylko w jedną stronę, więc energię może przejąć wyłącznie inny pociąg, który w tym czasie pobiera prąd w pobliżu. Jeśli takiego nie ma, napięcie w sieci rośnie i pociąg musi zamienić energię na ciepło w rezystorach hamowania. Rozwiązania: falowniki zwrotne w podstacjach albo magazyny energii przy torach.</p>
+<p>W systemie <b>25 kV AC</b> energia wraca przez transformator podstacji do sieci elektroenergetycznej i zasila innych odbiorców.</p>
+  </aside>
+</section>
+<!-- 17 -->
+<section class="slide" id="s-sum" data-blok="AC czy DC | kolej">
+  <div class="kicker">Podsumowanie</div>
+  <h2>AC i DC: kto gdzie wygrywa</h2>
+  <table class="cmp">
+    <tr><th></th><th style="color:var(--accent2)">AC</th><th style="color:var(--accent)">DC</th></tr>
+    <tr><td>zmiana napięcia</td><td>transformator: prosty, tani, ok. 99%</td><td>przekształtnik: drogi, ok. 1% strat</td></tr>
+    <tr><td>wyłączanie zwarć</td><td>prąd sam przechodzi przez zero</td><td>zero trzeba wymusić</td></tr>
+    <tr><td>długa linia lub kabel</td><td>moc bierna, prąd ładowania, stabilność</td><td>brak mocy biernej, 2 przewody</td></tr>
+    <tr><td>gdzie dziś</td><td>prawie cała sieć: od 400 kV do gniazdka</td><td>HVDC: setki-tysiące km, kable, łączenie systemów</td></tr>
+    <tr><td>kolej</td><td>25 kV 50 Hz (nowe linie), 15 kV 16,7 Hz</td><td>3 kV DC w Polsce: spadek po silniku sprzed stu lat</td></tr>
+  </table>
+  <div class="def"><p><b>Edison przegrał, bo w XIX wieku nie było czym zmieniać napięcia DC.</b> Dziś jest, ale w sieci z wieloma węzłami AC dalej jest tańsze. DC wraca tam, gdzie AC ma fizyczne ograniczenia.</p></div>
+  <div class="you"><h3>Na czat: tramwaje w polskich miastach jeżdżą na ok. 600 V DC. Dlaczego nie na 25 kV AC?</h3><details><summary>odpowiedź</summary><p>w mieście liczy się bezpieczeństwo (niższe napięcie nad ulicą, mniejsze odstępy izolacyjne), moce i odległości są małe, a gęsta sieć podstacji i tak jest potrzebna; do tego tradycja i istniejąca infrastruktura</p></details></div>
+  <div class="acr"><b>AC</b>: prąd przemienny (alternating current) | <b>DC</b>: prąd stały (direct current) | <b>HVDC</b>: High Voltage Direct Current: przesył prądem stałym wysokiego napięcia</div>
+  <aside class="notes">
+    <p><b>Podsumowanie.</b> AC wygrało w XIX wieku dzięki transformatorowi, prądnicy synchronicznej i silnikowi indukcyjnemu. Dziś elektronika mocy pozwala sprawnie przetwarzać DC, ale w sieci z wieloma węzłami AC pozostaje tańsze (transformatory, łatwe wyłączanie zwarć, bezwładność generatorów). DC stosuje się tam, gdzie AC ma fizyczne ograniczenia: bardzo długie linie, długie kable (prąd ładowania) i połączenia systemów niesynchronicznych.</p>
+<p>Na kolei system 3 kV DC to spadek po silnikach prądu stałego sprzed stu lat; podstacje i tak biorą energię z sieci AC. Nowe linie dużych prędkości buduje się na 25 kV AC 50 Hz, a nowoczesne pojazdy z falownikami jeżdżą pod każdym systemem.</p>
+  </aside>
+</section>
+
+<div id="notes"></div>
+<div id="bar">
+  <button id="b-prev" title="poprzedni (←)">◀</button>
+  <button id="b-next" title="następny (→)">▶</button>
+  <span id="blk"></span>
+  <div id="prog"><div></div></div>
+  <span id="cnt"></span>
+  <button id="b-notes" title="notatki pod slajdem (N)">notatki</button>
+  <button id="b-spk" title="notatki w osobnym oknie (S)">okno notatek</button>
+  <button id="b-theme" title="motyw (T)">◐</button>
+  <button id="b-fs" title="pełny ekran (F)">⛶</button>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2;
+let C={}, NOW=0, DT=0, LAST=0;
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ['bg','panel','fg','muted','grid','accent','accent2','accent3','danger','violet','gold','chip']) C[k]=cs.getPropertyValue('--'+k).trim(); }
+function toggleTheme(){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'; try{localStorage.setItem('akw-theme',r.dataset.theme);}catch(e){} }
+try{ const t=localStorage.getItem('akw-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+readColors();
+
+/* ---------- liczby i rysowanie ---------- */
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const neg=x<0; x=Math.abs(x); const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.');
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); b=b?b.replace(/0+$/,''):''; return (neg?'−':'')+(b?a+','+b:a); }
+const num=el=>{ const v=parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:NaN; };
+function bytes(b){ const U=[[1e12,'TB'],[1e9,'GB'],[1e6,'MB'],[1e3,'kB']]; for(const [m,u] of U) if(b>=m) return fmt(b/m,b/m<10?2:(b/m<100?1:0))+' '+u; return fmt(b,0)+' B'; }
+function fit(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; const W=Math.max(10,r.width), H=Math.max(10,r.height);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); }
+  const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); return {g,w:W,h:H}; }
+function line(g,x1,y1,x2,y2,col,w=2,dash){ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function poly(g,pts,col,w=2.5){ if(!pts.length) return; g.strokeStyle=col; g.lineWidth=w; g.lineJoin='round'; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); }
+function text(g,s,x,y,col,size=14,align='left',weight=600){ g.fillStyle=col; g.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif`; g.textAlign=align; g.textBaseline='middle'; g.fillText(s,x,y); }
+function dot(g,x,y,r,col){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
+function axes(g,x0,y0,x1,y1,xmax,ymax,xl,yl,xt,yt,fx,fy,xmin=0,ymin=0){ line(g,x0,y0,x1,y0,C.muted,1.5); line(g,x0,y0,x0,y1,C.muted,1.5);
+  for(let i=0;i<=xt;i++){ const x=x0+(x1-x0)*i/xt; line(g,x,y0,x,y1,C.grid,1); text(g,fx(xmin+(xmax-xmin)*i/xt),x,y0+14,C.muted,12,'center',500); }
+  for(let i=0;i<=yt;i++){ const y=y0+(y1-y0)*i/yt; line(g,x0,y,x1,y,C.grid,1); text(g,fy(ymin+(ymax-ymin)*i/yt),x0-6,y,C.muted,12,'right',500); }
+  text(g,xl,x1,y0+30,C.fg,13,'right',700); text(g,yl,x0+6,y1-10,C.fg,13,'left',700); }
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+const frame={};
+
+/* kroki w przykładach */
+$$('[data-steps]').forEach(ex=>{ const li=[...ex.querySelectorAll('ol li')]; let k=0; const upd=()=>li.forEach((l,i)=>l.classList.toggle('on',i<k));
+  ex.querySelector('[data-next]').onclick=()=>{ k=Math.min(li.length,k+1); upd(); }; ex.querySelector('[data-reset]').onclick=()=>{ k=0; upd(); }; upd(); });
+
+
+
+/* ===== straty w linii a napięcie przesyłu ===== */
+(()=>{
+  const cv=$('#cv-str'); if(!cv) return;
+  const sP=$('#st-p'), sL=$('#st-l'), US=[15,110,220,400], R0=0.06, CF=0.95, IMAX=1000; let U=110;
+  $$('[data-st]').forEach(b=>b.onclick=()=>{ U=+b.dataset.st; $$('[data-st]').forEach(x=>x.classList.toggle('sel',x===b)); });
+  const calc=u=>{ const P=+sP.value, R=R0*+sL.value, I=P*1e6/(Math.sqrt(3)*u*1e3*CF), Ps=3*I*I*R/1e6; return {P,R,I,Ps,pct:100*Ps/P}; };
+  frame['s-straty']=()=>{
+    $('#st-pv').textContent=fmt(+sP.value,0)+' MW'; $('#st-lv').textContent=fmt(+sL.value,0)+' km';
+    const {g,w,h}=fit(cv), x0=80, x1=w-30, y0=h-62, y1=56, bw=(x1-x0)/US.length, YM=20;
+    text(g,'straty w linii [% przesyłanej mocy]',x0,y1-26,C.fg,15,'left',800);
+    for(let k=0;k<=4;k++){ const y=y0-(y0-y1)*k/4; line(g,x0,y,x1,y,C.grid,1); text(g,(k*5)+' %',x0-8,y,C.muted,12,'right',500); }
+    line(g,x0,y0,x1,y0,C.muted,1.5);
+    US.forEach((u,i)=>{ const r=calc(u), x=x0+bw*i+bw*0.22, bwi=bw*0.56, hh=Math.min(r.pct,YM)/YM*(y0-y1), sel=u===U, bad=r.pct>=100, over=r.pct>YM;
+      g.fillStyle=bad?C.danger:(sel?C.accent:C.muted); g.globalAlpha=sel?1:0.45; g.fillRect(x,y0-hh,bwi,Math.max(hh,2)); g.globalAlpha=1;
+      text(g,u+' kV',x+bwi/2,y0+20,sel?C.accent:C.fg,16,'center',800);
+      text(g,'I = '+fmt(r.I,0)+' A',x+bwi/2,y0+42,C.muted,13,'center',600);
+      const lab=bad?'nie da się':fmt(r.pct,r.pct<1?2:1)+' %'; if(over){ text(g,lab,x+bwi/2,y1+22,'#fff',16,'center',800); text(g,'poza skalą',x+bwi/2,y1+42,'#fff',12,'center',700); } else text(g,lab,x+bwi/2,y0-hh-14,C.fg,16,'center',800);
+      if(!bad && r.I>IMAX) text(g,'prąd za duży dla przewodu',x+bwi/2,over?y1+62:y0-hh-36,over?'#fff':C.danger,12,'center',700);
+    });
+    const r=calc(U);
+    $('#st-out').innerHTML=`U = ${U} kV: I = P / (√3 × U × cos φ) = <span class="val">${fmt(r.I,0)} A</span><span class="sep">|</span>R = 0,06 Ω/km × l = <span class="val">${fmt(r.R,1)} Ω</span><span class="sep">|</span>P<sub>str</sub> = 3 × I² × R = <span class="val">${r.pct>=100?'więcej niż przesyłana moc':fmt(r.Ps,r.Ps<10?2:0)+' MW'}</span>`;
+  };
+})();
+
+/* ===== koszt AC i DC a odległość (schematycznie) ===== */
+(()=>{
+  const cv=$('#cv-ko'); if(!cv) return;
+  const sX=$('#ko-x'); let mode='nap';
+  const M={nap:{X:1500,xb:700,lab:'linia napowietrzna'}, kab:{X:300,xb:80,lab:'kabel (morski lub podziemny)'}};
+  $$('[data-ko]').forEach(b=>b.onclick=()=>{ mode=b.dataset.ko; $$('[data-ko]').forEach(x=>x.classList.toggle('sel',x===b)); sX.max=M[mode].X; sX.value=M[mode].X*0.3; });
+  frame['s-koszt']=()=>{
+    const m=M[mode], b1=3/(0.6*m.xb), ac=x=>1+b1*x, dc=x=>4+0.4*b1*x, ymax=ac(m.X)*1.05, d=+sX.value;
+    $('#ko-xv').textContent=fmt(d,0)+' km';
+    const {g,w,h}=fit(cv), x0=70, x1=w-40, y0=h-50, y1=40, X=x=>x0+(x1-x0)*x/m.X, Y=y=>y0-(y0-y1)*y/ymax;
+    axes(g,x0,y0,x1,y1,m.X,ymax,'odległość [km]','koszt (schematycznie)',6,4,v=>fmt(v,0),()=>'');
+    poly(g,[[X(0),Y(ac(0))],[X(m.X),Y(ac(m.X))]],C.accent2,4); poly(g,[[X(0),Y(dc(0))],[X(m.X),Y(dc(m.X))]],C.accent,4);
+    text(g,'AC',X(m.X)-8,Y(ac(m.X))-16,C.accent2,17,'right',800); text(g,'DC',X(m.X)-8,Y(dc(m.X))+20,C.accent,17,'right',800);
+    text(g,'DC: na start dwie drogie stacje przekształtnikowe',X(0)+8,Y(dc(0))-26,C.accent,13,'left',700);
+    text(g,'AC: tanie transformatory',X(0)+8,Y(ac(0))+18,C.accent2,13,'left',700);
+    dot(g,X(m.xb),Y(ac(m.xb)),7,C.danger); line(g,X(m.xb),Y(ac(m.xb)),X(m.xb),y0,C.danger,1.5,[5,5]);
+    text(g,'próg opłacalności: ok. '+m.xb+' km',X(m.xb)+10,Y(ac(m.xb))+28,C.danger,15,'left',800);
+    line(g,X(d),y1,X(d),y0,C.muted,2); dot(g,X(d),Y(ac(d)),6,C.accent2); dot(g,X(d),Y(dc(d)),6,C.accent);
+    const win=ac(d)<dc(d)?['taniej: AC',C.accent2]:['taniej: DC',C.accent]; text(g,win[0],X(d)+(X(d)>w*0.7?-10:10),y1+10,win[1],17,X(d)>w*0.7?'right':'left',800);
+    $('#ko-out').innerHTML=`${m.lab}: <span class="val">${d<m.xb?'AC tańsze':'DC tańsze'}</span> przy ${fmt(d,0)} km<span class="sep">|</span>linia DC: 2 przewody zamiast 3, mniejsze słupy, brak mocy biernej<span class="sep">|</span>wartości progów orientacyjne`;
+  };
+})();
+
+/* ===== prąd ładowania kabla AC: trójkąt prądów ===== */
+(()=>{
+  const cv=$('#cv-ld'); if(!cv) return;
+  const sL=$('#ld-l'); let U=220, typ='kab'; const C0={kab:0.2,nap:0.01}, IMAX=1000, W=2*Math.PI*50;
+  $$('[data-ldu]').forEach(b=>b.onclick=()=>{ U=+b.dataset.ldu; $$('[data-ldu]').forEach(x=>x.classList.toggle('sel',x===b)); });
+  $$('[data-ldt]').forEach(b=>b.onclick=()=>{ typ=b.dataset.ldt; $$('[data-ldt]').forEach(x=>x.classList.toggle('sel',x===b)); });
+  const arrow=(g,x0,y0,x1,y1,col,w)=>{ line(g,x0,y0,x1,y1,col,w); if(Math.hypot(x1-x0,y1-y0)<4) return; const a=Math.atan2(y1-y0,x1-x0), L=13;
+    g.fillStyle=col; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x1-L*Math.cos(a-0.4),y1-L*Math.sin(a-0.4)); g.lineTo(x1-L*Math.cos(a+0.4),y1-L*Math.sin(a+0.4)); g.fill(); };
+  frame['s-ladowanie']=()=>{
+    const l=+sL.value, Uf=U*1e3/Math.sqrt(3), Ic0=Uf*W*C0[typ]*1e-6*l, Ic=Math.min(Ic0,IMAX), Ip=Math.sqrt(Math.max(0,IMAX*IMAX-Ic*Ic)),
+          lkr=IMAX/(Uf*W*C0[typ]*1e-6), Pp=Math.sqrt(3)*U*Ip/1e3, Qc=Math.sqrt(3)*U*Ic0/1e3;
+    $('#ld-lv').textContent=fmt(l,0)+' km';
+    const {g,w,h}=fit(cv), x0=70, sc=Math.min((w*0.5-120)/IMAX,(h-90)/IMAX), y0=h-45;
+    g.strokeStyle=C.grid; g.lineWidth=2; g.setLineDash([6,6]); g.beginPath(); g.arc(x0,y0,IMAX*sc,-Math.PI/2,0); g.stroke(); g.setLineDash([]);
+    text(g,'obciążalność kabla: '+IMAX+' A',x0+IMAX*sc*0.72,y0-IMAX*sc*0.72-14,C.muted,13,'left',600);
+    line(g,x0-20,y0,x0+IMAX*sc+20,y0,C.grid,1.5);
+    arrow(g,x0,y0,x0+Ip*sc,y0,C.accent3,6); arrow(g,x0+Ip*sc,y0,x0+Ip*sc,y0-Ic*sc,C.accent,5); arrow(g,x0,y0,x0+Ip*sc,y0-Ic*sc,C.danger,4);
+    text(g,'na moc czynną: '+fmt(Ip,0)+' A',x0+6,y0+22,C.accent3,15,'left',800);
+    if(Ic>20) text(g,'prąd ładowania: '+fmt(Ic0,0)+' A',x0+Ip*sc+10,y0-Ic*sc/2,C.accent,15,'left',800);
+    const bx=w*0.58, bw=w*0.36, by=h*0.16;
+    text(g,'Moc czynna, którą jeszcze prześlesz:',bx,by-22,C.fg,15,'left',800);
+    const Pmax=Math.sqrt(3)*U*IMAX/1e3;
+    g.fillStyle=C.muted; g.globalAlpha=0.35; g.fillRect(bx,by,bw,26); g.globalAlpha=1; g.fillStyle=C.accent3; g.fillRect(bx,by,bw*Pp/Pmax,26);
+    text(g,'AC: '+fmt(Pp,0)+' MW z '+fmt(Pmax,0)+' MW',bx+6,by+13,'#fff',14,'left',800);
+    g.fillStyle=C.accent; g.fillRect(bx,by+38,bw,26); text(g,'DC: prąd ładowania = 0, cały prąd na moc czynną',bx+6,by+51,'#fff',13,'left',800);
+    text(g,'moc bierna kabla: Q = '+fmt(Qc,0)+' Mvar',bx,by+96,C.accent,15,'left',800);
+    text(g,typ==='kab'?'długość krytyczna kabla: ok. '+fmt(lkr,0)+' km':'linia napowietrzna: długość krytyczna ok. '+fmt(lkr,0)+' km',bx,by+124,C.danger,15,'left',800);
+    text(g,Ic0>=IMAX?'cały prąd zjada ładowanie kabla: nic nie przesyłasz!':'',bx,by+152,C.danger,15,'left',800);
+    $('#ld-out').innerHTML=`I<sub>C</sub> = (U / √3) × 2πf × C<sub>0</sub> × l = <span class="val">${fmt(Ic0,0)} A</span><span class="sep">|</span>C<sub>0</sub> = ${typ==='kab'?'0,2':'0,01'} µF/km<span class="sep">|</span>I<sub>P</sub> = √(I<sub>max</sub>² − I<sub>C</sub>²) = <span class="val">${fmt(Ip,0)} A</span><span class="sep">|</span>wartości orientacyjne, prąd ładowania liczony na jednym końcu`;
+  };
+})();
+
+/* ===== wyłączanie prądu AC i DC: łuk ===== */
+(()=>{
+  const cv=$('#cv-wy'); if(!cv) return;
+  let T=0, tO=null; const TMAX=60;
+  $$('[data-wy]').forEach(b=>b.onclick=()=>{ if(b.dataset.wy==='open'){ if(tO===null) tO=T; } else { T=0; tO=null; } });
+  const arc=(g,x,y,col)=>{ g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.moveTo(x-8,y-14); for(let k=0;k<6;k++) g.lineTo(x+(k%2?8:-8)+Math.sin(NOW*40+k)*3,y-14+k*5.6); g.stroke(); };
+  frame['s-wyl']=()=>{
+    if(tO===null || T<TMAX) T+=DT*10; if(T>TMAX){ if(tO===null) T=0; else T=TMAX; }
+    const tOff = tO===null? Infinity : Math.ceil((tO+1e-6)/10)*10;
+    const {g,w,h}=fit(cv), x0=120, x1=w-30, X=t=>x0+(x1-x0)*t/TMAX;
+    const rows=[{lab:'AC 50 Hz',col:C.accent2,y:h*0.27,f:t=>t>=tOff?0:Math.sin(2*Math.PI*t/20)},{lab:'DC',col:C.accent,y:h*0.72,f:t=>0.8}];
+    const A=h*0.17;
+    rows.forEach(r=>{
+      line(g,x0,r.y,x1,r.y,C.grid,1.5); text(g,r.lab,x0-10,r.y,r.col,16,'right',800);
+      const pts=[]; for(let t=0;t<=T;t+=0.2) pts.push([X(t),r.y-A*r.f(t)]); poly(g,pts,r.col,4);
+      if(r.lab.startsWith('AC')) for(let z=10;z<TMAX;z+=10) dot(g,X(z),r.y,3.5,C.muted);
+    });
+    for(let t=0;t<=TMAX;t+=10) text(g,t+' ms',X(t),h-14,C.muted,12,'center',500);
+    if(tO!==null){
+      line(g,X(tO),16,X(tO),h-30,C.danger,2,[6,6]); text(g,'styki się rozchodzą',X(tO)+6,20,C.danger,14,'left',800);
+      const ya=rows[0].y, yd=rows[1].y;
+      if(T<tOff) arc(g,X(T),ya-A*rows[0].f(T)-24,C.gold);
+      else { dot(g,X(tOff),ya,7,C.accent3); text(g,'zero prądu: łuk gaśnie po '+fmt(tOff-tO,1)+' ms',X(tOff)+10,ya-A-6,C.accent3,15,'left',800); }
+      arc(g,X(T),yd-A*0.8-24,C.gold);
+      if(T>tO+8) text(g,'zera nie ma: łuk się pali, prąd płynie dalej',X(tO)+10,yd+A*0.6,C.danger,15,'left',800);
+    } else text(g,'kliknij „Otwórz styki”',x1,20,C.muted,14,'right',700);
+  };
+})();
+
+/* ===== prąd pobierany przez pociąg ===== */
+(()=>{
+  const cv=$('#cv-pr'); if(!cv) return;
+  const sP=$('#pr-p'), SYS=[{n:'3 kV DC',u:3,col:'accent'},{n:'15 kV AC 16,7 Hz',u:15,col:'violet'},{n:'25 kV AC 50 Hz',u:25,col:'accent2'}];
+  frame['s-prad']=()=>{
+    const P=+sP.value; $('#pr-pv').textContent=fmt(P,1)+' MW';
+    const {g,w,h}=fit(cv), x0=200, x1=w*0.62, I=SYS.map(s=>P*1e3/s.u), mx=10*1e3/3, k=(x1-x0)/mx, rh=Math.min(46,h/6);
+    text(g,'prąd z sieci jezdnej (cos φ ≈ 1):',x0,24,C.fg,15,'left',800);
+    SYS.forEach((s,i)=>{ const y=60+i*(rh+28), col=C[s.col];
+      text(g,s.n,x0-12,y+rh/2,col,15,'right',800); g.fillStyle=col; g.fillRect(x0,y,I[i]*k,rh);
+      text(g,fmt(I[i],0)+' A',x0+I[i]*k+8,y+rh/2,col,16,'left',800);
+      const cx=w*0.8, cy=y+rh/2, r=Math.sqrt(I[i]/mx)*Math.min(h*0.17,w*0.07);
+      dot(g,cx+(i-1)*w*0.07,h*0.55,Math.max(3,r),col);
+    });
+    text(g,'przekrój miedzi potrzebny przy tej samej gęstości prądu',w*0.8,h*0.55+Math.min(h*0.17,w*0.07)+26,C.muted,13,'center',600);
+    const ratio=I[0]/I[2];
+    text(g,'3 kV: prąd '+fmt(ratio,1)+' razy większy niż przy 25 kV, straty I²R w tej samej sieci '+fmt(ratio*ratio,0)+' razy większe',30,h-22,C.danger,15,'left',800);
+    $('#pr-out').innerHTML=`I = P / U: 3 kV <span class="val">${fmt(I[0],0)} A</span><span class="sep">|</span>15 kV <span class="val">${fmt(I[1],0)} A</span><span class="sep">|</span>25 kV <span class="val">${fmt(I[2],0)} A</span>`;
+  };
+})();
+
+/* ---------------- nawigacja ---------------- */
+const slides=$$('.slide'); let cur=0, spk=null;
+const title=i=>slides[i].querySelector('h1,h2').textContent;
+function notesHTML(i){const n=slides[i].querySelector('.notes'); return n?n.innerHTML:'<p>(brak komentarza)</p>';}
+function updSpeaker(){ if(!spk||spk.closed) return; const nx=slides[cur+1]?title(cur+1):'— koniec —';
+  spk.document.body.innerHTML=`<p style="color:#777;margin:0">${slides[cur].dataset.blok||''}</p><h3 style="margin:.1em 0 .4em">Slajd ${cur+1}/${slides.length}: ${title(cur)}</h3>${notesHTML(cur)}<hr><p style="color:#777">Następny: ${nx}</p>`; }
+function show(i){ i=Math.max(0,Math.min(slides.length-1,i)); slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
+  $('#prog div').style.width=(100*(cur+1)/slides.length)+'%'; $('#cnt').textContent=(cur+1)+' / '+slides.length; $('#blk').textContent=slides[cur].dataset.blok||''; $('#notes').innerHTML=notesHTML(cur); updSpeaker(); history.replaceState(null,'','#'+(cur+1)); }
+const next=()=>show(cur+1), prev=()=>show(cur-1);
+$('#b-next').onclick=next; $('#b-prev').onclick=prev; $('#b-theme').onclick=toggleTheme;
+const fsToggle=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('#b-fs').onclick=fsToggle;
+function openSpeaker(){ spk=window.open('','komentarze_eti_acdc','width=760,height=640'); if(!spk) return; spk.document.title='Notatki do slajdów';
+  spk.document.head.innerHTML='<meta charset="utf-8"><style>body{font:18px/1.5 system-ui,sans-serif;padding:16px 22px;background:#fffdf6;color:#222}b{color:#b5520c}.mono{font-family:monospace}</style>'; updSpeaker(); }
+$('#b-spk').onclick=openSpeaker; $('#b-notes').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{ const tag=e.target.tagName, k=e.key;
+  if(tag==='INPUT'&&(e.target.type==='text'||e.target.type==='number'||k.startsWith('Arrow'))) return; if(tag==='SELECT') return;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&tag!=='BUTTON'&&tag!=='SUMMARY')){e.preventDefault();next();}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+  else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+  else if(k==='n'||k==='N') $('#notes').classList.toggle('show'); else if(k==='s'||k==='S') openSpeaker(); else if(k==='f'||k==='F') fsToggle(); else if(k==='t'||k==='T') toggleTheme(); });
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+function loop(now){ DT=Math.min(0.05,(now-LAST)/1000||0); LAST=now; NOW=now/1000; const f=frame[slides[cur].id]; if(f){ readColors(); try{f(NOW);}catch(err){console.error(err);} } requestAnimationFrame(loop); }
+show((parseInt(location.hash.slice(1))||1)-1); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
