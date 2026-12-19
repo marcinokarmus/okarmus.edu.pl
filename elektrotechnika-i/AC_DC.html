@@ -265,19 +265,21 @@ svg.dia .v-tb{font-weight:800}
 </section>
 <!-- 9 -->
 <section class="slide" id="s-wyl" data-blok="AC czy DC | sieć dziś">
-  <div class="kicker">Wyłączanie zwarć | animacja</div>
-  <h2>Prąd przemienny sam przechodzi przez zero co 10 ms. Prąd stały nigdy</h2>
-  <canvas class="viz" id="cv-wy"></canvas>
-  <div class="ctrl"><button class="primary" data-wy="open">Otwórz styki</button><button data-wy="reset">Od początku</button>
-    <label>zwolnione ok. 100 razy</label></div>
-  <div class="cols">
-    <div class="def"><p><b>AC:</b> łuk między stykami gaśnie przy najbliższym przejściu prądu przez zero, najpóźniej po 10 ms. Wyłącznik musi tylko nie dopuścić do ponownego zapłonu.</p></div>
-    <div class="def" style="border-left-color:var(--danger)"><p><b>DC:</b> łuk pali się dalej. Wyłącznik DC wysokiego napięcia musi sam „zrobić” zero: obwód rezonansowy albo wyłącznik hybrydowy z elektroniką. Drogie i trudne.</p></div>
+  <div class="kicker">Wyłączanie prądu | animacja</div>
+  <h2>AC można rozłączyć w zerze prądu. DC zera nie ma</h2>
+  <canvas class="viz tall" id="cv-wy"></canvas>
+  <div class="ctrl"><label>moment polecenia wyłączenia <input type="range" id="wy-t" min="0" max="20" step="0.5" value="5"> <b id="wy-tv"></b></label>
+    <button data-wt="5">w szczycie</button><button data-wt="8.5">przed zerem</button><button data-wt="10">dokładnie w zerze</button><label>czas zwolniony ok. 100 razy</label></div>
+  <div class="cols c3">
+    <div class="def" style="border-left-color:var(--accent2)"><p><b>AC zwykłe:</b> styki rozchodzą się, gdy płynie duży prąd, więc zapala się łuk. Gaśnie sam w najbliższym zerze, najpóźniej po 10 ms.</p></div>
+    <div class="def" style="border-left-color:var(--accent3)"><p><b>AC z detekcją zera:</b> sterownik czeka na przejście prądu przez zero i dopiero wtedy rozłącza. Bez łuku. Możliwe tylko dlatego, że zero przychodzi co 10 ms.</p></div>
+    <div class="def" style="border-left-color:var(--danger)"><p><b>DC:</b> prąd jest zawsze pełny, nie ma na co czekać. Zero trzeba wymusić przeciwprądem albo elektroniką, a energię obwodu (L × di/dt) odprowadzić do warystorów.</p></div>
   </div>
   <div class="acr"><b>AC</b>: prąd przemienny (alternating current) | <b>DC</b>: prąd stały (direct current)</div>
   <aside class="notes">
-    <p>Gdy styki wyłącznika się rozchodzą, między nimi zapala się <b>łuk elektryczny</b> i prąd płynie dalej przez zjonizowany gaz. Przy <b>prądzie przemiennym</b> prąd przechodzi przez zero co pół okresu (przy 50 Hz co 10 ms) i w tym momencie łuk gaśnie. Wyłącznik musi tylko szybko odbudować wytrzymałość przerwy, żeby łuk nie zapalił się ponownie.</p>
-<p>Przy <b>prądzie stałym</b> naturalnego zera nie ma. Wyłącznik DC wysokiego napięcia musi sam sprowadzić prąd do zera: obwodem rezonansowym, który dokłada przeciwny prąd, albo układem hybrydowym, w którym prąd przejmuje elektronika mocy, a energię pochłaniają warystory. To jeden z głównych powodów, dla których sieci DC z wieloma węzłami dopiero powstają.</p>
+    <p>Gdy styki łącznika rozchodzą się pod prądem, między nimi zapala się <b>łuk elektryczny</b>: prąd płynie dalej przez zjonizowany gaz, a łuk wydziela dużo energii i niszczy styki. Im większy prąd w chwili rozejścia styków, tym silniejszy łuk. Przy <b>prądzie przemiennym</b> prąd przechodzi przez zero co pół okresu (przy 50 Hz co 10 ms) i w tym momencie łuk gaśnie sam. Zwykły wyłącznik AC musi tylko nie dopuścić do ponownego zapłonu po zerze.</p>
+<p><b>Detekcja przejścia przez zero</b> (łączenie synchroniczne): układ sterujący mierzy prąd lub napięcie i wykonuje polecenie dopiero w chwili przejścia przez zero, czyli opóźnia je najwyżej o 10 ms. Rozłączenie odbywa się prawie bez łuku. Stosuje się to w przekaźnikach półprzewodnikowych (SSR) z detekcją zera oraz w sterownikach łączenia synchronicznego wyłączników wysokiego napięcia, np. przy łączeniu baterii kondensatorów i dławików.</p>
+<p>Przy <b>prądzie stałym</b> zera nie ma: prąd w chwili rozłączenia jest zawsze pełny i nie ma momentu, na który można by poczekać. Wyłącznik DC wysokiego napięcia musi sam sprowadzić prąd do zera: obwodem rezonansowym, który dokłada przeciwny prąd, albo układem hybrydowym, w którym prąd przejmuje elektronika mocy. Szybkie przerwanie prądu w obwodzie z indukcyjnością daje przepięcie L × di/dt (jak przy wyłączaniu cewki), więc energię obwodu muszą pochłonąć warystory. To jeden z głównych powodów, dla których sieci DC z wieloma węzłami dopiero powstają.</p>
   </aside>
 </section>
 <!-- 10 -->
@@ -528,32 +530,61 @@ $$('[data-steps]').forEach(ex=>{ const li=[...ex.querySelectorAll('ol li')]; let
   };
 })();
 
-/* ===== wyłączanie prądu AC i DC: łuk ===== */
+/* ===== wyłączanie AC (zwykłe i z detekcją zera) oraz DC: łuk ===== */
 (()=>{
   const cv=$('#cv-wy'); if(!cv) return;
-  let T=0, tO=null; const TMAX=60;
-  $$('[data-wy]').forEach(b=>b.onclick=()=>{ if(b.dataset.wy==='open'){ if(tO===null) tO=T; } else { T=0; tO=null; } });
-  const arc=(g,x,y,col)=>{ g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.moveTo(x-8,y-14); for(let k=0;k<6;k++) g.lineTo(x+(k%2?8:-8)+Math.sin(NOW*40+k)*3,y-14+k*5.6); g.stroke(); };
+  const sT=$('#wy-t'), TW=40, FULL=location.search.includes('full'); let T=FULL?TW:0, hold=0;
+  $$('[data-wt]').forEach(b=>b.onclick=()=>{ sT.value=b.dataset.wt; T=0; hold=0; });
+  sT.oninput=()=>{ T=0; hold=0; };
+  const ac=t=>Math.sin(2*Math.PI*t/20);
+  const zigzag=(g,x,y1,y2,col)=>{ g.strokeStyle=col; g.lineWidth=3; g.beginPath(); const n=7; for(let k=0;k<=n;k++){ const y=y1+(y2-y1)*k/n, dx=(k%2?7:-7)+Math.sin(NOW*45+k*1.7)*3; k?g.lineTo(x+dx,y):g.moveTo(x+dx,y);} g.stroke(); };
   frame['s-wyl']=()=>{
-    if(tO===null || T<TMAX) T+=DT*10; if(T>TMAX){ if(tO===null) T=0; else T=TMAX; }
-    const tOff = tO===null? Infinity : Math.ceil((tO+1e-6)/10)*10;
-    const {g,w,h}=fit(cv), x0=120, x1=w-30, X=t=>x0+(x1-x0)*t/TMAX;
-    const rows=[{lab:'AC 50 Hz',col:C.accent2,y:h*0.27,f:t=>t>=tOff?0:Math.sin(2*Math.PI*t/20)},{lab:'DC',col:C.accent,y:h*0.72,f:t=>0.8}];
-    const A=h*0.17;
-    rows.forEach(r=>{
-      line(g,x0,r.y,x1,r.y,C.grid,1.5); text(g,r.lab,x0-10,r.y,r.col,16,'right',800);
-      const pts=[]; for(let t=0;t<=T;t+=0.2) pts.push([X(t),r.y-A*r.f(t)]); poly(g,pts,r.col,4);
-      if(r.lab.startsWith('AC')) for(let z=10;z<TMAX;z+=10) dot(g,X(z),r.y,3.5,C.muted);
+    const tc=+sT.value, tz=Math.abs(tc/10-Math.round(tc/10))<1e-9?tc:Math.ceil(tc/10)*10;
+    if(T<TW) T=Math.min(TW,T+DT*8); else if(!FULL){ hold+=DT; if(hold>2.5){ T=0; hold=0; } }
+    $('#wy-tv').textContent=fmt(tc,1)+' ms';
+    const {g,w,h}=fit(cv), x0=190, x1=w*0.70, X=t=>x0+(x1-x0)*t/TW, rh=(h-40)/3, A=rh*0.34;
+    const rows=[
+      {n:'AC: zwykłe rozłączenie', col:C.accent2, f:t=>t>=tz?0:ac(t), arc:[tc,tz], open:tc},
+      {n:'AC: z detekcją zera', col:C.accent3, f:t=>t>=tz?0:ac(t), arc:null, open:tz},
+      {n:'DC', col:C.accent, f:t=>0.8, arc:[tc,Infinity], open:tc}];
+    const E=[Math.abs(ac(tc)), 0, 1];
+    rows.forEach((r,i)=>{
+      const yc=20+rh*i+rh/2;
+      if(i) line(g,20,20+rh*i,w-20,20+rh*i,C.grid,1);
+      text(g,r.n,x0-14,yc-10,r.col,15,'right',800);
+      line(g,x0,yc,x1,yc,C.grid,1.5);
+      if(i<2) for(let z=0;z<=TW;z+=10) dot(g,X(z),yc,3.5,C.muted);
+      /* łuk: zacieniowane pole pod prądem */
+      if(r.arc && T>r.arc[0]){ const a=r.arc[0], b=Math.min(r.arc[1],T); g.fillStyle=C.gold; g.globalAlpha=0.35; g.beginPath(); g.moveTo(X(a),yc);
+        for(let t=a;t<=b;t+=0.1) g.lineTo(X(t),yc-A*r.f(t)); g.lineTo(X(b),yc); g.fill(); g.globalAlpha=1; }
+      const pts=[]; for(let t=0;t<=T;t+=0.1) pts.push([X(t),yc-A*r.f(t)]); poly(g,pts,r.col,4);
+      /* polecenie wyłączenia */
+      line(g,X(tc),yc-A-14,X(tc),yc+A+6,C.muted,1.5,[5,5]);
+      if(i===0) text(g,'polecenie wyłączenia',X(tc)+5,yc-A-18,C.muted,12,'left',700);
+      if(T>=r.open && i<2 || (i===2 && T>=tc)){ /* rozejście styków */
+        const io=r.f(r.open-1e-6), yo=yc-A*io;
+        dot(g,X(r.open),yo,7,io*io>0.01?C.danger:C.accent3);
+      }
+      if(i===0){
+        if(T>tc && T<tz) zigzag(g,X(T),yc-A*r.f(T)-30,yc-A*r.f(T)-8,C.gold);
+        if(T>=tc) text(g,'styki rozchodzą się przy i = '+fmt(Math.abs(ac(tc))*100,0)+'% wartości szczytowej',X(tc)+10,yc+A+2,ac(tc)**2>0.01?C.danger:C.accent3,13,'left',700);
+        if(T>=tz && tz>tc) text(g,'łuk gaśnie dopiero w zerze, po '+fmt(tz-tc,1)+' ms',X(tz)+8,yc-14,C.accent2,13,'left',800);
+      }
+      if(i===1 && T>=tc){
+        const yb=yc+A*0.7; if(tz>tc){ line(g,X(tc),yb,X(Math.min(T,tz)),yb,C.accent3,3); line(g,X(tc),yb-6,X(tc),yb+6,C.accent3,3); text(g,'czeka na zero: '+fmt(tz-tc,1)+' ms',X(tc)-6,yb+18,C.accent3,13,'left',800); }
+        if(T>=tz) text(g,'rozłącza przy i = 0: bez łuku',X(tz)+10,yc+18,C.accent3,14,'left',800);
+      }
+      if(i===2 && T>tc){ zigzag(g,X(T),yc-A*0.8-30,yc-A*0.8-8,C.gold);
+        if(T>tc+6) text(g,'zera nie ma: łuk zawsze przy pełnym prądzie, czekać nie ma na co',X(tc)+10,yc+A*0.5+4,C.danger,13,'left',800); }
+      /* energia łuku */
+      const bx=w*0.74, bw=w*0.22, v=E[i], bad=v>0.1;
+      text(g,'prąd przy rozejściu styków:',bx,yc-38,C.fg,13,'left',700);
+      g.fillStyle=C.muted; g.globalAlpha=0.25; g.fillRect(bx,yc-24,bw,26); g.globalAlpha=1;
+      g.fillStyle=bad?C.danger:C.accent3; g.fillRect(bx,yc-24,Math.max(3,bw*v),26);
+      text(g,i===2?'zawsze 100%':fmt(v*100,0)+'% szczytu',bx+bw+(v>0.6?-8:0)+(v>0.6?0:8)-(v>0.6?0:bw*(1-v)),yc-11,v>0.6?'#fff':(bad?C.danger:C.accent3),15,v>0.6?'right':'left',800);
+      text(g,i===0?(bad?'łuk: '+fmt(tz-tc,1)+' ms':'prawie bez łuku'):i===1?'bez łuku, opóźnienie '+fmt(tz-tc,1)+' ms':'łuk bez końca, trzeba wymusić zero',bx,yc+22,i===1||!bad?C.accent3:C.danger,13,'left',700);
     });
-    for(let t=0;t<=TMAX;t+=10) text(g,t+' ms',X(t),h-14,C.muted,12,'center',500);
-    if(tO!==null){
-      line(g,X(tO),16,X(tO),h-30,C.danger,2,[6,6]); text(g,'styki się rozchodzą',X(tO)+6,20,C.danger,14,'left',800);
-      const ya=rows[0].y, yd=rows[1].y;
-      if(T<tOff) arc(g,X(T),ya-A*rows[0].f(T)-24,C.gold);
-      else { dot(g,X(tOff),ya,7,C.accent3); text(g,'zero prądu: łuk gaśnie po '+fmt(tOff-tO,1)+' ms',X(tOff)+10,ya-A-6,C.accent3,15,'left',800); }
-      arc(g,X(T),yd-A*0.8-24,C.gold);
-      if(T>tO+8) text(g,'zera nie ma: łuk się pali, prąd płynie dalej',X(tO)+10,yd+A*0.6,C.danger,15,'left',800);
-    } else text(g,'kliknij „Otwórz styki”',x1,20,C.muted,14,'right',700);
+    for(let t=0;t<=TW;t+=10) text(g,t+' ms',X(t),h-10,C.muted,12,'center',500);
   };
 })();
 
