@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karta pracy 6: Podstawy elektroniki i elektrotechniki I</title>
+<style>
+:root{--fg:#1d2330;--muted:#5d6675;--grid:#d9dce2;--accent:#1f6fd1;--accent2:#e2741d;--ok:#1f9a5a;--bad:#d23b3b;--bg:#f7f7f4;--panel:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:.2em 0} h2{font-size:19px;margin:1.2em 0 .3em}
+.box{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:10px 0}
+.task{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:12px 16px;margin:12px 0}
+.task h3{margin:0 0 .3em;font-size:17px;display:flex;justify-content:space-between;gap:1em}
+.pts{color:var(--muted);font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)} .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+label{display:inline-flex;gap:.5em;align-items:center;margin-right:1em}
+input[type=text]{font:inherit;padding:.35em .6em;border:1px solid var(--grid);border-radius:8px;min-width:12em}
+textarea{font:inherit;width:100%;min-height:8em;padding:.5em;border:1px solid var(--grid);border-radius:8px}
+button{font:inherit;padding:.4em .9em;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:#fff;color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:.4em 0}
+th,td{border:1px solid var(--grid);padding:.3em .5em;text-align:left;vertical-align:middle}
+th{background:#f0f2f6}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--accent2)}
+.hdr{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;align-items:baseline}
+.f{font:inherit;font-size:15px;padding:.25em .4em;border:1px solid #b9bfca;border-radius:6px;background:#fff;color:var(--fg)}
+input.f{min-width:0} textarea.f{width:100%;min-height:0;resize:vertical;display:block}
+.f:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--grid);border-radius:12px;padding:8px 12px;margin-top:12px;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+span.odp{display:inline-block;min-width:2em;padding:0 .35em;border-bottom:2px solid var(--accent);color:#0b3d91;font-weight:600}
+span.odp.long{display:block;white-space:pre-wrap;font-weight:500;border:1px solid var(--grid);border-radius:6px;padding:.2em .4em;margin:.2em 0}
+span.odp.empty{color:#999;font-weight:400}
+@media print{ body{background:#fff;font-size:12.5px} .noprint{display:none!important} .wrap{padding:0;max-width:none}
+  .task{border:1px solid #bbb;padding:8px 10px;margin:8px 0;break-inside:avoid} h1{font-size:20px} th{background:#fff} }
+</style></head>
+<body><div class="wrap">
+<div class="hdr"><h1>Karta pracy 6: moc w obwodach prądu przemiennego i pomiar mocy</h1><span class="muted">Podstawy elektroniki i elektrotechniki I | ZIP | ćwiczenia 6 | 22.12.2026</span></div>
+
+<div class="box noprint">
+  <h2 style="margin-top:0">Jak pracować z kartą</h2>
+  <ol>
+    <li>Wpisz <b>imię i nazwisko</b> oraz <b>numer albumu</b> i kliknij „Generuj moje zadania”. Każdy numer albumu daje <b>inne dane liczbowe</b>.</li>
+    <li>Wyniki wpisuj <b>w polach</b>, w jednostce podanej przy polu (np. mA). Odpowiedzi zapisują się same w tej przeglądarce: możesz zamknąć kartę i wrócić później (na tym samym komputerze).</li>
+    <li>Liczby wpisuj zwyczajnie, np. <span class="mono">1610</span> albo <span class="mono">0,82</span>; zaokrąglaj do 3 cyfr znaczących. W polach „Tok obliczeń” krótko zapisz obliczenia.</li>
+    <li>Na koniec kliknij <b>„💾 Zapisz plik z odpowiedziami”</b>. Pobierze się plik <span class="mono">Karta6_&lt;nr albumu&gt;.html</span>: <b>ten plik oddaj</b> w MS Teams → Zadania, do <b>niedzieli 10.01.2027, godz. 23:59</b>.</li>
+    <li>Na cudzym komputerze: po oddaniu kliknij „Usuń moje odpowiedzi z tego komputera”.</li>
+  </ol>
+  <p><label>Imię i nazwisko <input type="text" id="nm"></label><label>Nr albumu <input type="text" id="al"></label>
+  <button id="go">Generuj moje zadania</button></p>
+</div>
+
+<div id="sheet" style="display:none">
+  <div class="box"><div class="hdr"><span>Student: <b id="o-nm"></b></span><span>Nr albumu: <b id="o-al"></b></span><span>Kod wariantu: <span class="code" id="o-code"></span></span></div>
+  <p class="muted" style="margin:.3em 0 0">Pomoc: S = U×I | P = U×I×cos φ | Q = U×I×sin φ = √(S² − P²) | cos φ = P/S | sin φ = √(1 − cos²φ) | I = P/(U×cos φ) | straty w kablu ~ I² | tg φ = √(1 − cos²φ)/cos φ | Q = P×tg φ | Q<sub>C</sub> = P×(tg φ<sub>1</sub> − tg φ<sub>2</sub>) | C = Q<sub>C</sub>/(2πf×U²), 2π×50 ≈ 314,16 | 3 fazy: S = √3×U×I, P = √3×U×I×cos φ, U = 400 V, √3 ≈ 1,732 | E [kWh] = P [kW] × t [h] | 1 µF = 0,000001 F</p></div>
+  <div id="tasks"></div>
+  <p class="muted">Razem: <b id="sum"></b> pkt.</p>
+</div>
+<div id="bar" class="savebar noprint" style="display:none">
+  <span id="prog" class="muted"></span>
+  <span><button id="save">💾 Zapisz plik z odpowiedziami</button> <button class="sec" id="pr">🖨 Drukuj</button> <button class="sec" id="clr">Usuń moje odpowiedzi z tego komputera</button></span>
+</div>
+</div>
+<script>
+
+function seedFrom(s){ let h=2166136261>>>0; for(const c of s){h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0;} return h; }
+function rngOf(a){ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+function normAlbum(s){ return String(s||'').replace(/\s+/g,'').toUpperCase(); }
+function variantCode(album){ return (seedFrom('KOD-PE6-'+normAlbum(album))%9000+1000).toString(); }
+function shuffled(a,R){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function fmt(x,d=2){ if(!isFinite(x)) return '—'; const s=(Math.round(x*10**d)/10**d).toFixed(d); let [a,b]=s.split('.'); const neg=a.startsWith('-'); if(neg) a=a.slice(1);
+  a=a.replace(/\B(?=(\d{3})+(?!\d))/g,' '); return (neg?'−':'')+(b&&+b?a+','+b.replace(/0+$/,''):a); }
+function f3(x){ if(!isFinite(x)) return '—'; if(x===0) return '0'; const d=Math.max(0,2-Math.floor(Math.log10(Math.abs(x)))); return fmt(x,Math.min(d,4)); }   // ok. 3 cyfry znaczące
+
+const W50=2*Math.PI*50, SQ3=Math.sqrt(3);
+function variant(al){
+  const R=rngOf(seedFrom('PE6-'+normAlbum(al))), pick=a=>a[Math.floor(R()*a.length)], V={};
+  V.z1={n:pick(['silnik wiertarki stołowej','sprężarka','wentylator','pompa']), I:pick([4,5,6,8,10,12]), c:pick([0.6,0.65,0.7,0.75,0.8,0.85])};
+  V.z2={P:pick([1.5,2,2.5,3,4]), c:pick([0.5,0.6,0.7,0.8])};
+  V.z3={n:pick(['sprężarka','pompa','wentylator','zgrzewarka']), P:pick([1.5,2.2,3,4,5.5]), c1:pick([0.6,0.65,0.7,0.75,0.8]), c2:pick([0.93,0.95])};
+  V.z4={U:pick([228,230,232]), I:pick([3.5,4.2,5.0,6.4,7.8]), c:pick([0.55,0.62,0.68,0.74,0.81])};
+  V.z5={n:pick(['tokarki','frezarki','prasy','przenośnika taśmowego']), I:pick([8,11,14,18,22]), c:pick([0.78,0.8,0.82,0.85,0.87]), t:pick([6,8,10,12])};
+  V.z6={};
+  return V;
+}
+function results(V){
+  const r={}, z1=V.z1, z2=V.z2, z3=V.z3, z4=V.z4, z5=V.z5, tg=c=>Math.sqrt(1-c*c)/c;
+  r.z1_S=230*z1.I; r.z1_P=r.z1_S*z1.c; r.z1_Q=r.z1_S*Math.sqrt(1-z1.c*z1.c);
+  r.z2_I=z2.P*1000/(230*z2.c); r.z2_I1=z2.P*1000/230; r.z2_k=1/(z2.c*z2.c);
+  const P=z3.P*1000; r.z3_I1=P/(230*z3.c1); r.z3_Q1=P*tg(z3.c1); r.z3_QC=P*(tg(z3.c1)-tg(z3.c2)); r.z3_C=r.z3_QC/(W50*230*230)*1e6; r.z3_I2=P/(230*z3.c2);
+  r.z4_P=z4.U*z4.I*z4.c; r.z4_S=z4.U*z4.I; r.z4_cos=z4.c; r.z4_Q=Math.sqrt(r.z4_S**2-r.z4_P**2);
+  r.z5_S=SQ3*400*z5.I; r.z5_P=r.z5_S*z5.c; r.z5_W1=r.z5_P/3; r.z5_E=r.z5_P/1000*z5.t;
+  r.z6_a='nie zmienia się'; r.z6_b='moc czynną'; r.z6_c='moc pozorną'; r.z6_d='jeden watomierz, wynik razy 3';
+  return r;
+}
+
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const IN=(k,u,w)=>`<input type="text" class="f" data-k="${k}" style="width:${w||'7em'}" autocomplete="off"> ${u||''}`;
+const SEL=(k,o)=>`<select class="f" data-k="${k}"><option value="">—</option>${o.map(v=>`<option value="${v}">${v}</option>`).join('')}</select>`;
+const TA=(k,r)=>`<textarea class="f" data-k="${k}" rows="${r||2}"></textarea>`;
+const TOK=k=>`<div class="muted" style="margin-top:.4em">Tok obliczeń (pomaga dostać część punktów, gdy wynik się nie zgadza):</div>${TA(k,3)}`;
+
+function questions(V){
+  const z1=V.z1, z2=V.z2, z3=V.z3, z4=V.z4, z5=V.z5, r=results(V);
+  return [
+   {t:'Zadanie 1. Trzy moce', p:3,
+    q:`${z1.n[0].toUpperCase()+z1.n.slice(1)} zasilany z sieci <b>230 V, 50 Hz</b> pobiera prąd <b>I = ${fmt(z1.I,0)} A</b> przy <b>cos φ = ${fmt(z1.c,2)}</b>.
+      <table><tr><td>a) moc pozorna</td><td>S = ${IN('z1_S','VA')}</td></tr>
+      <tr><td>b) moc czynna</td><td>P = ${IN('z1_P','W')}</td></tr>
+      <tr><td>c) moc bierna</td><td>Q = ${IN('z1_Q','var')}</td></tr></table>`},
+   {t:'Zadanie 2. cos φ a prąd w kablu', p:3,
+    q:`Odbiornik o mocy czynnej <b>P = ${fmt(z2.P,1)} kW</b> zasilany jest z sieci <b>230 V</b>, a jego współczynnik mocy wynosi <b>cos φ = ${fmt(z2.c,1)}</b>.
+      <table><tr><td>a) prąd pobierany przez odbiornik</td><td>I = ${IN('z2_I','A')}</td></tr>
+      <tr><td>b) prąd, gdyby ten sam odbiornik miał cos φ = 1</td><td>I = ${IN('z2_I1','A')}</td></tr>
+      <tr><td>c) ile razy większe są straty w kablu przy cos φ = ${fmt(z2.c,1)} niż przy cos φ = 1?</td><td>${IN('z2_k','razy')}</td></tr></table>`},
+   {t:'Zadanie 3. Kompensacja mocy biernej', p:5,
+    q:`Odbiornik (${z3.n}) o mocy czynnej <b>P = ${fmt(z3.P,1)} kW</b> pracuje przy <b>230 V, 50 Hz</b> ze współczynnikiem mocy <b>cos φ<sub>1</sub> = ${fmt(z3.c1,2)}</b>. Chcemy poprawić go do <b>cos φ<sub>2</sub> = ${fmt(z3.c2,2)}</b> kondensatorem dołączonym równolegle.
+      <table><tr><td>a) prąd przed kompensacją</td><td>I<sub>1</sub> = ${IN('z3_I1','A')}</td></tr>
+      <tr><td>b) moc bierna odbiornika</td><td>Q<sub>1</sub> = ${IN('z3_Q1','var')}</td></tr>
+      <tr><td>c) potrzebna moc bierna kondensatora</td><td>Q<sub>C</sub> = ${IN('z3_QC','var')}</td></tr>
+      <tr><td>d) pojemność kondensatora</td><td>C = ${IN('z3_C','µF')}</td></tr>
+      <tr><td>e) prąd po kompensacji</td><td>I<sub>2</sub> = ${IN('z3_I2','A')}</td></tr></table>`},
+   {t:'Zadanie 4. Woltomierz, amperomierz i watomierz', p:3,
+    q:`W obwodzie jednofazowego odbiornika woltomierz wskazuje <b>${z4.U} V</b>, amperomierz <b>${fmt(z4.I,1)} A</b>, a watomierz <b>${fmt(r.z4_P,0)} W</b>.
+      <table><tr><td>a) moc pozorna</td><td>S = ${IN('z4_S','VA')}</td></tr>
+      <tr><td>b) współczynnik mocy</td><td>cos φ = ${IN('z4_cos','')}</td></tr>
+      <tr><td>c) moc bierna</td><td>Q = ${IN('z4_Q','var')}</td></tr></table>`},
+   {t:'Zadanie 5. Silnik trójfazowy', p:4,
+    q:`Silnik ${z5.n} zasilany jest z sieci trójfazowej <b>400 V</b>. Prąd w przewodzie fazowym <b>I = ${z5.I} A</b>, <b>cos φ = ${fmt(z5.c,2)}</b>, obciążenie symetryczne.
+      <table><tr><td>a) moc pozorna</td><td>S = ${IN('z5_S','VA')}</td></tr>
+      <tr><td>b) moc czynna</td><td>P = ${IN('z5_P','W')}</td></tr>
+      <tr><td>c) wskazanie watomierza włączonego w jedną fazę (cewka napięciowa między fazą a N)</td><td>P<sub>1</sub> = ${IN('z5_W1','W')}</td></tr>
+      <tr><td>d) energia pobrana w ciągu <b>${z5.t} h</b> pracy</td><td>E = ${IN('z5_E','kWh')}</td></tr></table>`},
+   {t:'Zadanie 6. Rozumienie', p:2,
+    q:`<table><tr><td>a) Po dołączeniu kondensatora kompensacyjnego moc czynna odbiornika</td><td>${SEL('z6_a',['maleje','nie zmienia się','rośnie'])}</td></tr>
+      <tr><td>b) Watomierz mierzy</td><td>${SEL('z6_b',['moc pozorną','moc czynną','moc bierną'])}</td></tr>
+      <tr><td>c) Iloczyn wskazań woltomierza i amperomierza w obwodzie AC to</td><td>${SEL('z6_c',['moc czynną','moc bierną','moc pozorną'])}</td></tr>
+      <tr><td>d) Do pomiaru mocy symetrycznego silnika trójfazowego wystarczy</td><td>${SEL('z6_d',['amperomierz w jednej fazie','jeden watomierz, wynik razy 3','watomierz w przewodzie N'])}</td></tr></table>`}
+  ];
+}
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let AL='';
+const KEY=()=>'pe6-odp-'+AL;
+function collect(){ const A={}; $$('#tasks [data-k]').forEach(el=>{ A[el.dataset.k]=el.value; }); return A; }
+function progress(){ const f=$$('#tasks [data-k]'), n=f.filter(el=>el.value.trim()).length;
+  $('#prog').textContent=`Wypełniono ${n} z ${f.length} pól · zapis automatyczny w przeglądarce`; }
+function store(){ try{ localStorage.setItem(KEY(),JSON.stringify(collect())); }catch(e){} progress(); }
+function gen(){
+  const al=normAlbum($('#al').value); if(!al){ $('#al').focus(); return; }
+  AL=al; const V=variant(al), Q=questions(V);
+  $('#o-nm').textContent=$('#nm').value.trim()||'—'; $('#o-al').textContent=al; $('#o-code').textContent=variantCode(al);
+  $('#tasks').innerHTML=Q.map(t=>`<div class="task"><h3><span>${t.t}</span><span class="pts">${t.p} pkt</span></h3><div>${t.q}</div></div>`).join('');
+  $('#sum').textContent=Q.reduce((a,t)=>a+t.p,0);
+  let A={}; try{ A=JSON.parse(localStorage.getItem(KEY())||'{}')||{}; }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>{ if(A[el.dataset.k]!=null) el.value=A[el.dataset.k]; el.addEventListener('input',store); el.addEventListener('change',store); });
+  $('#sheet').style.display='block'; $('#bar').style.display='flex'; progress();
+  try{ localStorage.setItem('pe6-karta',JSON.stringify({nm:$('#nm').value,al})); }catch(e){}
+}
+function saveFile(){
+  if(!AL) return;
+  const nm=$('#nm').value.trim(); if(!nm){ $('#nm').focus(); $('#prog').textContent='Wpisz imię i nazwisko przed zapisaniem pliku.'; return; }
+  $('#o-nm').textContent=nm;
+  const A=collect(), now=new Date();
+  const clone=$('#sheet').cloneNode(true);
+  clone.querySelectorAll('[data-k]').forEach(el=>{ const v=A[el.dataset.k]||'', s=document.createElement('span');
+    s.className='odp'+(el.tagName==='TEXTAREA'?' long':''); if(v.trim()) s.textContent=v; else { s.textContent='—'; s.classList.add('empty'); } el.replaceWith(s); });
+  const data={kurs:'pe1-zip-karta6',wersja:1,nm,al:AL,kod:variantCode(AL),zapisano:now.toISOString(),A};
+  const css=document.querySelector('style').textContent;
+  const html=`<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><title>Odpowiedzi: ${esc(nm)}: ${esc(AL)}</title><style>${css}</style></head>
+<body><div class="wrap"><div class="hdr"><h1>Odpowiedzi: karta pracy 6</h1><span class="muted">zapisano ${now.toLocaleString('pl-PL')}</span></div>
+<p class="muted">Plik z odpowiedziami studenta. Prowadzący wczytuje go w kluczu („Sprawdzanie oddanych prac”).</p>
+${clone.innerHTML}</div>
+<script type="application/json" id="odp">${JSON.stringify(data).replace(/</g,'\\u003c')}<\/script>
+</body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download=`Karta6_${AL.replace(/[^A-Z0-9_-]/gi,'_')}.html`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  $('#prog').textContent=`Zapisano plik ${a.download} (folder „Pobrane”). Oddaj go w Teams → Zadania.`;
+}
+function clearMe(){
+  try{ localStorage.removeItem(KEY()); localStorage.removeItem('pe6-karta'); }catch(e){}
+  $$('#tasks [data-k]').forEach(el=>el.value=''); $('#nm').value=''; $('#al').value='';
+  $('#sheet').style.display='none'; $('#bar').style.display='none'; AL='';
+}
+$('#go').onclick=gen; $('#al').addEventListener('keydown',e=>{ if(e.key==='Enter') gen(); });
+$('#save').onclick=saveFile; $('#pr').onclick=()=>window.print(); $('#clr').onclick=clearMe;
+$('#nm').addEventListener('input',()=>{ if(AL){ $('#o-nm').textContent=$('#nm').value.trim()||'—'; try{ localStorage.setItem('pe6-karta',JSON.stringify({nm:$('#nm').value,al:AL})); }catch(e){} } });
+try{ const s=JSON.parse(localStorage.getItem('pe6-karta')||'null'); if(s){ $('#nm').value=s.nm||''; $('#al').value=s.al||''; if(s.al) gen(); } }catch(e){}
+</script>
+</body></html>
