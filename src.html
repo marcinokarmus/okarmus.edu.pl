@@ -68,16 +68,6 @@ h2 {
 }
 p { margin: 0 0 14px; }
 
-.areas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-.area {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-.area h3 { font-size: 16px; margin: 0 0 6px; }
-.area p { font-size: 15px; color: var(--muted); margin: 0; }
-.areas-intro { color: var(--muted); margin: 0 0 14px; }
 
 .org { color: var(--muted); font-size: 15px; margin: 0 0 6px; }
 
@@ -97,7 +87,7 @@ footer { margin-top: 48px; padding: 24px 0 40px; border-top: 1px solid var(--lin
 @media (max-width: 620px) {
   body { font-size: 16px; }
   header { padding-top: 48px; }
-  .areas, .facts { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -163,36 +153,6 @@ footer { margin-top: 48px; padding: 24px 0 40px; border-top: 1px solid var(--lin
     <p class="note">Materiały są interaktywne i działają najlepiej w przeglądarce Chrome lub Edge na komputerze. Strzałki przewijają slajdy.</p>
   </section>
 
-  <section id="obszary">
-    <h2>Na czym się znam</h2>
-    <p class="areas-intro">Z praktyki w przemyśle i z zajęć akademickich.</p>
-    <div class="areas">
-      <div class="area">
-        <h3>Bazy danych i oprogramowanie wbudowane</h3>
-        <p>Projektowanie baz danych, SQL (Oracle, PostgreSQL), bazy danych systemów ERP. Oprogramowanie wbudowane w C/C++ dla mikrokontrolerów i urządzeń elektronicznych. Python.</p>
-      </div>
-      <div class="area">
-        <h3>Elektrotechnika i elektronika</h3>
-        <p>Obwody prądu stałego i przemiennego, moc i kompensacja mocy biernej, pomiary i czujniki. Konstrukcja urządzeń elektronicznych, montaż i kontrola jakości elektroniki (standardy IPC).</p>
-      </div>
-      <div class="area">
-        <h3>Automatyka, sterowanie i dane przemysłowe</h3>
-        <p>Sterowniki PLC, systemy DCS i SCADA, IEC 61131-3, komunikacja przemysłowa (Modbus, IEC 61850, MQTT). Akwizycja i wizualizacja danych, ekrany HMI, Internet rzeczy, automatyka budynkowa i sterowanie źródłami OZE.</p>
-      </div>
-      <div class="area">
-        <h3>Ocena zgodności, jakość i regulacje</h3>
-        <p>Znak CE i normy zharmonizowane, systemy zarządzania (ISO 9001, ISO 13485, ISO 50001), wyroby medyczne (MDR), sprawdzanie instalacji, przyłączanie OZE do sieci, efektywność energetyczna.</p>
-      </div>
-      <div class="area">
-        <h3>Zarządzanie i inżynieria produkcji</h3>
-        <p>Organizacja i zarządzanie produkcją, systemy MES, ERP i CMMS, wskaźnik OEE, digitalizacja zakładów (Przemysł 4.0). Cykl życia produktu: od projektu i prototypu, przez produkcję seryjną, po wdrożenie i serwis.</p>
-      </div>
-      <div class="area">
-        <h3>Sztuczna inteligencja w pracy inżyniera</h3>
-        <p>Narzędzia AI w projektowaniu, analizie danych, przygotowaniu dokumentacji i automatyzacji procesów oraz sprawdzanie ich wyników.</p>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer>
